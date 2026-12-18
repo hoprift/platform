@@ -157,6 +157,7 @@ export function PlayerPage({ user, page, api, refresh, changePassword, signOut }
                 {Object.entries(links).map(([hash, label]) =>
                     <a key={hash} href={hash} aria-current={page === hash ? 'page' : undefined}>{label}</a>
                 )}
+                <a className="studio-link" href="/studio/">Go to Studio <span aria-hidden="true">↗</span></a>
             </div>
             {error && <p className="feedback" role="alert">{error}</p>}
             {message && <p className="feedback" role="status">{message}</p>}

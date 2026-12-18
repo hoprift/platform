@@ -28,6 +28,11 @@ body:not(.player-view) #player-page,
 .dashboard .player-id button:hover { background:var(--yellow) }
 .player-links { display:flex; gap:14px; margin-block:clamp(30px,3vw,54px); border-bottom:2px solid; padding-bottom:28px }
 .player-links a { background:white }
+.player-links { flex-wrap:wrap }
+.player-links .studio-link { margin-left:auto; background:var(--yellow); gap:8px }
+@media(max-width:600px) {
+    .player-links .studio-link { width:100% }
+}
 .player-links a[aria-current] { color:white; background:var(--ink); box-shadow:none; translate:2px 3px }
 .dashboard h2 { font-size:clamp(36px,4vw,64px); margin:0 0 .65em }
 .dashboard h3 { font:900 clamp(24px,2.1vw,36px)/1 var(--display); letter-spacing:-.06em; margin:0 }

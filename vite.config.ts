@@ -12,7 +12,7 @@ function gameEntry({ middlewares }: Pick<ViteDevServer, 'middlewares'>) {
 }
 export default defineConfig({
     plugins: [{ name: 'game-entry', configureServer: gameEntry, configurePreviewServer: gameEntry }],
-    build: { rolldownOptions: { input: ['index.html','play.html','social.html'] } },
+    build: { rolldownOptions: { input: ['index.html','play.html','social.html','studio/index.html'] } },
     server: {
         host: '127.0.0.1',
         port: 5189,

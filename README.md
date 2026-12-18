@@ -2,6 +2,8 @@
 
 Webseite mit Spieleauswahl, Spielstatistiken, Profilen, Freunden und Ranglisten.
 
+Angemeldete Spieler erreichen das [Hoprift Studio](https://github.com/hoprift/studio) im Profil über „Go to Studio“. Die Seite unter `/studio/` wird mit der Plattform gebaut. Änderungen im Studio-Repo vornehmen und dort mit `npm run export -- ../hoprift` in den Ordner `studio/` übertragen.
+
 ## Entwicklung
 
 Mit Node.js 24 und npm im Projektordner ausführen.

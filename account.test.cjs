@@ -82,6 +82,7 @@ async function test() {
         assert(await avatar.locator('svg').isVisible())
         await page.click('.account-button')
         await page.waitForSelector('.dashboard')
+        assert.equal(await page.getByRole('link', { name: 'Go to Studio' }).getAttribute('href'), '/studio/')
         assert.equal(await page.getAttribute('.player-id .player-avatar', 'data-color'), color)
         assert.equal(await dialog.isVisible(), false)
         assert.equal(await page.innerText('.apex .rate b'), '38%')
