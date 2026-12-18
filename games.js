@@ -2,6 +2,7 @@ import { resetRound } from './arcade.js'
 import { sound } from './sound.js'
 import './previews.js'
 import './stories.js'
+import './creator.js'
 
 const find = (selector) => document.querySelector(selector)
 const cards = [...document.querySelectorAll('.catalog article')]
@@ -11,6 +12,7 @@ const titles = {
     profile: 'My stats',
     friends: 'Friends',
     settings: 'Settings',
+    pricing: 'Pricing',
     games: 'All games',
     about: 'About us',
     'how-it-works': 'How it works',
@@ -23,10 +25,11 @@ function render() {
     const hash = location.hash.slice(1)
     const page = query ? 'games' : aliases[hash] || hash
     document.body.classList.toggle('player-view', ['profile', 'friends', 'settings'].includes(page))
+    document.body.classList.toggle('pricing', page === 'pricing')
     document.body.classList.toggle('about', page === 'about')
     document.body.classList.toggle('browsing', page === 'games')
     document.body.classList.toggle('explaining', page === 'how-it-works')
-    document.title = Object.hasOwn(titles, page) ? titles[page] + ' – Hoprift' : 'Hoprift – Free browser games'
+    document.title = Object.hasOwn(titles, page) ? titles[page] + ' – Hoprift' : 'Hoprift – Create and play AI games'
     const active = Object.hasOwn(titles, page) ? page : 'start'
     for (const link of document.querySelectorAll('nav a')) {
         if (link.hash === '#' + active) link.setAttribute('aria-current', 'page')
@@ -55,7 +58,10 @@ function navigate() {
     search.value = ''
     category = 'all'
     const page = render()
-    if (page === 'reflex') {
+    if (page === 'create') {
+        find('.idea textarea').focus({ preventScroll: true })
+        find('.creator').scrollIntoView()
+    } else if (page === 'reflex') {
         find('.machine').focus({ preventScroll: true })
         find('.machine').scrollIntoView({ block: 'center' })
     } else if (['worlds', 'studio', 'faq'].includes(page)) {
@@ -82,7 +88,7 @@ search.onkeydown = event => {
 }
 window.addEventListener('keydown', event => {
     if (event.key === '/' && !document.querySelector('dialog[open]') &&
-        document.activeElement !== search && !event.ctrlKey && !event.metaKey) {
+        !event.target.matches('input, textarea, [contenteditable]') && !event.ctrlKey && !event.metaKey) {
         event.preventDefault()
         search.focus()
     }

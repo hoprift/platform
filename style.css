@@ -55,11 +55,13 @@ kbd { border:1px solid; border-radius:5px; padding:1px 6px; font:700 13px DM }
 .copy > * { pointer-events:auto }
 h1,h2 { margin:0; font:900 clamp(44px,5.1vw,84px)/.95 var(--display); letter-spacing:-.075em }
 .hero h1 {
-  font-size:min(13.5vw,216px); line-height:.82; letter-spacing:-.059em;
+  font-size:min(9.2vw,147px); line-height:.82; letter-spacing:-.059em;
   margin-left:-.045em; transform:rotate(-5deg); width:max-content;
   -webkit-text-stroke:.016em; paint-order:stroke fill;
 }
 .pad { width:.85em; height:.66em; vertical-align:baseline; margin-left:.11em; rotate:19deg; filter:drop-shadow(.015em .023em var(--ink)); transition:rotate .3s }
+.hero-actions { display:flex; align-items:center; gap:1.4em; flex-wrap:wrap; justify-content:center; width:fit-content; font-weight:900 }
+.hero-actions > a:last-child { text-decoration:underline; text-underline-offset:4px }
 .hero h1:hover .pad { rotate:4deg }
 .copy p { margin:clamp(37px,3.8vw,65px) 0 1.4em; width:min(36vw,480px); font-size:clamp(18px,1.52vw,25px); letter-spacing:-.03em; line-height:1.35 }
 .cta {
@@ -69,7 +71,10 @@ h1,h2 { margin:0; font:900 clamp(44px,5.1vw,84px)/.95 var(--display); letter-spa
 }
 .cta:hover { translate:-2px -3px; box-shadow:6px 8px; background:white }
 .cta:active { translate:4px 5px; box-shadow:none }
-.scene { width:56%; aspect-ratio:1; position:absolute; right:-1%; top:45%; transform:translateY(-50%) }
+@media(min-width:641px) {
+  .stage { min-height:min(49vw,784px) }
+}
+.scene { width:54%; aspect-ratio:1; position:absolute; right:-1%; top:48%; transform:translateY(-50%) }
 .scene > * { position:absolute }
 .orbit { width:103%; height:100%; left:-2%; top:0 }
 .spark { width:8%; height:8% }
@@ -128,7 +133,7 @@ h1,h2 { margin:0; font:900 clamp(44px,5.1vw,84px)/.95 var(--display); letter-spa
   @keyframes float { 50% { transform:translateY(-2%) rotate(-2deg) } }
   @keyframes twinkle { to { scale:.65; rotate:20deg } }
 }
-@media(max-width:980px) {
+@media(max-width:1120px) {
   .search { width:44px; padding:0 9px; gap:0; cursor:text }
   .search:focus-within,.search:has(input:not(:placeholder-shown)) { position:absolute; right:0; width:min(100%,360px); gap:10px; z-index:2; background:var(--paper) }
   .search:not(:focus-within) input:placeholder-shown { position:absolute; opacity:0; width:20px; height:36px }
@@ -137,7 +142,7 @@ h1,h2 { margin:0; font:900 clamp(44px,5.1vw,84px)/.95 var(--display); letter-spa
   .scene { right:-3% }
   .copy p { width:38vw }
 }
-@media(max-width:760px) {
+@media(max-width:860px) {
   .bar { flex-wrap:wrap; padding:14px 0 10px }
   .bar > a { margin-right:auto }
   nav { order:4; width:100%; justify-content:space-between; gap:0; font-size:clamp(12px,3.55vw,16px) }
@@ -150,7 +155,7 @@ h1,h2 { margin:0; font:900 clamp(44px,5.1vw,84px)/.95 var(--display); letter-spa
 @media(max-width:640px) {
   .stage { display:grid; padding:22px 0 48px; justify-items:center; gap:12px }
   .copy { display:contents }
-  .hero h1 { font-size:23vw; margin-bottom:12px; grid-row:1; z-index:1 }
+  .hero h1 { font-size:18vw; margin-bottom:12px; grid-row:1; z-index:1 }
   .scene { position:relative; top:auto; right:auto; transform:none; width:min(92%,370px); margin:0 0 -3vw }
   .copy p { margin:0 0 6px; text-align:center; font-size:17px; width:min(100%,370px) }
   .strip div { gap:20px; padding-left:20px }

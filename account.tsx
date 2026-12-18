@@ -5,6 +5,7 @@ import { hopriftGame, type GameId } from './hoprift.ts'
 import { PlayerPage, type Profile } from './profile.tsx'
 import { PlayerTag, accountValues } from './player-tag.tsx'
 import './account.css'
+import './pricing.tsx'
 import { Rankings } from './rankings.tsx'
 
 const play = new URLSearchParams(location.search).get('play')

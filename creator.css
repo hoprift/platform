@@ -1,0 +1,71 @@
+.about .creator,.browsing .creator { display:none }
+.creator { max-width:940px; margin-top:clamp(54px,6vw,98px); text-align:center }
+.creator h2 { display:flex; align-items:center; justify-content:center; gap:.3em; font-size:clamp(32px,6vw,88px) }
+.creator h2 svg { width:.65em; height:.65em; color:var(--purple) }
+.creator h2 svg:last-child { color:#ff799d; transform:translateY(-.22em) }
+.creator > p { font-size:clamp(18px,1.6vw,25px); margin:14px 0 28px }
+.idea {
+  display:flex; align-items:center; gap:12px; background:white;
+  border:3px solid; border-radius:28px; padding:18px 22px;
+  box-shadow:5px 6px var(--ink); text-align:left
+}
+.idea:focus-within { box-shadow:5px 6px var(--ink),0 0 0 6px var(--purple) }
+.idea textarea {
+  flex:1; min-width:0; resize:none; padding:0; border:0; outline:none;
+  color:inherit; font:700 clamp(17px,1.5vw,23px)/1.4 DM,sans-serif
+}
+.idea textarea::placeholder { color:#595264; opacity:1 }
+.creator .cta { font-size:18px; background:var(--yellow); padding:.65em 1.2em; gap:6px }
+.creator .cta:hover { background:#a1efd4 }
+.creator #demo-info { font-size:15px; color:#574f61; margin:20px auto; text-wrap:balance }
+.star-dash {
+  --sky:#392189; --glow:#f598d2; --ridge:#9861eb; --near:#6342b4; --deep:#33206c;
+  position:relative; isolation:isolate; height:clamp(230px,30vw,320px);
+  border:3px solid; border-radius:28px; overflow:hidden; box-shadow:5px 6px;
+  background:linear-gradient(var(--sky),var(--glow))
+}
+.star-dash[data-world=sunset] { --sky:#e74771; --glow:#ffdf71; --ridge:#f58262; --near:#c94c51; --deep:#802e51 }
+.star-dash[data-world=ice] { --sky:#207ad1; --glow:#bafffa; --ridge:#84c8f3; --near:#449fca; --deep:#306699 }
+.star-dash::before {
+  content:""; position:absolute; inset:0;
+  background:radial-gradient(circle,#fff 1px,transparent 2px) 0 0/89px 81px,
+             radial-gradient(circle,#fffc 1.5px,transparent 2px) 0 0/137px 115px
+}
+.skyline { width:100%; height:100%; position:absolute; inset:0; stroke:none; transition:transform .65s ease-out }
+.planet {
+  position:absolute; top:12%; right:12%; width:12%; aspect-ratio:1; border-radius:50%;
+  background:linear-gradient(150deg,#fff1ad 15%,#ffb554 50%,#ff739e 80%); z-index:-1;
+  box-shadow:0 0 40px #ffdfa777
+}
+.planet::after {
+  content:""; position:absolute; inset:37% -26%; border:4px solid #fff4be; border-top-color:transparent;
+  border-radius:50%; rotate:-20deg
+}
+.star-dash .ship {
+  position:absolute; width:clamp(62px,13%,132px); left:20%; top:53%; translate:-50% -50%;
+  background-position:100% 0; filter:drop-shadow(0 6px 3px #20134555); pointer-events:none;
+  transition:left .32s ease-out,top .32s ease-out,transform .7s ease-out
+}
+.star-dash:is([data-phase=sky],[data-phase=terrain],[data-phase=typing],[data-phase=idle]) .ship { transform:translate(-220%,220%) }
+.star-dash:is([data-phase=sky],[data-phase=typing],[data-phase=idle]) .skyline { transform:translateY(100%) }
+.dash-status,.star-dash .launch,.collect { position:absolute; left:50%; translate:-50% -50%; white-space:nowrap }
+.dash-status {
+  top:44%; color:white; font:900 clamp(20px,4vw,48px)/1 var(--display);
+  letter-spacing:-.06em; text-shadow:2px 3px var(--ink); -webkit-text-stroke:.04em var(--ink)
+}
+.star-dash .launch { top:70% }
+.star-dash:not([data-phase=ready]) .dash-status { font-size:clamp(16px,3vw,30px); top:50% }
+.star-dash[data-phase=playing] .dash-status { top:13%; pointer-events:none }
+.collect { background:none; border:none; padding:0; width:54px; height:54px }
+.collect svg { width:100%; height:100%; filter:drop-shadow(0 3px var(--ink)) }
+.collect:hover { scale:1.1 }
+@media(max-width:600px) {
+  .idea { flex-direction:column; align-items:stretch; padding:16px }
+  .idea textarea { flex:auto; height:4.2em }
+  .idea .cta { align-self:flex-end; font-size:16px }
+  .star-dash:not([data-phase=playing]) .ship { left:14%; top:72% }
+  .star-dash .planet { width:18% }
+}
+@media(prefers-reduced-motion:reduce) {
+  .star-dash * { transition:none!important }
+}

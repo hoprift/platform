@@ -3,14 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Hoprift – Free browser games</title>
-  <meta name="description" content="Play Apex Rush and Riptide with your friends in a desktop browser for free. No downloads required.">
+  <title>Hoprift – Create and play AI games</title>
+  <meta name="description" content="Turn a prompt into a playable game with AI. Hoprift hosts it so you can share a link and play with friends right away.">
   <link rel="icon" href="assets/icon.svg">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="catalog.css">
   <link rel="stylesheet" href="arcade.css">
   <link rel="stylesheet" href="pages.css">
   <link rel="stylesheet" href="stories.css">
+  <link rel="stylesheet" href="creator.css">
   <script type="module" src="./games.js"></script>
   <script type="module" src="./account.tsx"></script>
 </head>
@@ -37,6 +38,7 @@
         <a href="#start" aria-current="page">Home</a>
         <a href="#games">All games</a>
         <a href="#how-it-works">How it works</a>
+        <a href="#pricing">Pricing</a>
         <a href="#about">About us</a>
       </nav>
       <label class="search">
@@ -59,9 +61,9 @@
     <section class="hero">
       <div class="wrap stage">
         <div class="copy">
-          <h1>GAME<br>ON!<svg aria-hidden="true" class="pad"><use href="#pad"/></svg></h1>
-          <p>Free browser games for you and your friends. Jump right in, no downloads needed.</p>
-          <a class="cta" href="#games"><svg aria-hidden="true"><use href="#play"/></svg>Explore games</a>
+          <h1>MAKE A<br>GAME!<svg aria-hidden="true" class="pad"><use href="#pad"/></svg></h1>
+          <p>Describe your game in a prompt. AI builds it and Hoprift hosts it. Share a link and play with friends right away. No code or setup needed.</p>
+          <div class="hero-actions"><a class="cta" href="#create">Get Started<svg aria-hidden="true"><use href="#arrow"/></svg></a><a href="#games">Explore games</a></div>
         </div>
         <div class="scene">
           <svg class="orbit" aria-hidden="true" viewBox="0 0 700 650">
@@ -79,10 +81,34 @@
           <span class="hop-reply" role="status"></span>
         </div>
       </div>
-      <div class="strip" aria-hidden="true"><div><svg><use href="#spark"/></svg>Free to play<svg><use href="#spark"/></svg>Multiplayer<svg><use href="#spark"/></svg>No downloads<svg><use href="#spark"/></svg>Browser games</div></div>
+      <div class="strip" aria-hidden="true"><div><svg><use href="#spark"/></svg>AI game creation<svg><use href="#spark"/></svg>Multiplayer<svg><use href="#spark"/></svg>No downloads<svg><use href="#spark"/></svg>Hosting included</div></div>
+    </section>
+    <section class="wrap creator" aria-labelledby="create-title">
+      <h2 id="create-title"><svg aria-hidden="true"><use href="#spark"/></svg>Get Started<svg aria-hidden="true"><use href="#spark"/></svg></h2>
+      <p>What game would you love to play?</p>
+      <form class="idea">
+        <textarea rows="2" maxlength="500" aria-label="Your game idea" aria-describedby="demo-info" placeholder="Describe your game…"></textarea>
+        <button class="cta" type="submit">Start <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      </form>
+      <p id="demo-info">Interactive demo · Try “space”, “sunset” or “ice” to change the world in Star Dash.</p>
+      <div class="star-dash" data-phase="idle" data-world="space">
+        <svg class="skyline" aria-hidden="true" viewBox="0 0 960 300" preserveAspectRatio="none">
+          <path fill="var(--ridge)" d="M0 180L110 70 170 150 220 118 360 245 540 170 650 222 770 85 848 164 960 90V300H0Z"/>
+          <path fill="#fff" opacity=".8" d="M65 115L110 70 145 117 113 105 99 128 93 105ZM720 142L770 85 813 129 777 118 758 141 750 122Z"/>
+          <path fill="var(--near)" d="M0 160Q90 148 230 225T570 240T960 190V300H0Z"/>
+          <path fill="var(--deep)" d="M0 232Q180 194 365 270Q510 312 720 245T960 232V300H0Z"/>
+        </svg>
+        <div class="planet"></div>
+        <div class="ship loot" aria-hidden="true"></div>
+        <button class="collect" type="button" aria-label="Collect star" hidden>
+          <svg viewBox="0 0 52 52" aria-hidden="true"><path fill="var(--yellow)" d="M26 3 33 18 50 20 38 32 41 49 26 41 11 49 14 32 2 20 19 18Z"/><path d="M22 24v4m8-4v4" stroke-width="3"/></svg>
+        </button>
+        <div class="dash-status" role="status">Star Dash</div>
+        <button type="button" class="cta launch">Play demo</button>
+      </div>
     </section>
     <section class="wrap catalog" aria-label="Games">
-      <h2 id="heading">Our games</h2>
+      <div id="heading"><h2>Our games</h2><div data-balance></div></div>
       <div class="game-browser">
         <div class="catalog-banner">
           <h1>All games</h1>
@@ -100,10 +126,13 @@
             <use href="#spark" x="4" y="97" width="32" height="32"/>
           </svg>
         </div>
-        <div class="game-filters" role="group" aria-label="Game category">
-          <button type="button" data-filter="all" aria-pressed="true">All</button>
-          <button type="button" data-filter="racing" aria-pressed="false">Racing</button>
-          <button type="button" data-filter="shooter" aria-pressed="false">Shooter</button>
+        <div class="filter-row">
+          <div class="game-filters" role="group" aria-label="Game category">
+            <button type="button" data-filter="all" aria-pressed="true">All</button>
+            <button type="button" data-filter="racing" aria-pressed="false">Racing</button>
+            <button type="button" data-filter="shooter" aria-pressed="false">Shooter</button>
+          </div>
+          <div data-balance></div>
         </div>
       </div>
       <svg class="symbols" aria-hidden="true">
@@ -155,6 +184,7 @@
         <div id="empty" hidden><p role="status"></p><a href="#games">Show all games</a></div>
         <p class="note">Games open in a new tab.</p>
     </section>
+    <section id="plans" class="wrap" aria-label="Pricing"></section>
     <section class="worlds feature" aria-labelledby="world-title">
       <div class="wrap world-header">
         <div>
@@ -348,7 +378,7 @@
         <div>
           <div class="eyebrow">How it works</div>
           <h1>Ready, set,<br><em>play!</em></h1>
-          <p>From a new tab to your first match in three steps. Bring a friend or take on the bots.</p>
+          <p>Start with a game idea. End with a link your friends can open in their browser.</p>
           <a class="cta" href="#games"><svg aria-hidden="true"><use href="#play"/></svg>Explore games</a>
         </div>
         <div class="cabinet" aria-hidden="true">
@@ -357,9 +387,9 @@
         </div>
       </div>
       <ol class="steps">
-        <li><span>01</span><h2>Sign in</h2><p>Make a free account with your email and a player name. Already have one? Sign in to pick up where you left off.</p><button data-account>Open account ↗</button></li>
-        <li><span>02</span><h2>Pick a game</h2><p>Race with your keyboard in Apex Rush or aim with your mouse in Riptide. Each game opens in a new tab.</p><a href="#games">All games ↗</a></li>
-        <li><span>03</span><h2>Team up</h2><p>Choose your track or arena. For a private match, open the party menu and share the invite link with your friends.</p><a href="#reflex">Warm up first ↗</a></li>
+        <li><span>01</span><h2>Write a prompt</h2><p>Tell the AI what you want to play. Try “Make a kart race for four friends on a floating island with giant jumps.”</p><a href="#create">Get Started ↗</a></li>
+        <li><span>02</span><h2>Play a round</h2><p>Try the game in your browser. Want bigger jumps or a shortcut through the clouds? Ask the AI to change it.</p><a href="#games">Explore games ↗</a></li>
+        <li><span>03</span><h2>Invite friends</h2><p>Hoprift takes care of hosting. Send your friends the link and jump into a match together. No installs or server setup.</p><a href="#reflex">Warm up first ↗</a></li>
       </ol>
     </section>
     <section class="wrap faq">
@@ -394,7 +424,7 @@
       <div class="footer-top">
         <div><h2>One more<br>round?</h2><a class="cta" href="#games"><svg aria-hidden="true"><use href="#play"/></svg>Let’s play</a></div>
         <div class="links"><b>Play</b><a href="#games">All games</a><a href="?play=apex" target="_blank" rel="noopener noreferrer">Apex Rush ↗</a><a href="?play=riptide" target="_blank" rel="noopener noreferrer">Riptide ↗</a><a href="#reflex">Reflex Rush</a></div>
-        <div class="links"><b>Hoprift</b><a href="#worlds">Explore the worlds</a><a href="#studio">Behind the games</a><a href="#how-it-works">How it works</a><a href="#about">About us</a><button data-account>My account</button><a href="#faq">FAQ</a></div>
+        <div class="links"><b>Hoprift</b><a href="#pricing">Pricing</a><a href="#worlds">Explore the worlds</a><a href="#studio">Behind the games</a><a href="#how-it-works">How it works</a><a href="#about">About us</a><button data-account>My account</button><a href="#faq">FAQ</a></div>
         <button class="top" aria-label="Back to top">↑</button>
       </div>
       <a class="wordmark" href="#start" aria-label="Hoprift home"><svg aria-hidden="true"><use href="#bunny"/></svg>hoprift<span>✦</span></a>
