@@ -14,6 +14,7 @@
     ]
   },
   "include": [
+    "account-bridge.ts",
     "lobby.ts",
     "play.ts",
     "embed.tsx",

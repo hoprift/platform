@@ -3,6 +3,7 @@ import { hopriftGame, type GameId, type Progress, type Stats } from './hoprift.t
 import { PlayerTag, accountValues } from './player-tag.tsx'
 import { PlayerAvatar } from './player-avatar.tsx'
 import './profile.css'
+import { studioOrigin } from './studio-origin'
 import { FriendSearch } from './social.tsx'
 
 type Game = { id: GameId; title: string; stats: Stats }
@@ -157,7 +158,7 @@ export function PlayerPage({ user, page, api, refresh, changePassword, signOut }
                 {Object.entries(links).map(([hash, label]) =>
                     <a key={hash} href={hash} aria-current={page === hash ? 'page' : undefined}>{label}</a>
                 )}
-                <a className="studio-link" href="/studio/">Go to Studio <span aria-hidden="true">↗</span></a>
+                <a className="studio-link" href={studioOrigin + '/'}>Go to Studio <span aria-hidden="true">↗</span></a>
             </div>
             {error && <p className="feedback" role="alert">{error}</p>}
             {message && <p className="feedback" role="status">{message}</p>}

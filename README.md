@@ -2,7 +2,7 @@
 
 Webseite mit Spieleauswahl, Spielstatistiken, Profilen, Freunden und Ranglisten.
 
-Angemeldete Spieler erreichen das [Hoprift Studio](https://github.com/hoprift/studio) im Profil über „Go to Studio“. Vercel leitet `/studio/` und die zugehörigen Assets intern an das eigenständige Projekt `hoprift-studio` weiter. Die API und Anmeldung bleiben auf der Plattform. Für die lokale Entwicklung zusätzlich im Studio-Repo `npm run dev` auf Port 5194 starten.
+Angemeldete Spieler erreichen [Hoprift Studio](https://studio.hoprift.ahsmus.com/) im Profil über „Go to Studio“. Alte URLs unter `/studio` leiten auf die Subdomain weiter. Die Plattform prüft in `account-bridge.html` die Sitzung und gibt ausschließlich an Studio das Profil und die bisherigen lokalen Projekte dieses Kontos weiter. Für die lokale Entwicklung zusätzlich im [Studio-Repo](https://github.com/hoprift/studio) `npm run dev` auf Port 5194 starten.
 
 ## Entwicklung
 

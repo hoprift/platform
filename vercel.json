@@ -2,29 +2,24 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "headers": [
     {
+      "source": "/account-bridge.html",
+      "headers": [
+        { "key": "Content-Security-Policy", "value": "frame-ancestors https://studio.hoprift.ahsmus.com" }
+      ]
+    },
+    {
       "source": "/social.html",
       "headers": [
         { "key": "Content-Security-Policy", "value": "frame-ancestors https://racing.ahsmus.com https://shooter.ahsmus.com" }
       ]
     }
   ],
+  "redirects": [
+    { "source": "/studio", "destination": "https://studio.hoprift.ahsmus.com/", "permanent": false },
+    { "source": "/studio/", "destination": "https://studio.hoprift.ahsmus.com/", "permanent": false },
+    { "source": "/studio/:path*", "destination": "https://studio.hoprift.ahsmus.com/", "permanent": false }
+  ],
   "rewrites": [
-    {
-      "source": "/studio/",
-      "destination": "https://hoprift-studio.vercel.app/index.html"
-    },
-    {
-      "source": "/studio/index.html",
-      "destination": "https://hoprift-studio.vercel.app/index.html"
-    },
-    {
-      "source": "/studio",
-      "destination": "https://hoprift-studio.vercel.app/studio/"
-    },
-    {
-      "source": "/studio/assets/:path*",
-      "destination": "https://hoprift-studio.vercel.app/assets/:path*"
-    },
     {
       "source": "/",
       "has": [{ "type": "query", "key": "play", "value": "^(apex|riptide)$" }],
