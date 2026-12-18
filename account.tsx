@@ -12,7 +12,7 @@ import { group, Social } from './social.tsx'
 
 const play = new URLSearchParams(location.search).get('play')
 const target = play === 'apex' || play === 'riptide' ? play : null
-import { api, auth, channel, gameOrigins, forgetToken } from './client.ts'
+import { UnauthorizedError, api, auth, channel, gameOrigins, forgetToken } from './client.ts'
 function Account({ launchFailed = false }) {
     const dialog = useRef<HTMLDialogElement>(null)
     const restoring = useRef(true)
@@ -29,7 +29,43 @@ function Account({ launchFailed = false }) {
         window.addEventListener('hashchange', sync)
         return () => window.removeEventListener('hashchange', sync)
     }, [])
-    // Games run in separate tabs. Refresh the overview on entry and on return.
+    const [pending, setPending] = useState<typeof target>(null)
+    const [launchError, setLaunchError] = useState('')
+    const launching = useRef(false)
+    const game = pending ?? target
+    async function playGame(id: NonNullable<typeof target>) {
+        if (launching.current) return
+        launching.current = true
+        setLaunchError('')
+        try {
+            await launchGame(id)
+        } catch (error) {
+            launching.current = false
+            if (error instanceof UnauthorizedError) {
+                setUser(null)
+                setPending(id)
+                show('Sign in')
+            } else setLaunchError('Could not launch the game. Please try again.')
+        }
+    }
+    useEffect(() => {
+        function click(event: MouseEvent) {
+            if (event.defaultPrevented || !(event.target instanceof Element)) return
+            const link = event.target.closest<HTMLAnchorElement>('a[href]')
+            if (!link || link.origin !== location.origin || link.pathname !== '/') return
+            const id = new URLSearchParams(link.search).get('play')
+            if (id !== 'apex' && id !== 'riptide') return
+            event.preventDefault()
+            void playGame(id)
+        }
+        const reset = () => { launching.current = false }
+        document.addEventListener('click', click)
+        window.addEventListener('pageshow', reset)
+        return () => {
+            document.removeEventListener('click', click)
+            window.removeEventListener('pageshow', reset)
+        }
+    }, [])
     const playerCode = user?.code
     useEffect(() => {
         if (page !== '#profile' || !playerCode) return
@@ -81,7 +117,7 @@ function Account({ launchFailed = false }) {
     }
     async function enter() {
         forgetToken()
-        if (target) return launchGame(target)
+        if (game) return launchGame(game)
         await refresh()
         dialog.current?.close()
     }
@@ -150,7 +186,7 @@ function Account({ launchFailed = false }) {
     }
     return (
         <>
-            {user && !target && <Social key={user.code} code={user.code} api={api} origins={gameOrigins} />}
+            {user && !target && <Social onLaunch={playGame} key={user.code} code={user.code} api={api} origins={gameOrigins} />}
             <button
                 className="account-button"
                 aria-haspopup={user ? undefined : 'dialog'}
@@ -162,6 +198,7 @@ function Account({ launchFailed = false }) {
                 )}
                 {user?.name ?? 'Sign in'}
             </button>
+            {launchError && <button className="launch-error" role="alert" onClick={() => setLaunchError('')}>{launchError} ×</button>}
             <dialog
                 ref={dialog}
                 className="auth"
@@ -169,6 +206,7 @@ function Account({ launchFailed = false }) {
                 onClose={() => {
                     setVisible(false)
                     dialog.current?.querySelector('form')?.reset()
+                    setPending(null)
                     if (target) location.replace('./#games')
                 }}
             >
@@ -193,9 +231,9 @@ function Account({ launchFailed = false }) {
                         </div>
                         <h2>{signup ? 'Create account' : 'Welcome back'}</h2>
                         <p>
-                            {target
+                            {game
                                 ? 'Sign in to play ' +
-                                  (target === 'apex' ? 'Apex Rush' : 'Riptide') +
+                                  (game === 'apex' ? 'Apex Rush' : 'Riptide') +
                                   '.'
                                 : signup ? 'Save your progress and find friends.' : 'Sign in with your Hoprift account.'}
                         </p>
@@ -238,7 +276,7 @@ function Account({ launchFailed = false }) {
                                     run(async () => {
                                         const result = await auth<{ url: string }>('sign-in/social', {
                                             provider,
-                                            callbackURL: location.href,
+                                            callbackURL: pending ? location.origin + '/?play=' + pending : location.href,
                                         })
                                         location.assign(result.url)
                                     })

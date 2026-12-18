@@ -232,3 +232,18 @@ body:has(dialog[open]) {
         display: none;
     }
 }
+
+.launch-error {
+    position: fixed;
+    z-index: 9999;
+    bottom: 5rem;
+    right: 1rem;
+    max-width: calc(100vw - 2rem);
+    padding: 1rem;
+    border-radius: 1rem;
+    color: white;
+    background: #522035;
+}
+body:has(.machine:is([data-phase="waiting"], [data-phase="go"]), .star-dash[data-phase="playing"]) .social-floating {
+    display: none;
+}

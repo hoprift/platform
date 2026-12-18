@@ -52,7 +52,7 @@ function GameStats({ game, api }: { game: Game; api: Props['api'] }) {
         <section className={'scorecard ' + id}>
             <div className="game-art">
                 <h3>{title}</h3>
-                <a href={'?play=' + id} target="_blank" rel="noopener noreferrer" aria-label={'Play ' + title}>
+                <a href={'?play=' + id} aria-label={'Play ' + title}>
                     <svg aria-hidden="true"><use href="#play" /></svg>
                 </a>
             </div>

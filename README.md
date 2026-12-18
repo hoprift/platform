@@ -31,6 +31,14 @@ Der Chat zeigt bis zu 50 Nachrichten ab dem eigenen Beitritt. In einer Party, im
 
 Der Leader wählt das Spiel und klickt auf **Play together**. Die Mitglieder wechseln im aktuellen Tab über ein persönliches Startticket ins Spiel. Das automatische Öffnen gilt zwei Minuten. Das Spiel des Leaders erstellt einen privaten Raum, alle anderen treten über den bestätigten Raumcode bei. **Start a new room** vergibt eine neue Startkennung. Die Spiele verwalten weiterhin Bereitschaft und Rundenstart. Bei drei oder vier Personen verwendet Riptide zunächst Free-for-all. Größere Partys können Apex Rush wählen. Das Menü öffnet sich im Spiel über **Social** oder **F4**.
 
+### Spielstart und Pause
+
+Ein Klick im Katalog oder Profil fordert das Startticket direkt in der Lobby an und sendet es im aktuellen Tab an das Spiel. Gäste melden sich im Dialog an. Für externe Links und die Rückkehr vom Anmeldeanbieter bleibt `/?play=apex` bzw. `/?play=riptide` verfügbar.
+
+Spiele setzen `document.body.dataset.gameState` beim Zustandswechsel auf `menu`, `playing` oder `paused`. Während `playing` blendet das SDK Social aus und deaktiviert F4. Ein modaler Spieldialog wie das lokale Pausenmenü im Online-Rennen erlaubt Social wieder. Die Verbindung zur Party bleibt bestehen. Online läuft die Partie für die anderen weiter.
+
+Mit den Nachbarprojekten `../racing` und `../shooter` prüft `node game-state.test.mjs` den Wechsel von der Lobby ins Spiel, Escape, das Social-Menü und das Fortsetzen in Edge. Dafür müssen die lokalen Ports 5189, 5192 und 5193 frei sein. Die Anmeldedaten und die Freundesliste werden simuliert.
+
 ### Weitere Spiele anbinden
 
 Hoprift liefert das gemeinsame Menü als `/social.html` und den Adapter als `/hoprift-social.js`. Die Spielseite lädt das Skript von der Hoprift-Domain und ruft nach der Initialisierung einmal `HopriftSocial.mount(gameId, adapter)` auf. Die Schnittstelle umfasst folgende Funktionen.

@@ -123,6 +123,14 @@ async function test() {
         }
         session = route => route.fulfill({ json: null })
         await page.route('**/api/auth/token', route => route.fulfill({ status: 401, json: {} }))
+        await page.goto(home + '#games')
+        await page.reload()
+        await page.locator('a[href="?play=apex"]:visible').first().click()
+        await dialog.waitFor()
+        assert.equal(page.url(), home + '#games')
+        assert.match(await dialog.innerText(), /Apex Rush/)
+        await page.keyboard.press('Escape')
+        await dialog.waitFor({state:'hidden'})
         await page.goto(home + '?play=apex')
         assert.equal(await page.locator('header, .hero').count(), 0)
         await page.unroute('**/api/auth/token')
@@ -151,6 +159,18 @@ async function test() {
             assert.equal(navigation.method(), 'POST')
             assert.equal(navigation.postData(), 'ticket=test-ticket')
             await page.waitForURL(origin + path)
+        }
+        for (const [game, origin] of [['apex','http://127.0.0.1:5192'], ['riptide','https://shooter.ahsmus.com']]) {
+            await page.goto(home + '#games')
+            await page.waitForSelector('.social-floating')
+            const documents = []
+            const record = req => { if (req.isNavigationRequest()) documents.push(req.url()) }
+            page.on('request', record)
+            await page.locator(`a[href="?play=${game}"]:visible`).first().click()
+            await page.waitForURL(origin + '/hoprift/start')
+            page.off('request', record)
+            assert.deepEqual(documents, [origin + '/hoprift/start'])
+            assert.equal(page.context().pages().length, 1)
         }
         assert.deepEqual(errors, [])
         console.log('Account UI OK')

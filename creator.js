@@ -36,7 +36,7 @@ function phase(name, message) {
     clearTimeout(timer)
     stage.dataset.phase = name
     status.textContent = message
-    launch.hidden = name !== 'ready'
+    launch.hidden = name !== 'ready' && name !== 'paused'
     star.hidden = name !== 'playing'
 }
 
@@ -127,7 +127,24 @@ function target() {
     phase('playing', 'Tap the star!  ' + score + ' / 5')
 }
 
+function pauseDemo() {
+    if (stage.dataset.phase !== 'playing') return
+    phase('paused', 'Paused')
+    launch.textContent = 'Resume'
+}
+window.addEventListener('hashchange', pauseDemo)
+window.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !event.repeat) pauseDemo()
+})
+new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) pauseDemo()
+}).observe(stage)
 launch.addEventListener('click', () => {
+    if (stage.dataset.phase === 'paused') {
+        phase('playing', 'Tap the star!  ' + score + ' / 5')
+        star.focus({ preventScroll: true })
+        return
+    }
     react('curious', 'Follow the stars!')
     score = 0
     ship.removeAttribute('style')

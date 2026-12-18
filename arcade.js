@@ -10,6 +10,9 @@ let best = Infinity
 let timer
 let startTime
 let frame
+let due
+let pausedAt
+let previous
 try {
     const saved = Number(localStorage.getItem(bestKey))
     if (saved > 0 && Number.isFinite(saved)) best = saved
@@ -17,7 +20,7 @@ try {
 if (best < Infinity) record.textContent = best + ' ms'
 
 function phase(name, text) {
-    if (name !== 'idle') sound(name === 'waiting' ? 'tap' : name)
+    if (name !== 'idle' && name !== 'paused') sound(name === 'waiting' ? 'tap' : name)
     machine.dataset.phase = name
     signal.textContent = text
     controls.textContent = ['early', 'result'].includes(name) ? 'Play again ↗' : hint
@@ -29,9 +32,43 @@ export function resetRound() {
     phase('idle', 'Start')
 }
 
+function waitForGo(delay) {
+    due = performance.now() + delay
+    phase('waiting', 'Wait…')
+    timer = setTimeout(() => {
+        frame = requestAnimationFrame(() => {
+            phase('go', 'Go!')
+            startTime = performance.now()
+        })
+    }, delay)
+}
+
+function pauseRound() {
+    if (!['waiting', 'go'].includes(machine.dataset.phase)) return
+    previous = machine.dataset.phase
+    pausedAt = performance.now()
+    clearTimeout(timer)
+    cancelAnimationFrame(frame)
+    phase('paused', 'Paused')
+    controls.textContent = 'Tap to resume'
+}
+window.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !event.repeat) pauseRound()
+})
+new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) pauseRound()
+}).observe(machine)
+
 function playRound() {
     const now = performance.now()
     switch (machine.dataset.phase) {
+        case 'paused':
+            if (previous === 'waiting') waitForGo(Math.max(0, due - pausedAt))
+            else {
+                startTime += now - pausedAt
+                phase('go', 'Go!')
+            }
+            break
         case 'waiting':
             clearTimeout(timer)
             cancelAnimationFrame(frame)
@@ -48,13 +85,7 @@ function playRound() {
             break
         }
         default:
-            phase('waiting', 'Wait…')
-            timer = setTimeout(() => {
-                frame = requestAnimationFrame(() => {
-                    phase('go', 'Go!')
-                    startTime = performance.now()
-                })
-            }, 1200 + Math.random() * 2300)
+            waitForGo(1200 + Math.random() * 2300)
     }
 }
 

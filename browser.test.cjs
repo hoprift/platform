@@ -14,10 +14,10 @@ const { randomUUID } = require('node:crypto')
             errs.push(err.message)
         })
         await p.goto('http://127.0.0.1:5189/')
-        const [guest] = await Promise.all([p.waitForEvent('popup'), p.click('a[href="?play=apex"]')])
-        await guest.waitForSelector('dialog[open]')
-        console.log('guest blocked', guest.url())
-        await guest.close()
+        await p.click('a[href="?play=apex"]')
+        await p.waitForSelector('dialog.auth[open]')
+        assert.equal(p.url(), 'http://127.0.0.1:5189/')
+        await p.keyboard.press('Escape')
         await p.click('.account-button')
         await p.click('.auth-switch button:text-is("Sign up")')
         await p.getByRole('textbox', { name: 'Player name' }).pressSequentially('TestPilot')
@@ -63,7 +63,8 @@ const { randomUUID } = require('node:crypto')
             ['apex', 'Apex Rush'],
             ['riptide', 'Riptide'],
         ]) {
-            const [game] = await Promise.all([p.waitForEvent('popup'), p.click(`a[href="?play=${id}"]`)])
+            const game = p
+            await p.click(`a[href="?play=${id}"]`)
             await game.waitForURL(id === 'apex' ? 'http://127.0.0.1:5192/' : 'http://127.0.0.1:5193/', {
                 waitUntil: 'domcontentloaded',
                 timeout: 20000,
@@ -85,7 +86,7 @@ const { randomUUID } = require('node:crypto')
             )
             await game.reload({ waitUntil: 'domcontentloaded' })
             assert.equal(await game.evaluate((k) => window.hopriftStorage.getItem(k), key), 'Pilot')
-            await game.close()
+            await game.goto('http://127.0.0.1:5189/#games')
         }
         await p.click('.account-button')
         await p.click('dialog .link')
