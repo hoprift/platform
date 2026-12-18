@@ -40,6 +40,8 @@ async function check(game,port){
         const bounds=await p.locator('#hoprift-social').boundingBox()
         assert.ok(Math.abs(bounds.x+bounds.width-956)<2 && Math.abs(bounds.y+bounds.height-676)<2)
         await menu(p).locator('.social-trigger').click({timeout:15000})
+        if(game==='apex') assert.equal(await p.locator('#partyOpen').count(),0)
+        else assert.equal(await p.locator('#party').evaluate(button=>button.hidden),true)
         await menu(p).locator('[name=message]').waitFor()
         await menu(p).locator('summary').click()
         await menu(p).getByText(/played ·/).waitFor()

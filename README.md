@@ -38,6 +38,7 @@ Hoprift liefert das gemeinsame Menü als `/social.html` und den Adapter als `/ho
 - `enter(match)` erstellt bei `match.host` einen Raum und meldet den bestätigten Code mit `match.ready(code)`. Andere Spieler treten mit `match.room` bei. Der Anzeigename steht in `match.name`, die Gruppengröße in `match.size`.
 - `leave()` trennt die aktuelle Spielverbindung. Bei Abbruch oder manuellem Austritt meldet das Spiel `match.end()`.
 - Das optionale `resize(size)` passt den Spielmodus an geänderte Gruppengrößen an.
+- Das optionale `socialReady(openSocial)` wird einmal aufgerufen, sobald das angemeldete Social-Menü bereit ist. Dann entfällt der eigene Party-Button. Spielaktionen wie „Multiplayer spielen“ können mit `openSocial()` das Menü öffnen. Ohne Social bleibt der direkte Raumzugang verfügbar.
 
 Für neue Spiele die ID, erlaubte Herkunft und lokale Ports im Client, im Einbettungscode und in der API ergänzen. Auch die erlaubten Elternseiten in `vercel.json`, die Raumvalidierung und die Kapazitätsgrenze müssen zum Spiel passen. Das Menü kommuniziert mit dem Elternfenster über geprüfte Fenster- und Herkunftsangaben. Das Spiel bekommt weder das Hoprift-Anmeldetoken noch die Chatnachrichten. Die Spielserver brauchen funktionierende WebSocket-Routen einschließlich `/party-ws` und für Racing `/party-ticket`.
 
