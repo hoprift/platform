@@ -6,11 +6,31 @@ const status = stage.querySelector('.dash-status')
 const launch = stage.querySelector('.launch')
 const star = stage.querySelector('.collect')
 const ship = stage.querySelector('.ship')
+const companion = creator.querySelector('.companion')
+const speech = companion.querySelector('p')
+const greeting = speech.textContent
+const prompts = {
+    kart: 'Race four karts around a floating island at sunset. Add a shortcut through the clouds!',
+    zombie: 'Survive waves of zombies with friends in a snowy city. Find supplies before nightfall.',
+    island: 'Explore a tropical island, sail between coves and hunt for hidden treasure.',
+    arena: 'Build a PvP arena in space with low gravity, jump pads and laser swords.',
+}
+const surprises = [
+    'Race penguins across an ice lake with cracking paths and fish power-ups.',
+    'Dodge lava with a jetpack and rescue stranded robots before the volcano erupts.',
+    'Fly through space with a crew of cats and catch runaway satellites.',
+    'Build a treehouse on a jungle island and defend it from flying coconuts.',
+]
 const example = 'Fly a rocket through space and collect five stars!'
 const placeholder = field.placeholder
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 let timer
 let score = 0
+
+function react(mood, line) {
+    companion.dataset.mood = mood
+    speech.textContent = line
+}
 
 function phase(name, message) {
     clearTimeout(timer)
@@ -21,6 +41,7 @@ function phase(name, message) {
 }
 
 function ready() {
+    react('happy', 'Ready for takeoff! Can you get all five stars?')
     launch.textContent = 'Play demo'
     phase('ready', 'Star Dash')
 }
@@ -28,9 +49,11 @@ function ready() {
 function build(prompt) {
     const text = prompt.toLowerCase()
     stage.dataset.world = /sunset|lava|fire|desert|sunrise/.test(text) ? 'sunset'
-        : /\bice\b|snow|winter|frost/.test(text) ? 'ice' : 'space'
+        : /\bice\b|snow|winter|frost/.test(text) ? 'ice'
+        : /tropical|island|jungle/.test(text) ? 'island' : 'space'
     ship.removeAttribute('style')
     if (reduced.matches) return ready()
+    react('working', 'Let me build that world…')
     phase('sky', 'Painting the sky...')
     timer = setTimeout(() => {
         phase('terrain', 'Building the mountains...')
@@ -61,12 +84,23 @@ const observer = new IntersectionObserver(([entry]) => {
 observer.observe(creator)
 
 function edit() {
+    const text = field.value.trim()
+    react('curious', !text ? greeting : text.length < 25 ? 'Go on! What’s the goal?' : 'Let’s see that world in Star Dash!')
     observer.disconnect()
     field.placeholder = placeholder
     phase('editing', 'Star Dash')
     ship.removeAttribute('style')
 }
 field.addEventListener('input', edit)
+for (const button of creator.querySelectorAll('[data-idea]')) {
+    button.addEventListener('click', () => {
+        const options = surprises.filter(prompt => prompt !== field.value)
+        field.value = prompts[button.dataset.idea] ?? options[Math.floor(Math.random() * options.length)]
+        edit()
+        field.focus({ preventScroll: true })
+        field.setSelectionRange(field.value.length, field.value.length)
+    })
+}
 field.addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
         event.preventDefault()
@@ -94,6 +128,7 @@ function target() {
 }
 
 launch.addEventListener('click', () => {
+    react('curious', 'Follow the stars!')
     score = 0
     ship.removeAttribute('style')
     target()
@@ -103,7 +138,26 @@ star.addEventListener('click', () => {
     position(ship, parseFloat(star.style.left), parseFloat(star.style.top))
     score++
     if (score < 5) return target()
+    react('happy', 'Five out of five! High five!')
     phase('ready', 'All 5 stars collected!')
     launch.textContent = 'Play again'
     launch.focus({ preventScroll: true })
 })
+
+const journey = document.querySelector('.journey')
+const lobby = journey.querySelector('.lobby')
+const reveal = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        entry.target.classList.add(entry.target === lobby ? 'inviting' : 'show-steps')
+        reveal.unobserve(entry.target)
+    }
+}, { threshold: .22 })
+reveal.observe(journey)
+reveal.observe(lobby)
+lobby.querySelector('button').onclick = () => {
+    for (const animation of lobby.getAnimations({ subtree: true })) {
+        animation.currentTime = 0
+        animation.play()
+    }
+}

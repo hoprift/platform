@@ -45,20 +45,13 @@
 .account-button svg {
     margin: -3px 7px 0 0;
 }
-.account-button i {
-    display: inline-block;
-    width: 13px;
-    height: 13px;
-    border-radius: 50%;
-    margin-right: 8px;
-    background: var(--violet);
-    border: 1.5px solid currentColor;
+#account .account-button:has(.player-avatar) {
+    padding: 5px 13px 5px 5px;
 }
-.account-button .lime {
-    background: #d6ff41;
-}
-.account-button .mint {
-    background: #71edbd;
+.account-button .player-avatar {
+    width: 30px;
+    border-width: 1px;
+    margin-right: 7px;
 }
 body:has(dialog[open]) {
     overflow: hidden;
@@ -225,10 +218,17 @@ body:has(dialog[open]) {
     }
 }
 @media (max-width: 380px) {
+    #account .account-button:has(.player-avatar) {
+        padding-inline: 3px 7px;
+        font-size: 13px;
+    }
+    .account-button .player-avatar {
+        margin-right: 4px;
+    }
     .account-button {
         padding-inline: 10px;
     }
-    #account .account-button svg {
+    #account .account-button > svg {
         display: none;
     }
 }

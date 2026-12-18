@@ -38,11 +38,21 @@ async function testLanding() {
         await page.waitForSelector('.star-dash[data-phase=ready]', { timeout: 8500 })
         await page.keyboard.type('ice / snow')
         await page.keyboard.press('Enter')
+        await page.waitForSelector('.companion[data-mood=working]')
         await page.waitForSelector('.star-dash[data-world=ice][data-phase=ready]')
         await page.tap('.launch')
         for (let i = 0; i < 5; i++) await page.tap('.collect')
         await page.getByText('All 5 stars collected!').waitFor()
         assert.equal(await page.inputValue('.idea textarea'), 'ice / snow')
+        assert(await page.isVisible('.companion[data-mood=happy]'))
+        for (const idea of ['kart','zombie','island','arena','random','random']) {
+            const previous = await page.inputValue('.idea textarea')
+            await page.click('[data-idea="' + idea + '"]')
+            assert.notEqual(await page.inputValue('.idea textarea'), previous)
+            assert(await page.isVisible('.companion[data-mood=curious]'))
+        }
+        await page.click('.lobby button')
+        await page.waitForSelector('.lobby.inviting')
         await page.click('nav a[href="#start"]')
         assert.equal(await page.innerText('.account-button'), 'Sign in')
         assert.equal(await page.getAttribute('.audio-toggle', 'aria-pressed'), 'false')
@@ -73,7 +83,10 @@ async function testLanding() {
         }
         await page.click('.world-controls button:last-child')
         await page.waitForFunction(() => document.querySelector('.world-strip').scrollLeft > 100)
-        await page.click('a[href="#studio"]')
+        assert(await page.isHidden('.workshop'))
+        await page.click('footer a[href="#technology"]')
+        await page.waitForSelector('.workshop')
+        assert(await page.isHidden('.journey'))
         for (const id of ['kern-shot', 'forma-shot', 'model-shot', 'map-shot']) {
             await page.click('[aria-controls="' + id + '"]')
             await page.click('#' + id + ' .zoom')
@@ -90,7 +103,7 @@ async function testLanding() {
             await page.locator('.world-strip').evaluate(el => el.scrollTo({left:0, behavior:'instant'}))
             for (const width of [1440,390]) {
                 await page.setViewportSize({width,height:900})
-                for (const section of ['worlds','spreads','workshop','footer-art']) {
+                for (const section of ['creator','journey','worlds','spreads','footer-art']) {
                     const target = page.locator('.' + section)
                     await target.scrollIntoViewIfNeeded()
                     await target.evaluate(el => Promise.all([...(el.matches('img') ? [el] : el.querySelectorAll('img'))]

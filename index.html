@@ -85,12 +85,26 @@
     </section>
     <section class="wrap creator" aria-labelledby="create-title">
       <h2 id="create-title"><svg aria-hidden="true"><use href="#spark"/></svg>Get Started<svg aria-hidden="true"><use href="#spark"/></svg></h2>
-      <p>What game would you love to play?</p>
+      <div class="companion" data-mood="curious">
+        <div aria-hidden="true">
+          <img src="assets/hop-player.webp" alt="">
+          <img src="assets/stories/maker.webp" alt="">
+          <img src="assets/hop.webp" alt="">
+        </div>
+        <p>What game would you love to play?</p>
+      </div>
       <form class="idea">
         <textarea rows="2" maxlength="500" aria-label="Your game idea" aria-describedby="demo-info" placeholder="Describe your game…"></textarea>
         <button class="cta" type="submit">Start <svg aria-hidden="true"><use href="#arrow"/></svg></button>
       </form>
-      <p id="demo-info">Interactive demo · Try “space”, “sunset” or “ice” to change the world in Star Dash.</p>
+      <div class="suggestions" role="group" aria-label="Try a game idea">
+        <button type="button" data-idea="kart">🏎️ Multiplayer Kart Racing</button>
+        <button type="button" data-idea="zombie">🧟 Zombie Survival</button>
+        <button type="button" data-idea="island">🏝️ Island Adventure</button>
+        <button type="button" data-idea="arena">⚔️ PvP Arena</button>
+        <button type="button" data-idea="random">🎲 Surprise me</button>
+      </div>
+      <p id="demo-info">Interactive demo · Your idea changes the scenery in Star Dash. Full game generation is coming soon.</p>
       <div class="star-dash" data-phase="idle" data-world="space">
         <svg class="skyline" aria-hidden="true" viewBox="0 0 960 300" preserveAspectRatio="none">
           <path fill="var(--ridge)" d="M0 180L110 70 170 150 220 118 360 245 540 170 650 222 770 85 848 164 960 90V300H0Z"/>
@@ -105,6 +119,33 @@
         </button>
         <div class="dash-status" role="status">Star Dash</div>
         <button type="button" class="cta launch">Play demo</button>
+      </div>
+    </section>
+    <section class="journey" aria-labelledby="journey-title">
+      <div class="wrap">
+        <h2 id="journey-title">From prompt to party</h2>
+        <ol>
+          <li><span class="step-art" aria-hidden="true"></span>
+            <h3>Describe it</h3><p>“A kart race for four friends on a floating island. Add a shortcut through the clouds!”</p>
+          </li>
+          <li><span class="step-art" aria-hidden="true"></span>
+            <h3>AI builds it</h3><p>Try the first lap in your browser. Ask for bigger jumps or a tighter final turn.</p>
+          </li>
+          <li><span class="step-art" aria-hidden="true"></span>
+            <h3>Play together</h3><p>Hoprift hosts the game. Share one invite link and meet your friends on the grid.</p>
+          </li>
+        </ol>
+        <div class="lobby" aria-label="Example of friends joining a game">
+          <span>Invite link sent</span>
+          <div aria-hidden="true">
+            <i class="player-avatar" data-color="gold"><svg><use href="#bunny"/></svg></i>
+            <i class="player-avatar" data-color="pink"><svg><use href="#bunny"/></svg></i>
+            <i class="player-avatar" data-color="mint"><svg><use href="#bunny"/></svg></i>
+            <i class="player-avatar" data-color="violet"><svg><use href="#bunny"/></svg></i>
+          </div>
+          <strong>4/4 ready!</strong>
+          <button type="button" aria-label="Replay invite animation" title="Replay animation">↻</button>
+        </div>
       </div>
     </section>
     <section class="wrap catalog" aria-label="Games">
@@ -282,8 +323,8 @@
       <div class="wrap">
         <div class="studio-header">
           <div>
-            <div class="eyebrow">From the studio</div>
-            <h2 id="studio-title">Behind the<br><em>games.</em></h2>
+            <div class="eyebrow">Technology</div>
+            <h1 id="studio-title">Behind the<br><em>games.</em></h1>
           </div>
           <img src="assets/stories/maker.webp" alt="Hop working on a laptop" loading="lazy">
         </div>
@@ -348,6 +389,7 @@
             <h1>We’re Hoprift.</h1>
             <p>You’ve got ten minutes, your best friend is online and there’s just enough time for one more round. That’s the moment we’re building Hoprift for.</p>
             <a class="cta" href="#games"><svg aria-hidden="true"><use href="#play"/></svg>Explore games</a>
+            <a class="tech-link" href="#technology">Explore our technology ↗</a>
           </div>
         </div>
         <div class="portrait">
@@ -424,7 +466,7 @@
       <div class="footer-top">
         <div><h2>One more<br>round?</h2><a class="cta" href="#games"><svg aria-hidden="true"><use href="#play"/></svg>Let’s play</a></div>
         <div class="links"><b>Play</b><a href="#games">All games</a><a href="?play=apex" target="_blank" rel="noopener noreferrer">Apex Rush ↗</a><a href="?play=riptide" target="_blank" rel="noopener noreferrer">Riptide ↗</a><a href="#reflex">Reflex Rush</a></div>
-        <div class="links"><b>Hoprift</b><a href="#pricing">Pricing</a><a href="#worlds">Explore the worlds</a><a href="#studio">Behind the games</a><a href="#how-it-works">How it works</a><a href="#about">About us</a><button data-account>My account</button><a href="#faq">FAQ</a></div>
+        <div class="links"><b>Hoprift</b><a href="#pricing">Pricing</a><a href="#worlds">Explore the worlds</a><a href="#technology">Technology</a><a href="#how-it-works">How it works</a><a href="#about">About us</a><button data-account>My account</button><a href="#faq">FAQ</a></div>
         <button class="top" aria-label="Back to top">↑</button>
       </div>
       <a class="wordmark" href="#start" aria-label="Hoprift home"><svg aria-hidden="true"><use href="#bunny"/></svg>hoprift<span>✦</span></a>

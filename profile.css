@@ -12,7 +12,7 @@ body:not(.player-view) #player-page,
 }
 .player-id.lime { background-color:#d6ff41 }
 .player-id.mint { background-color:#71edbd }
-.player-id img { width:clamp(140px,16vw,240px); margin-block:-3%; rotate:-8deg; filter:drop-shadow(3px 6px 0 #16151933) }
+.player-id .player-avatar { width:clamp(112px,11vw,168px); border-width:4px; box-shadow:4px 5px var(--ink) }
 .player-id .eyebrow { margin-bottom:12px }
 .player-id h1 { font-size:clamp(38px,5vw,82px); line-height:1 }
 .player-id p { margin:12px 0 0; font-size:clamp(16px,1.4vw,24px); text-transform:capitalize; font-weight:850 }
@@ -68,17 +68,17 @@ body:not(.player-view) #player-page,
 .panel code { font-size:24px; background:var(--paper); padding:12px }
 .friend-row { border-bottom:2px solid; padding-bottom:20px }
 .friend-row div { margin-right:auto }
+.friend-row .player-avatar { margin-right:10px }
 .feedback { background:#90f4c0; padding:14px; border:2px solid; border-radius:14px }
 .feedback[role=alert] { background:#ff98b3 }
 @media(prefers-reduced-motion:no-preference) {
     .track div { animation:fill-rate .55s ease-out }
     @keyframes fill-rate { from { scale:0 1 } }
-    .player-id img { animation:float 4s ease-in-out infinite }
 }
 @media(max-width:760px) {
     .score-grid { grid-template-columns:minmax(0,1fr) }
     .player-id { flex-wrap:wrap; padding:20px; gap:14px }
-    .player-id img { width:96px; margin:0 }
+    .player-id .player-avatar { width:84px }
     .player-id > div { order:3; width:100% }
     .player-links { gap:8px }
     .player-links a { font-size:14px; padding:10px clamp(10px,3vw,21px) }

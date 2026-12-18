@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { hopriftGame, type GameId } from './hoprift.ts'
 import { PlayerPage, type Profile } from './profile.tsx'
 import { PlayerTag, accountValues } from './player-tag.tsx'
+import { PlayerAvatar } from './player-avatar.tsx'
 import './account.css'
 import './pricing.tsx'
 import { Rankings } from './rankings.tsx'
@@ -197,7 +198,7 @@ function Account() {
                 disabled={busy}
                 onClick={() => openProfile()}
             >
-                {user ? <i className={user.avatar} /> : (
+                {user ? <PlayerAvatar code={user.code} /> : (
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>
                 )}
                 {user?.name ?? 'Sign in'}

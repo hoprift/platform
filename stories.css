@@ -1,6 +1,6 @@
 .about .feature,.browsing .feature { display:none }
 .feature { --gutter:max(5vw, (100vw - 1440px)/2); --mint:#89f4c4 }
-.feature h2 { font-size:clamp(48px,7vw,114px); line-height:.9; letter-spacing:-.08em }
+.feature :is(h1,h2) { font-size:clamp(48px,7vw,114px); line-height:.9; letter-spacing:-.08em }
 .feature em { font-style:normal; color:var(--purple); -webkit-text-stroke:.055em var(--ink); paint-order:stroke fill; text-shadow:.04em .05em var(--ink) }
 .worlds,.workshop { position:relative; isolation:isolate; overflow:clip }
 .worlds { padding:clamp(55px,6vw,104px) 0 clamp(80px,8vw,142px) }
@@ -110,7 +110,7 @@
 }
 @media(max-width:640px) {
   .world-header,.studio-header { align-items:start; gap:0 }
-  .feature h2 { font-size:10vw }
+  .feature :is(h1,h2) { font-size:10vw }
   .feature .eyebrow { font-size:12px; letter-spacing:.04em; margin-bottom:14px }
   .race-hop,.studio-header img { width:39%; margin:0 0 0 auto }
   .world-header { flex-wrap:wrap; margin-bottom:2px }
@@ -127,3 +127,5 @@
   .build-stages [role=group] { display:grid; grid-template-columns:1fr 1.4fr 1fr }
   .footer-art { aspect-ratio:2.6; object-position:32% center }
 }
+.technology main > :not(.workshop),body:not(.technology) .workshop { display:none }
+.tech-link { display:block; margin-top:24px; text-decoration:underline; font-weight:850 }

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { hopriftGame, type GameId, type Progress, type Stats } from './hoprift.ts'
 import { PlayerTag, accountValues } from './player-tag.tsx'
+import { PlayerAvatar } from './player-avatar.tsx'
 import './profile.css'
 
 type Game = { id: GameId; title: string; stats: Stats }
@@ -141,7 +142,7 @@ export function PlayerPage({ user, page, api, refresh, changePassword, signOut }
     return (
         <div className="wrap dashboard">
             <div className={'player-id ' + user.avatar}>
-                <img alt="" src={new URL('./assets/hop-player.webp', import.meta.url).href} />
+                <PlayerAvatar code={user.code} />
                 <div>
                     <div className="eyebrow">Player profile</div>
                     <h1>{user.name}</h1>
@@ -178,7 +179,7 @@ export function PlayerPage({ user, page, api, refresh, changePassword, signOut }
                     })}>
                         <h3>Player details</h3>
                         <PlayerTag initial={user.name} />
-                        <label>Profile color
+                        <label>Profile banner color
                             <select name="avatar" defaultValue={user.avatar}>
                                 <option value="violet">Violet</option><option value="lime">Lime</option><option value="mint">Mint</option>
                             </select>
@@ -219,7 +220,7 @@ export function PlayerPage({ user, page, api, refresh, changePassword, signOut }
                 {!friends && !error && <p>Loading friends…</p>}
                 {friends?.length === 0 && <p>Share your code to find your first opponent.</p>}
                 {friends?.map(friend => <div className="friend-row" key={friend.code}>
-                    <div><strong>{friend.name}</strong> · {friend.accepted ? 'Friends' : friend.incoming ? 'New request' : 'Request sent'}</div>
+                    <div><PlayerAvatar code={friend.code} /><strong>{friend.name}</strong> · {friend.accepted ? 'Friends' : friend.incoming ? 'New request' : 'Request sent'}</div>
                     {!friend.accepted && friend.incoming && <button disabled={busy} onClick={() => run(() => social('accept', friend.code))}>Accept</button>}
                     <button disabled={busy} onClick={() => run(() => social('remove', friend.code))}>Remove</button>
                 </div>)}

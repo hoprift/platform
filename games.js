@@ -13,11 +13,12 @@ const titles = {
     friends: 'Friends',
     settings: 'Settings',
     pricing: 'Pricing',
+    technology: 'Technology',
     games: 'All games',
     about: 'About us',
     'how-it-works': 'How it works',
 }
-const aliases = { 'ueber-uns': 'about', blitztest: 'reflex' }
+const aliases = { 'ueber-uns': 'about', blitztest: 'reflex', studio: 'technology' }
 let category = 'all'
 
 function render() {
@@ -26,6 +27,7 @@ function render() {
     const page = query ? 'games' : aliases[hash] || hash
     document.body.classList.toggle('player-view', ['profile', 'friends', 'settings'].includes(page))
     document.body.classList.toggle('pricing', page === 'pricing')
+    document.body.classList.toggle('technology', page === 'technology')
     document.body.classList.toggle('about', page === 'about')
     document.body.classList.toggle('browsing', page === 'games')
     document.body.classList.toggle('explaining', page === 'how-it-works')
@@ -64,8 +66,8 @@ function navigate() {
     } else if (page === 'reflex') {
         find('.machine').focus({ preventScroll: true })
         find('.machine').scrollIntoView({ block: 'center' })
-    } else if (['worlds', 'studio', 'faq'].includes(page)) {
-        find(page === 'studio' ? '.workshop' : '.' + page).scrollIntoView()
+    } else if (['worlds', 'faq'].includes(page)) {
+        find('.' + page).scrollIntoView()
     } else window.scrollTo(0, 0)
 }
 window.addEventListener('hashchange', navigate)

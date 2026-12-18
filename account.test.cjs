@@ -12,7 +12,7 @@ async function test() {
         page.on('pageerror', e => errors.push(e))
         page.on('crash', () => errors.push('Browser tab crashed'))
         const home = 'http://127.0.0.1:5189/'
-        const dialog = page.locator('dialog')
+        const dialog = page.locator('dialog.auth')
         const name = page.getByRole('textbox', { name: 'Player name' })
         await page.goto(home)
         await page.click('.account-button')
@@ -30,7 +30,9 @@ async function test() {
             if (path === '/api/auth/get-session') return session(route)
             if (path === '/api/auth/providers') return route.fulfill({ json: [] })
             if (path === '/api/auth/sign-up/email') submitted = route.request().postDataJSON()
-            if (path === '/api/friends') return route.fulfill({ json: [] })
+            if (path === '/api/friends') return route.fulfill({ json: [
+                { code: 'TEST-124', name: 'Sam', accepted: true },
+            ] })
             if (path.endsWith('/leaderboard')) return route.fulfill({ status: 503 })
             const stats = { played: 24, wins: 9, best: 2380 }
             if (path === '/api/games/apex') return route.fulfill({json: {
@@ -74,8 +76,13 @@ async function test() {
         assert.equal(submitted.name, 'Max')
         assert(!('playerTag' in submitted))
         assert.equal(await page.locator('.account-button').innerText(), 'Max')
+        const avatar = page.locator('.account-button .player-avatar')
+        const color = await avatar.getAttribute('data-color')
+        assert.equal(await page.locator('.lobby [data-color="' + color + '"]').count(), 1)
+        assert(await avatar.locator('svg').isVisible())
         await page.click('.account-button')
         await page.waitForSelector('.dashboard')
+        assert.equal(await page.getAttribute('.player-id .player-avatar', 'data-color'), color)
         assert.equal(await dialog.isVisible(), false)
         assert.equal(await page.innerText('.apex .rate b'), '38%')
         assert.equal(await page.innerText('.riptide .rate b'), '—')
@@ -90,6 +97,7 @@ async function test() {
         await page.getByText('First win').waitFor()
         await page.click('.player-links a[href="#friends"]')
         await page.waitForSelector('.panel code')
+        await page.waitForSelector('.friend-row .player-avatar svg')
         await page.click('.player-links a[href="#settings"]')
         assert.equal(await name.getAttribute('autocomplete'), 'off')
         await name.fill('')
@@ -104,6 +112,8 @@ async function test() {
         await page.click('.player-links a[href="#profile"]')
         await page.reload()
         await page.waitForSelector('.scorecard')
+        assert.equal(await avatar.getAttribute('data-color'), color)
+        assert.equal(await page.getAttribute('.player-id .player-avatar', 'data-color'), color)
         for (const width of [320, 761, 981, 1061, 1440]) {
             await page.setViewportSize({ width, height: 900 })
             assert(await page.evaluate(() => {

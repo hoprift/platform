@@ -25,6 +25,15 @@ button,input { font:inherit }
 button { cursor:pointer }
 :focus-visible { outline:3px solid #6122cd; outline-offset:4px }
 svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none }
+.player-avatar {
+  display:inline-grid; place-items:center; flex:none; width:44px; aspect-ratio:1;
+  vertical-align:middle; background:var(--yellow); border-radius:50%; border:3px solid var(--ink);
+  color:var(--ink)
+}
+.player-avatar[data-color=pink] { --yellow:#ff8baa }
+.player-avatar[data-color=mint] { --yellow:#89f4c4 }
+.player-avatar[data-color=violet] { --yellow:var(--purple) }
+.player-avatar svg,#account .player-avatar svg { width:64%; height:64%; margin:0 }
 .wrap { width:min(90%,1440px); margin:auto }
 header,.hero,footer { background:var(--yellow) }
 .bar,nav,nav a,.search,.brand { display:flex; align-items:center }
@@ -162,7 +171,7 @@ h1,h2 { margin:0; font:900 clamp(44px,5.1vw,84px)/.95 var(--display); letter-spa
   .brand { font-size:24px }
   .bar { gap:6px }
   .bar .account-button { padding:8px 12px; max-width:32vw }
-  .bar #account .account-button svg { display:none }
+  .bar #account .account-button > svg { display:none }
 }
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { transition:none!important; animation:none!important }
