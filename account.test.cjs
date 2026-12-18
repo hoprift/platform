@@ -2,7 +2,9 @@ const { chromium } = require('playwright-core')
 const assert = require('node:assert/strict')
 
 async function test() {
-    const browser = await chromium.launch({ channel: 'msedge' })
+    const browser = await chromium.launch(process.env.BRAVE_PATH
+        ? { executablePath: process.env.BRAVE_PATH }
+        : { channel: 'msedge' })
     try {
         const page = await browser.newPage()
         page.setDefaultTimeout(5000)
@@ -11,14 +13,27 @@ async function test() {
         page.on('crash', () => errors.push('Browser tab crashed'))
         const home = 'http://127.0.0.1:5189/'
         const dialog = page.locator('dialog')
+        const name = page.getByRole('textbox', { name: 'Spielername' })
+        await page.goto(home)
+        await page.click('.account-button')
+        await page.click('.auth-switch button:text-is("Registrieren")')
+        assert.equal(await name.getAttribute('autocomplete'), 'off')
+        await name.pressSequentially('Moska', { delay: 220 })
+        assert.equal(await name.inputValue(), 'Moska')
+        await page.keyboard.press('Escape')
+        await dialog.waitFor({ state: 'hidden' })
         let session = route => route.fulfill({ status: 503 })
         let submitted
+        let updated
         await page.route('**/api/**', route => {
             const path = new URL(route.request().url()).pathname
             if (path === '/api/auth/get-session') return session(route)
             if (path === '/api/auth/providers') return route.fulfill({ json: [] })
             if (path === '/api/auth/sign-up/email') submitted = route.request().postDataJSON()
-            if (path === '/api/me') return route.fulfill({ json: { name: 'Max', games: [] } })
+            if (path === '/api/me') {
+                if (route.request().method() === 'PUT') updated = route.request().postDataJSON()
+                return route.fulfill({ json: { name: updated?.name ?? 'Max', games: [] } })
+            }
             return route.fulfill({ json: { token: 'test' } })
         })
         await page.goto(home, { waitUntil: 'networkidle' })
@@ -32,7 +47,6 @@ async function test() {
         await page.reload()
         await page.click('.account-button')
         await page.click('.auth-switch button:text-is("Registrieren")')
-        const name = page.locator('[name=name]')
         await name.pressSequentially('Max', { delay: 100 })
         release()
         await page.waitForLoadState('networkidle')
@@ -51,7 +65,16 @@ async function test() {
         await page.click('dialog .primary')
         await dialog.waitFor({ state: 'hidden' })
         assert.equal(submitted.name, 'Max')
+        assert(!('playerTag' in submitted))
         assert.equal(await page.locator('.account-button').innerText(), 'Max')
+        await page.click('.account-button')
+        assert.equal(await name.getAttribute('autocomplete'), 'off')
+        await name.fill('')
+        await name.pressSequentially('Pilot', { delay: 150 })
+        await page.click('dialog .primary')
+        await page.waitForSelector('dialog [role=status]')
+        assert.equal(updated.name, 'Pilot')
+        assert(!('playerTag' in updated))
         session = route => route.fulfill({ json: null })
         await page.goto(home + '?play=apex')
         await dialog.waitFor()

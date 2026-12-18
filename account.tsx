@@ -43,6 +43,31 @@ async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> 
     const { token } = await auth<{ token: string }>('token')
     return send<T>(path, method, data, token)
 }
+function PlayerTag({ initial }: { initial?: string }) {
+    // Keep Brave's address autofill away from the player tag (brave/brave-browser#59759).
+    return (
+        <label>
+            Spielername
+            <input
+                name="playerTag"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                defaultValue={initial}
+                placeholder="Dein Spielername"
+                required
+                maxLength={24}
+                pattern=".*\S.*"
+            />
+        </label>
+    )
+}
+
+function accountValues(data: FormData) {
+    const { playerTag, ...values } = Object.fromEntries(data)
+    return playerTag === undefined ? values : { ...values, name: playerTag }
+}
+
 function Account() {
     const dialog = useRef<HTMLDialogElement>(null)
     const restoring = useRef(true)
@@ -168,7 +193,7 @@ function Account() {
     }, [user, busy])
     const signup = tab === 'Registrieren'
     async function signIn(data: FormData) {
-        const values = Object.fromEntries(data)
+        const values = accountValues(data)
         await auth(signup ? 'sign-up/email' : 'sign-in/email', values)
         if (pending.current) {
             await hopriftGame(pending.current as GameId, api).favorite(true)
@@ -239,19 +264,7 @@ function Account() {
                                 : signup ? 'Speichere deine Spielstände und Favoriten.' : 'Melde dich mit deinem Hoprift-Konto an.'}
                         </p>
                         <form onSubmit={submit(signIn)}>
-                            {signup && (
-                                <label>
-                                    Spielername
-                                    <input
-                                        autoComplete="nickname"
-                                        name="name"
-                                        placeholder="Dein Spielername"
-                                        required
-                                        maxLength={24}
-                                        pattern=".*\S.*"
-                                    />
-                                </label>
-                            )}
+                            {signup && <PlayerTag />}
                             <label>
                                 E-Mail
                                 <input type="email" name="email" autoComplete="email" placeholder="name@beispiel.de" required />
@@ -327,16 +340,13 @@ function Account() {
                                 </p>
                                 <form
                                     onSubmit={submit(async (data) => {
-                                        await api('/api/me', 'PUT', Object.fromEntries(data))
+                                        await api('/api/me', 'PUT', accountValues(data))
                                         await refresh()
                                         channel.postMessage('sync')
                                         setNote('Profil gespeichert.')
                                     })}
                                 >
-                                    <label>
-                                        Spielername
-                                        <input name="name" required maxLength={24} defaultValue={user.name} />
-                                    </label>
+                                    <PlayerTag initial={user.name} />
                                     <label>
                                         Profilfarbe
                                         <select name="avatar" defaultValue={user.avatar}>
