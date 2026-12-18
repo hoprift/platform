@@ -1,5 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "headers": [
+    {
+      "source": "/social.html",
+      "headers": [
+        { "key": "Content-Security-Policy", "value": "frame-ancestors https://racing.ahsmus.com https://shooter.ahsmus.com" }
+      ]
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/auth/:path*",

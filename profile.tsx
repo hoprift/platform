@@ -3,6 +3,7 @@ import { hopriftGame, type GameId, type Progress, type Stats } from './hoprift.t
 import { PlayerTag, accountValues } from './player-tag.tsx'
 import { PlayerAvatar } from './player-avatar.tsx'
 import './profile.css'
+import { FriendSearch } from './social.tsx'
 
 type Game = { id: GameId; title: string; stats: Stats }
 export type Profile = {
@@ -111,9 +112,11 @@ export function PlayerPage({ user, page, api, refresh, changePassword, signOut }
         if (page !== '#friends') return
         let active = true
         setFriends(undefined)
-        api<Friend[]>('/api/friends').then(list => { if (active) setFriends(list) })
+        const reload = () => api<Friend[]>('/api/friends').then(list => { if (active) setFriends(list) })
             .catch(() => { if (active) setError('Could not load friends.') })
-        return () => { active = false }
+        void reload()
+        window.addEventListener('friends-changed', reload)
+        return () => { active = false; window.removeEventListener('friends-changed', reload) }
     }, [page, api])
 
     async function run(action: () => Promise<void>) {
@@ -217,6 +220,7 @@ export function PlayerPage({ user, page, api, refresh, changePassword, signOut }
                         <button disabled={busy}>Send request</button>
                     </form>
                 </div>
+                <FriendSearch api={api} friends={friends ?? []} invite={code => run(() => social('invite', code))} />
                 {!friends && !error && <p>Loading friends…</p>}
                 {friends?.length === 0 && <p>Share your code to find your first opponent.</p>}
                 {friends?.map(friend => <div className="friend-row" key={friend.code}>

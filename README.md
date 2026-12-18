@@ -17,6 +17,30 @@ Die Lobby läuft auf [127.0.0.1:5189](http://127.0.0.1:5189/). Der Vite-Proxy er
 
 Nach `npm run build` prüft `npm run test:landing` die Navigation, den Katalog und Reflex Rush in Edge. Mit laufendem Entwicklungsserver testet `node account.test.cjs` die Anmeldung und die Profilseiten `#profile`, `#friends` und `#settings`. Beide Tests simulieren die API.
 
+## Freunde und Partys
+
+Die Social-Leiste nutzt die Hoprift-API aus `gameengine/platform/api` mit den Migrationen `0003_parties.sql` und `0004_party_launch.sql`. Die API führt Migrationen beim Start aus. Für den gemeinsamen Start müssen auch beide Spiele aktualisiert sein. Der Racing-Server braucht private Einladungen im Bridge-Betrieb.
+
+Die Namenssuche findet Präfixe ab zwei Zeichen. Freundschaften bleiben beim Verlassen einer Party bestehen. Eine Party läuft zwölf Stunden ab Erstellung und hat bis zu sechs Mitglieder. Jede angemeldete Person mit dem Partylink kann beitreten. Beim Austritt des Leaders übernimmt das am längsten anwesende Mitglied. Die letzte Person beendet die Party.
+
+Der Chat zeigt bis zu 50 Nachrichten ab dem eigenen Beitritt. In einer Party, im Spiel oder bei geöffnetem Menü aktualisiert sich die Leiste alle 2,5 Sekunden, sonst alle 15 Sekunden. Nach 90 Sekunden ohne Aktivität gilt ein Kontakt als offline.
+
+Der Leader wählt das Spiel und klickt auf **Play together**. Die Mitglieder wechseln im aktuellen Tab über ein persönliches Startticket ins Spiel. Das automatische Öffnen gilt zwei Minuten. Das Spiel des Leaders erstellt einen privaten Raum, alle anderen treten über den bestätigten Raumcode bei. **Start a new room** vergibt eine neue Startkennung. Die Spiele verwalten weiterhin Bereitschaft und Rundenstart. Bei drei oder vier Personen verwendet Riptide zunächst Free-for-all. Größere Partys können Apex Rush wählen. Das Menü öffnet sich im Spiel über **Social** oder **F4**.
+
+### Weitere Spiele anbinden
+
+Hoprift liefert das gemeinsame Menü als `/social.html` und den Adapter als `/hoprift-social.js`. Die Spielseite lädt das Skript von der Hoprift-Domain und ruft nach der Initialisierung einmal `HopriftSocial.mount(gameId, adapter)` auf. Die Schnittstelle umfasst folgende Funktionen.
+
+- `enter(match)` erstellt bei `match.host` einen Raum und meldet den bestätigten Code mit `match.ready(code)`. Andere Spieler treten mit `match.room` bei. Der Anzeigename steht in `match.name`, die Gruppengröße in `match.size`.
+- `leave()` trennt die aktuelle Spielverbindung. Bei Abbruch oder manuellem Austritt meldet das Spiel `match.end()`.
+- Das optionale `resize(size)` passt den Spielmodus an geänderte Gruppengrößen an.
+
+Für neue Spiele die ID, erlaubte Herkunft und lokale Ports im Client, im Einbettungscode und in der API ergänzen. Auch die erlaubten Elternseiten in `vercel.json`, die Raumvalidierung und die Kapazitätsgrenze müssen zum Spiel passen. Das Menü kommuniziert mit dem Elternfenster über geprüfte Fenster- und Herkunftsangaben. Das Spiel bekommt weder das Hoprift-Anmeldetoken noch die Chatnachrichten. Die Spielserver brauchen funktionierende WebSocket-Routen einschließlich `/party-ws` und für Racing `/party-ticket`.
+
+Mit laufendem Vite-Server, lokaler API und Better Auth prüft `node social.test.mjs` den Ablauf in zwei getrennten Edge-Sitzungen. Der Test legt zwei lokale Konten an. Er prüft die Links in der Lobby, ohne Spielserver zu starten.
+
+Mit beiden laufenden Spielservern prüft `node party-games.test.mjs` den automatischen Beitritt, die Spielerlisten, den Chat und den Wechsel von Apex Rush zu Riptide mit zwei weiteren lokalen Testkonten.
+
 ## Vercel
 
 Im Repository-Stamm das Framework Vite wählen. Der Build-Befehl ist `npm run build`, das Ausgabeverzeichnis ist `dist`.

@@ -1,49 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createPortal } from 'react-dom'
-import { hopriftGame, type GameId } from './hoprift.ts'
+import { hopriftGame } from './hoprift.ts'
 import { PlayerPage, type Profile } from './profile.tsx'
 import { PlayerTag, accountValues } from './player-tag.tsx'
 import { PlayerAvatar } from './player-avatar.tsx'
 import './account.css'
 import './pricing.tsx'
 import { Rankings } from './rankings.tsx'
+import { group, Social } from './social.tsx'
 
 const play = new URLSearchParams(location.search).get('play')
 const target = play === 'apex' || play === 'riptide' ? play : null
-const gameOrigins: Record<GameId, string> = {
-    apex: 'https://racing.ahsmus.com',
-    riptide: 'https://shooter.ahsmus.com',
-}
-const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('hoprift.account')
-async function send<T>(path: string, method = 'GET', data?: unknown, token?: string): Promise<T> {
-    const response = await fetch(path, {
-        method,
-        cache: 'no-store',
-        headers: {
-            ...(token ? { Authorization: 'Bearer ' + token } : {}),
-            ...(data !== undefined ? { 'Content-Type': 'application/json' } : {}),
-        },
-        body: JSON.stringify(data),
-    })
-    if (!response.ok) {
-        if (response.status === 401) throw Error('Check your email and password or sign in again.')
-        if (response.status === 429) throw Error('Too many attempts. Try again in a minute.')
-        if (response.status === 409) throw Error('This entry already exists.')
-        if (response.status === 404 && path === '/api/friends') throw Error('Check the friend code and try again.')
-        if (response.status === 404) throw Error('This service is currently unavailable.')
-        if (response.status >= 500) throw Error('Unable to reach the server.')
-        throw Error('Check your details and try again.')
-    }
-    if (!response.headers.get('content-type')?.includes('json'))
-        throw Error('This service is currently unavailable.')
-    return response.json()
-}
-const auth = <T,>(path: string, data?: unknown) => send<T>('/api/auth/' + path, data ? 'POST' : 'GET', data)
-async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
-    const { token } = await auth<{ token: string }>('token')
-    return send<T>(path, method, data, token)
-}
+import { api, auth, channel, gameOrigins, forgetToken } from './client.ts'
 function Account() {
     const dialog = useRef<HTMLDialogElement>(null)
     const restoring = useRef(true)
@@ -111,6 +80,7 @@ function Account() {
         return profile
     }
     async function enter() {
+        forgetToken()
         if (target) {
             const { url, ticket } = await hopriftGame(target, api).launch()
             const origin = new URL(url).origin
@@ -146,7 +116,7 @@ function Account() {
                 } else if (session) {
                     const profile = await api<Profile>('/api/me')
                     if (restoring.current) setUser(profile)
-                }
+                } else if (group) show('Sign in')
             } catch {
                 // Only an explicit game launch needs a dialog on failure.
                 if (target && restoring.current) {
@@ -192,6 +162,7 @@ function Account() {
     }
     return (
         <>
+            {user && !target && <Social key={user.code} code={user.code} api={api} origins={gameOrigins} />}
             <button
                 className="account-button"
                 aria-haspopup={user ? undefined : 'dialog'}
@@ -306,6 +277,7 @@ function Account() {
                         changePassword={data => auth('change-password', { ...data, revokeOtherSessions: true })}
                         signOut={async () => {
                             await auth('sign-out', {})
+                            forgetToken()
                             setUser(null)
                             channel?.postMessage('sync')
                             location.hash = 'start'
