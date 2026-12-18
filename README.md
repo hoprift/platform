@@ -25,11 +25,11 @@ Die Social-Leiste nutzt die Hoprift-API aus `gameengine/platform/api` einschlie�
 
 Die Quellen der Social-Leiste, der Einbettung im Spiel und des Cloud-Speichers liegen im privaten [Hoprift SDK](https://github.com/mvriu5/hoprift-sdk). Die eingebundene Version steht in `vendor/hoprift-sdk/VERSION`. Änderungen im SDK vornehmen und aus dessen Verzeichnis mit `node export.mjs ../hoprift host`, `node export.mjs ../racing game` und `node export.mjs ../shooter game` übernehmen. Der Host stellt die Einbettungsseite und die Verbindung zur angemeldeten Sitzung bereit.
 
-Über **Manage** kann der Leader seine Rolle übertragen, jemanden für die Party ausschließen oder zusätzlich dauerhaft blockieren. Eine Blockierung löst die Freundschaft auf. **Unblock** hebt die Blockierung auf, der Ausschluss aus der bisherigen Party bleibt bestehen. **Return party to lobby** bringt die Gruppe gemeinsam zurück und erhält den Chat. In beiden Spielen zeigt das Menü auch Statistik, Erfolge und Rangliste.
+Über **Manage** kann der Leader seine Rolle übertragen, jemanden für die Party ausschließen oder zusätzlich dauerhaft blockieren. Eine Blockierung löst die Freundschaft auf. **Unblock** hebt die Blockierung auf, der Ausschluss aus der bisherigen Party bleibt bestehen. **Return party to lobby** bringt die Gruppe gemeinsam zurück. Im Spiel startet **Play together** das aktuelle Spiel. Die Spielauswahl befindet sich in der Lobby.
 
 Die Namenssuche findet Präfixe ab zwei Zeichen. Freundschaften bleiben beim Verlassen einer Party bestehen. Eine Party läuft zwölf Stunden ab Erstellung und hat bis zu sechs Mitglieder. Jede angemeldete Person mit dem Partylink kann beitreten. Beim Austritt des Leaders übernimmt das am längsten anwesende Mitglied. Die letzte Person beendet die Party.
 
-Der Chat zeigt bis zu 50 Nachrichten ab dem eigenen Beitritt. In einer Party, im Spiel oder bei geöffnetem Menü aktualisiert sich die Leiste alle 2,5 Sekunden, sonst alle 15 Sekunden. Nach 90 Sekunden ohne Aktivität gilt ein Kontakt als offline.
+Unter **Friends** stehen Online-Freunde, Anfragen und die Spielersuche. Nach dem Erstellen oder Beitreten öffnet sich **Party**. In einer Party, im Spiel oder bei geöffnetem Menü aktualisiert sich die Leiste alle 2,5 Sekunden, sonst alle 15 Sekunden. Nach 90 Sekunden ohne Aktivität gilt ein Kontakt als offline.
 
 Der Leader wählt das Spiel und klickt auf **Play together**. Die Mitglieder wechseln im aktuellen Tab über ein persönliches Startticket ins Spiel. Das automatische Öffnen gilt zwei Minuten. Das Spiel des Leaders erstellt einen privaten Raum, alle anderen treten über den bestätigten Raumcode bei. **Start a new room** vergibt eine neue Startkennung. Die Spiele verwalten weiterhin Bereitschaft und Rundenstart. Bei drei oder vier Personen verwendet Riptide zunächst Free-for-all. Größere Partys können Apex Rush wählen. Das Menü öffnet sich im Spiel über **Social** oder **F4**.
 
@@ -54,7 +54,7 @@ Für neue Spiele die ID, erlaubte Herkunft und lokale Ports im Client, im Einbet
 
 Mit laufendem Vite-Server, lokaler API und Better Auth prüft `node social.test.mjs` den Ablauf in zwei getrennten Edge-Sitzungen. Der Test legt zwei lokale Konten an. Er prüft die Links in der Lobby, ohne Spielserver zu starten.
 
-Mit beiden laufenden Spielservern prüft `node party-games.test.mjs` den automatischen Beitritt, die Spielerlisten, den Chat und den Wechsel von Apex Rush zu Riptide mit zwei weiteren lokalen Testkonten.
+Mit beiden laufenden Spielservern prüft `node party-games.test.mjs` den automatischen Beitritt, die Spielerlisten, die Social-Tabs und den Wechsel von Apex Rush zu Riptide mit zwei weiteren lokalen Testkonten.
 
 ## Vercel
 
