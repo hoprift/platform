@@ -4,6 +4,7 @@ export const gameOrigins: Record<GameId, string> = {
     riptide: 'https://shooter.ahsmus.com',
 }
 export const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('hoprift.account')
+export class UnauthorizedError extends Error {}
 async function send<T>(path: string, method = 'GET', data?: unknown, token?: string): Promise<T> {
     const response = await fetch(path, {
         method,
@@ -21,7 +22,7 @@ async function send<T>(path: string, method = 'GET', data?: unknown, token?: str
             if (response.status === 409) throw Error('Party full, already joined or already invited.')
             if (response.status === 429) throw Error('Wait a moment before sending another message.')
         }
-        if (response.status === 401) throw Error('Check your email and password or sign in again.')
+        if (response.status === 401) throw new UnauthorizedError('Check your email and password or sign in again.')
         if (response.status === 429) throw Error('Too many attempts. Try again in a minute.')
         if (response.status === 409) throw Error('This entry already exists.')
         if (response.status === 404 && path === '/api/friends') throw Error('Check the friend code and try again.')

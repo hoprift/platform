@@ -10,6 +10,11 @@
   ],
   "rewrites": [
     {
+      "source": "/",
+      "has": [{ "type": "query", "key": "play", "value": "^(apex|riptide)$" }],
+      "destination": "/play.html"
+    },
+    {
       "source": "/api/auth/:path*",
       "destination": "https://kern-ncs4.onrender.com/api/auth/:path*"
     },

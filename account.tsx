@@ -1,19 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createPortal } from 'react-dom'
-import { hopriftGame } from './hoprift.ts'
+import { launchGame } from './launch.ts'
 import { PlayerPage, type Profile } from './profile.tsx'
 import { PlayerTag, accountValues } from './player-tag.tsx'
 import { PlayerAvatar } from './player-avatar.tsx'
+import './style.css'
 import './account.css'
-import './pricing.tsx'
 import { Rankings } from './rankings.tsx'
 import { group, Social } from './social.tsx'
 
 const play = new URLSearchParams(location.search).get('play')
 const target = play === 'apex' || play === 'riptide' ? play : null
 import { api, auth, channel, gameOrigins, forgetToken } from './client.ts'
-function Account() {
+function Account({ launchFailed = false }) {
     const dialog = useRef<HTMLDialogElement>(null)
     const restoring = useRef(true)
     const [visible, setVisible] = useState(false)
@@ -81,24 +81,7 @@ function Account() {
     }
     async function enter() {
         forgetToken()
-        if (target) {
-            const { url, ticket } = await hopriftGame(target, api).launch()
-            const origin = new URL(url).origin
-            const local = target === 'apex' ? 'http://127.0.0.1:5192' : 'http://127.0.0.1:5193'
-            if (origin !== gameOrigins[target] && !(import.meta.env.DEV && origin === local))
-                throw Error('Unknown game address.')
-            const form = document.createElement('form')
-            form.method = 'POST'
-            form.action = origin + '/hoprift/start'
-            const input = document.createElement('input')
-            input.type = 'hidden'
-            input.name = 'ticket'
-            input.value = ticket
-            form.append(input)
-            document.body.append(form)
-            form.submit()
-            return
-        }
+        if (target) return launchGame(target)
         await refresh()
         dialog.current?.close()
     }
@@ -108,6 +91,11 @@ function Account() {
             .catch(() => {})
         async function restore() {
             try {
+                if (target && document.getElementById('game-start')) {
+                    show('Sign in')
+                    if (launchFailed) setError('Could not launch the game. Please try again.')
+                    return
+                }
                 const session = await auth('get-session')
                 if (!restoring.current) return
                 if (target) {
@@ -185,7 +173,7 @@ function Account() {
                 }}
             >
                 <div className="account-head">
-                    <span className="brand"><svg aria-hidden="true" viewBox="0 0 52 50"><use href="#bunny" /></svg>hoprift</span>
+                    <span className="brand"><svg aria-hidden="true" viewBox="0 0 52 50">{target ? <image href={new URL('./assets/icon.svg', import.meta.url).href} width="52" height="50" /> : <use href="#bunny" />}</svg>hoprift</span>
                     <button aria-label="Close" onClick={() => dialog.current?.close()}>
                         ×
                     </button>
@@ -262,8 +250,8 @@ function Account() {
                 </>
                 {error && <p role="alert">{error}</p>}
             </dialog>
-            {createPortal(<Rankings key={user?.code ?? 'guest'} signedIn={!!user} auth={auth} />, document.getElementById('rankings')!)}
-            {['#profile', '#settings', '#friends'].includes(page) && createPortal(
+            {!target && createPortal(<Rankings key={user?.code ?? 'guest'} signedIn={!!user} auth={auth} />, document.getElementById('rankings')!)}
+            {!target && ['#profile', '#settings', '#friends'].includes(page) && createPortal(
                 user ? (
                     <PlayerPage
                         key={user.code}
@@ -294,4 +282,6 @@ function Account() {
         </>
     )
 }
-createRoot(document.getElementById('account')!).render(<Account />)
+export function mountAccount(launchFailed = false) {
+    createRoot(document.getElementById('account')!).render(<Account launchFailed={launchFailed} />)
+}

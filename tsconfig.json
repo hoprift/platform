@@ -14,7 +14,8 @@
     ]
   },
   "include": [
-    "account.tsx",
+    "lobby.ts",
+    "play.ts",
     "embed.tsx",
     "vite.config.ts"
   ]

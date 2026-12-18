@@ -11,7 +11,7 @@ async function test() {
         const errors = []
         page.on('pageerror', e => errors.push(e))
         page.on('crash', () => errors.push('Browser tab crashed'))
-        const home = 'http://127.0.0.1:5189/'
+        const home = process.env.HOPRIFT_TEST_URL || 'http://127.0.0.1:5189/'
         const dialog = page.locator('dialog.auth')
         const name = page.getByRole('textbox', { name: 'Player name' })
         await page.goto(home)
@@ -122,10 +122,17 @@ async function test() {
             }), 'Long player name at ' + width)
         }
         session = route => route.fulfill({ json: null })
+        await page.route('**/api/auth/token', route => route.fulfill({ status: 401, json: {} }))
         await page.goto(home + '?play=apex')
+        assert.equal(await page.locator('header, .hero').count(), 0)
+        await page.unroute('**/api/auth/token')
         await dialog.waitFor()
         assert.match(await dialog.innerText(), /Apex Rush/)
         session = route => route.fulfill({ json: { user: {} } })
+        const calls = []
+        page.on('request', request => {
+            if (request.url().startsWith(home + 'api/')) calls.push(new URL(request.url()).pathname)
+        })
         for (const [game, origin] of [
             ['apex', 'https://racing.ahsmus.com'],
             ['riptide', 'https://shooter.ahsmus.com'],
@@ -139,6 +146,7 @@ async function test() {
             const request = page.waitForRequest(req => req.url().startsWith(origin + '/'))
             await page.goto(home + '?play=' + game, { waitUntil: 'commit' })
             const navigation = await request
+            assert.deepEqual(calls.splice(0), ['/api/auth/token', '/api/games/' + game + '/launch'])
             assert.equal(navigation.url(), origin + path)
             assert.equal(navigation.method(), 'POST')
             assert.equal(navigation.postData(), 'ticket=test-ticket')
