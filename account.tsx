@@ -29,10 +29,13 @@ async function send<T>(path: string, method = 'GET', data?: unknown, token?: str
         if (response.status === 401) throw Error('Bitte prüfe deine Anmeldedaten oder melde dich erneut an.')
         if (response.status === 429) throw Error('Zu viele Versuche. Bitte warte eine Minute.')
         if (response.status === 409) throw Error('Dieser Eintrag existiert bereits.')
-        if (response.status === 404) throw Error('Eintrag nicht gefunden. Bitte prüfe den Freundescode.')
+        if (response.status === 404 && path === '/api/friends') throw Error('Bitte prüfe den Freundescode.')
+        if (response.status === 404) throw Error('Der Dienst ist gerade nicht verfügbar.')
         if (response.status >= 500) throw Error('Der Server ist gerade nicht erreichbar.')
         throw Error('Bitte prüfe deine Angaben.')
     }
+    if (!response.headers.get('content-type')?.includes('json'))
+        throw Error('Der Dienst ist gerade nicht verfügbar.')
     return response.json()
 }
 const auth = <T,>(path: string, data?: unknown) => send<T>('/api/auth/' + path, data ? 'POST' : 'GET', data)
@@ -42,6 +45,8 @@ async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> 
 }
 function Account() {
     const dialog = useRef<HTMLDialogElement>(null)
+    const restoring = useRef(true)
+    const [visible, setVisible] = useState(false)
     const [user, setUser] = useState<Profile | null>(null)
     const [tab, setTab] = useState('Anmelden')
     const [error, setError] = useState('')
@@ -56,10 +61,12 @@ function Account() {
     } | null>(null)
     const pending = useRef<string | null>(null)
     function show(next: string) {
+        restoring.current = false
+        setVisible(false)
         setError('')
         setNote('')
         setTab(next)
-        dialog.current?.showModal()
+        if (!dialog.current?.open) dialog.current?.showModal()
     }
     function update(profile: Profile | null) {
         setUser(profile)
@@ -74,7 +81,7 @@ function Account() {
             await action()
         } catch (e) {
             setError(e instanceof Error ? e.message : 'Anfrage fehlgeschlagen.')
-            dialog.current?.showModal()
+            if (user && !dialog.current?.open) dialog.current?.showModal()
         } finally {
             setBusy(false)
         }
@@ -106,11 +113,28 @@ function Account() {
         auth<string[]>('providers')
             .then(setProviders)
             .catch(() => {})
-        run(async () => {
-            if (await auth('get-session')) await enter()
-            else if (target) show('Anmelden')
-        })
+        async function restore() {
+            try {
+                const session = await auth('get-session')
+                if (!restoring.current) return
+                if (target) {
+                    if (session) await enter()
+                    else show('Anmelden')
+                } else if (session) {
+                    const profile = await api<Profile>('/api/me')
+                    if (restoring.current) update(profile)
+                }
+            } catch {
+                // Only an explicit game launch needs a dialog on failure.
+                if (target && restoring.current) {
+                    show('Anmelden')
+                    setError('Spielstart fehlgeschlagen. Bitte versuche es erneut.')
+                }
+            }
+        }
+        void restore()
         channel.onmessage = async () => {
+            restoring.current = false
             try {
                 if (await auth('get-session')) await refresh()
                 else update(null)
@@ -119,6 +143,7 @@ function Account() {
             }
         }
         return () => {
+            restoring.current = false
             channel.onmessage = null
         }
     }, [])
@@ -165,15 +190,22 @@ function Account() {
         <>
             <button
                 className="account-button"
+                aria-haspopup="dialog"
                 disabled={busy}
                 onClick={() => show(user ? 'Profil' : 'Anmelden')}
             >
-                {user && <i className={user.avatar} />}
+                {user ? <i className={user.avatar} /> : (
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>
+                )}
                 {user?.name ?? 'Anmelden'}
             </button>
             <dialog
                 ref={dialog}
+                className={user ? 'profile' : 'auth'}
+                aria-label={user ? 'Mein Konto' : tab}
                 onClose={() => {
+                    setVisible(false)
+                    dialog.current?.querySelector('form')?.reset()
                     pending.current = null
                     if (target) location.replace('./#games')
                 }}
@@ -186,13 +218,25 @@ function Account() {
                 </div>
                 {!user ? (
                     <>
-                        <h2>{signup ? 'Konto erstellen' : 'Anmelden'}</h2>
+                        <div className="auth-switch">
+                            {['Anmelden', 'Registrieren'].map((mode) => (
+                                <button key={mode} aria-pressed={tab === mode} disabled={busy}
+                                    onClick={() => {
+                                        if (tab === mode) return
+                                        show(mode)
+                                        requestAnimationFrame(() => dialog.current?.querySelector('input')?.focus())
+                                    }}>
+                                    {mode}
+                                </button>
+                            ))}
+                        </div>
+                        <h2>{signup ? 'Konto erstellen' : 'Willkommen zurück'}</h2>
                         <p>
                             {target
                                 ? 'Melde dich an, um ' +
                                   (target === 'apex' ? 'Apex Rush' : 'Riptide') +
                                   ' zu starten.'
-                                : 'Ein Konto für alle Hoprift-Spiele.'}
+                                : signup ? 'Speichere deine Spielstände und Favoriten.' : 'Melde dich mit deinem Hoprift-Konto an.'}
                         </p>
                         <form onSubmit={submit(signIn)}>
                             {signup && (
@@ -201,6 +245,7 @@ function Account() {
                                     <input
                                         autoComplete="nickname"
                                         name="name"
+                                        placeholder="Dein Spielername"
                                         required
                                         maxLength={24}
                                         pattern=".*\S.*"
@@ -209,21 +254,32 @@ function Account() {
                             )}
                             <label>
                                 E-Mail
-                                <input type="email" name="email" autoComplete="email" required />
+                                <input type="email" name="email" autoComplete="email" placeholder="name@beispiel.de" required />
                             </label>
-                            <label>
-                                Passwort
-                                <input
-                                    type="password"
-                                    autoComplete={signup ? 'new-password' : 'current-password'}
-                                    name="password"
-                                    minLength={10}
-                                    required
-                                    placeholder="Mindestens 10 Zeichen"
-                                />
-                            </label>
+                            <div>
+                                <label htmlFor="account-password">Passwort</label>
+                                <span className="password-field">
+                                    <input
+                                        id="account-password"
+                                        type={visible ? 'text' : 'password'}
+                                        autoComplete={signup ? 'new-password' : 'current-password'}
+                                        name="password"
+                                        minLength={10}
+                                        required
+                                        placeholder={signup ? 'Mindestens 10 Zeichen' : 'Dein Passwort'}
+                                    />
+                                    <button type="button" aria-label={visible ? 'Passwort verbergen' : 'Passwort anzeigen'}
+                                        onClick={() => setVisible(!visible)}>
+                                        <svg aria-hidden="true" viewBox="0 0 24 24">
+                                            <path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>
+                                            {visible && <path d="M3 3L21 21"/>}
+                                        </svg>
+                                    </button>
+                                </span>
+                            </div>
                             <button className="primary" disabled={busy}>
-                                {signup ? 'Registrieren' : 'Anmelden'}
+                                {busy ? 'Bitte warten …' : signup ? 'Kostenlos registrieren' : 'Anmelden'}
+                                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
                             </button>
                         </form>
                         {providers.map((provider) => (
@@ -242,9 +298,6 @@ function Account() {
                                 Weiter mit {provider}
                             </button>
                         ))}
-                        <button className="link" onClick={() => show(signup ? 'Anmelden' : 'Registrieren')}>
-                            {signup ? 'Schon registriert? Anmelden' : 'Kostenlos registrieren'}
-                        </button>
                     </>
                 ) : (
                     <>

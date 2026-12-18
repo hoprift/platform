@@ -51,14 +51,15 @@ h2{font-size:clamp(32px,2.85vw,48px);font-weight:850;letter-spacing:-.045em;line
 .cards,.friends,.faq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
 .cards{margin-top:32px}
 article,.poster,.versus{position:relative}
-article a{display:block;border-radius:20px}
-.poster{border-radius:22px;overflow:hidden;aspect-ratio:1.91}
+article a{display:block;border-radius:19px;background:#171525;border:1px solid var(--line);overflow:hidden}
+article a:hover{border-color:var(--accent);background:#201c33}
+.poster{border-radius:18px;overflow:hidden;aspect-ratio:1.91}
 .poster img,.poster:after{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
 #riptide img{object-position:center 18%}
 .poster:after{content:"";background:linear-gradient(transparent 43%,#09061ecf)}
 article button{position:absolute;right:20px;top:20px;background:#100e21dc}
 h3{position:absolute;left:5%;bottom:11%;font-size:clamp(40px,4.2vw,72px);z-index:1;margin:0}
-.meta{padding-top:20px}
+.meta{padding:18px 5%}
 .meta p,.note{font-size:16px}
 .meta .cta{min-height:52px;font-size:17px;padding:0 24px}
 .note{margin-top:32px}
@@ -90,7 +91,7 @@ footer a:first-child{margin-right:auto}
   .bar{gap:26px}
   .search{width:190px}
   kbd{display:none}
-  .meta .cta{font-size:0;gap:0;padding:0 16px}
+  .meta .cta{font-size:0;gap:0;padding:0 16px;flex:none}
   .hero{background-position:55% center}
   .hero.second{background-size:auto,auto,87% auto,auto}
 }
@@ -120,4 +121,13 @@ footer a:first-child{margin-right:auto}
   footer .wrap{font-size:14px;gap:18px}
   footer a:first-child{width:100%}
   summary{font-size:17px;display:flex;justify-content:space-between;gap:12px}
+}
+header{background:#100f1def;border-bottom:1px solid var(--line)}
+.search{box-shadow:inset 0 0 0 1px #ffffff12}
+.cta{box-shadow:0 6px 28px #957aff22}
+summary:hover,details[open] summary{color:var(--accent)}
+@media(prefers-reduced-motion:no-preference){
+  button,.cta,article a,nav a{transition:background-color .18s,color .18s,border-color .18s}
+  .poster img{transition:transform .35s ease}
+  article a:hover img{transform:scale(1.04)}
 }

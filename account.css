@@ -33,12 +33,15 @@ dialog button {
     background: #71edbd;
 }
 dialog {
-    background: #191920;
+    background: linear-gradient(155deg, #211e35, #131220 65%);
+    box-shadow: 0 30px 100px #03020aaa;
+    overscroll-behavior: contain;
     color: white;
     border: 1px solid #3c394e;
     border-radius: 22px;
     width: min(460px, 94%);
-    padding: 28px;
+    padding: var(--inset);
+    --inset: 28px;
     max-height: 90dvh;
 }
 dialog::backdrop {
@@ -59,7 +62,9 @@ dialog::backdrop {
     font-size: 23px;
     border: none;
     padding: 0;
-    width: 40px;
+    margin: 0;
+    background: #100e21bf;
+    width: 42px;
     border-radius: 50%;
 }
 dialog h2 {
@@ -101,6 +106,7 @@ dialog select {
 }
 dialog input:focus {
     border-color: var(--accent);
+    box-shadow: 0 0 0 3px #a696ff26;
 }
 dialog button {
     width: 100%;
@@ -165,9 +171,101 @@ dialog button:hover,
         max-width: 126px;
     }
     dialog {
-        padding: 17px;
+        --inset: 17px;
     }
     .tabs {
         flex-wrap: wrap;
     }
+}
+
+body:has(dialog[open]) {
+    overflow: hidden;
+}
+.account-button svg {
+    width: 18px;
+    height: 18px;
+    vertical-align: -3px;
+    margin-right: 7px;
+}
+.auth .account-head {
+    margin: calc(-1 * var(--inset)) calc(-1 * var(--inset)) 18px;
+    padding: 0 var(--inset);
+    min-height: clamp(72px, 12vh, 108px);
+    background: linear-gradient(90deg, #121024 8%, #121024aa 42%, transparent 85%),
+        url(assets/night.webp) 72% 54% / cover;
+    border-bottom: 1px solid #ffffff20;
+}
+.auth-switch {
+    display: flex;
+    padding: 4px;
+    background: #0e0d19;
+    border-radius: 14px;
+    margin-bottom: 20px;
+}
+.auth-switch button {
+    margin: 0;
+    border: 0;
+    padding: 6px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 14px;
+}
+.auth-switch [aria-pressed=true] {
+    background: #36304e;
+    color: white;
+    box-shadow: inset 0 0 0 1px #b5a6ff38;
+}
+.auth form {
+    margin-top: 20px;
+}
+.auth input {
+    background: #0e0d19;
+    padding: 13px 14px;
+}
+.auth input::placeholder {
+    color: #9995ae;
+}
+.password-field {
+    display: block;
+    margin-top: 7px;
+    position: relative;
+}
+.password-field input {
+    padding-right: 46px;
+}
+.password-field button {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    right: 3px;
+    width: 42px;
+    padding: 0;
+    margin: 0;
+    border: none;
+    color: var(--muted);
+    background: transparent;
+}
+dialog .primary {
+    min-height: 50px;
+    border: none;
+    box-shadow: 0 6px 24px #8b70ff20;
+}
+dialog .primary:hover, .account-button:hover {
+    color: var(--bg);
+    background: #c2b6ff;
+}
+dialog [role=alert], dialog [role=status] {
+    margin-top: 14px;
+    padding: 10px 14px;
+    background: #ffffff08;
+    border-left: 3px solid currentColor;
+}
+button:disabled {
+    cursor: wait;
+    opacity: .7;
+}
+@media (max-width: 380px) {
+    .auth input { font-size: 16px; padding-left: 9px; }
+    .account-button { padding-inline: 10px; }
+    .account-button svg { display: none; }
 }

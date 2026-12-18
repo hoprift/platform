@@ -1,0 +1,68 @@
+const { chromium } = require('playwright-core')
+const assert = require('node:assert/strict')
+
+async function test() {
+    const browser = await chromium.launch({ channel: 'msedge' })
+    try {
+        const page = await browser.newPage()
+        page.setDefaultTimeout(5000)
+        const errors = []
+        page.on('pageerror', e => errors.push(e))
+        page.on('crash', () => errors.push('Browser tab crashed'))
+        const home = 'http://127.0.0.1:5189/'
+        const dialog = page.locator('dialog')
+        let session = route => route.fulfill({ status: 503 })
+        let submitted
+        await page.route('**/api/**', route => {
+            const path = new URL(route.request().url()).pathname
+            if (path === '/api/auth/get-session') return session(route)
+            if (path === '/api/auth/providers') return route.fulfill({ json: [] })
+            if (path === '/api/auth/sign-up/email') submitted = route.request().postDataJSON()
+            if (path === '/api/me') return route.fulfill({ json: { name: 'Max', games: [] } })
+            return route.fulfill({ json: { token: 'test' } })
+        })
+        await page.goto(home, { waitUntil: 'networkidle' })
+        assert.equal(await dialog.isVisible(), false)
+        let release
+        const delay = new Promise(resolve => { release = resolve })
+        session = async route => {
+            await delay
+            await route.fulfill({ json: { user: {} } })
+        }
+        await page.reload()
+        await page.click('.account-button')
+        await page.click('.auth-switch button:text-is("Registrieren")')
+        const name = page.locator('[name=name]')
+        await name.pressSequentially('Max', { delay: 100 })
+        release()
+        await page.waitForLoadState('networkidle')
+        assert.equal(await name.inputValue(), 'Max')
+        assert.equal(await name.evaluate(el => el === document.activeElement), true)
+        assert.equal(page.url(), home)
+        for (const width of [1440, 1024, 768, 390, 320]) {
+            await page.setViewportSize({ width, height: 800 })
+            assert(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth &&
+                document.documentElement.scrollWidth <= innerWidth), 'overflow at ' + width)
+        }
+        await page.fill('[name=email]', 'max@example.com')
+        await page.fill('[name=password]', 'TestPasswort')
+        await page.click('[aria-label="Passwort anzeigen"]')
+        assert.equal(await page.getAttribute('[name=password]', 'type'), 'text')
+        await page.click('dialog .primary')
+        await dialog.waitFor({ state: 'hidden' })
+        assert.equal(submitted.name, 'Max')
+        assert.equal(await page.locator('.account-button').innerText(), 'Max')
+        session = route => route.fulfill({ json: null })
+        await page.goto(home + '?play=apex')
+        await dialog.waitFor()
+        assert.match(await dialog.innerText(), /Apex Rush/)
+        assert.deepEqual(errors, [])
+        console.log('Account UI OK')
+    } finally {
+        await browser.close()
+    }
+}
+test().catch(error => {
+    console.error(error)
+    process.exitCode = 1
+})
