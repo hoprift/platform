@@ -20,7 +20,7 @@ function render() {
           ? 'Favoriten'
           : browse
             ? 'Alle Spiele'
-            : 'Direkt einsteigen'
+            : 'Unsere Spiele'
     for (const link of document.querySelectorAll('nav a')) {
         if (link.hash === (query ? '#games' : location.hash || '#start'))
             link.setAttribute('aria-current', 'page')
@@ -39,25 +39,6 @@ function render() {
     find('.note').hidden = !find('#empty').hidden
 }
 
-const hero = find('.hero')
-const title = find('h1')
-const initial = [find('.copy strong').textContent, find('.copy p').textContent]
-function switchGame() {
-    const second = hero.classList.toggle('second')
-    const card = cards[Number(second)]
-    title.firstChild.textContent = second ? 'Rip' : 'Apex '
-    title.lastElementChild.textContent = second ? 'tide' : 'Rush'
-    find('.copy strong').textContent = second ? 'Drei Arenen. Präzision zählt.' : initial[0]
-    find('.copy p').textContent = second ? 'Trainiere allein oder fordere einen Freund heraus.' : initial[1]
-    find('.copy a').href = card.querySelector('a').href
-    const heart = find('.copy .heart')
-    heart.dataset.fav = card.id
-    heart.ariaLabel = card.querySelector('button').ariaLabel
-    find('#current').textContent = second ? '02' : '01'
-    render()
-}
-for (const button of document.querySelectorAll('.pager button')) button.onclick = switchGame
-
 function navigate() {
     search.value = ''
     render()
@@ -69,7 +50,13 @@ for (const link of document.querySelectorAll('a[href^="#"]')) {
         if (location.hash === link.hash) navigate()
     }
 }
-search.oninput = render
+search.oninput = () => {
+    render()
+    window.scrollTo(0, 0)
+}
+search.onkeydown = (event) => {
+    if (event.key === 'Escape' && !search.value) search.blur()
+}
 window.addEventListener('keydown', (event) => {
     if (
         event.key === '/' &&
@@ -83,3 +70,33 @@ window.addEventListener('keydown', (event) => {
     }
 })
 render()
+const strip = find('.strip')
+const group = strip.firstElementChild
+for (let i = 0; i < 3; i++) strip.append(group.cloneNode(true))
+
+const mascot = find('.mascot')
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const stage = find('.stage')
+stage.onpointermove = (event) => {
+    if (reduced.matches || event.pointerType !== 'mouse') return
+    const box = stage.getBoundingClientRect()
+    const x = (event.clientX - box.left) / box.width - .5
+    const y = (event.clientY - box.top) / box.height - .5
+    mascot.style.translate = (x * 28) + 'px ' + (y * 22) + 'px'
+}
+stage.onpointerleave = () => mascot.style.translate = ''
+mascot.onclick = () => {
+    if (reduced.matches) {
+        mascot.animate([{ filter: 'brightness(1.25)' }, { filter: 'none' }], 200)
+        return
+    }
+    mascot.animate([
+        { transform: 'none' },
+        { transform: 'translateY(4%) scale(1.04,.94)', offset: .16 },
+        { transform: 'translateY(-10%) rotate(-10deg) scale(1.08)', offset: .5 },
+        { transform: 'none' }
+    ], { duration: 590, easing: 'ease-in-out' })
+    for (const star of document.querySelectorAll('.spark')) {
+        star.animate([{ transform: 'none' }, { transform: 'scale(1.7) rotate(90deg)' }, { transform: 'none' }], 580)
+    }
+}

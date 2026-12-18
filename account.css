@@ -1,30 +1,58 @@
-.bar {
-    gap: clamp(18px, 4vw, 70px);
+#account {
+    --ink: #161519;
+    --lemon: #ffdc39;
+    --violet: #a885ff;
+    min-width: 0;
 }
 .account-button,
-dialog button {
-    width: auto;
-    min-height: 42px;
-    border-radius: 11px;
+#account dialog button {
+    border: 2.5px solid var(--ink);
+    border-radius: 999px;
+    min-height: 44px;
+    padding: 9px 18px;
+    font: inherit;
     font-size: 15px;
-    padding: 8px 15px;
+    font-weight: 800;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color .16s, color .16s, box-shadow .16s;
 }
 .account-button {
-    background: var(--accent);
-    color: var(--bg);
-    max-width: 170px;
+    background: var(--ink);
+    color: white;
+    max-width: min(170px, 100%);
+    display: block;
     overflow: hidden;
     white-space: nowrap;
-    display: block;
     text-overflow: ellipsis;
+}
+.account-button:hover {
+    background: var(--violet);
+    color: var(--ink);
+    box-shadow: 3px 3px var(--ink);
+}
+#account svg {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    vertical-align: middle;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.account-button svg {
+    margin: -3px 7px 0 0;
 }
 .account-button i {
     display: inline-block;
-    width: 11px;
-    height: 11px;
+    width: 13px;
+    height: 13px;
     border-radius: 50%;
     margin-right: 8px;
-    background: #5636c5;
+    background: var(--violet);
+    border: 1.5px solid currentColor;
 }
 .account-button .lime {
     background: #d6ff41;
@@ -32,240 +60,212 @@ dialog button {
 .account-button .mint {
     background: #71edbd;
 }
-dialog {
-    background: linear-gradient(155deg, #211e35, #131220 65%);
-    box-shadow: 0 30px 100px #03020aaa;
-    overscroll-behavior: contain;
-    color: white;
-    border: 1px solid #3c394e;
-    border-radius: 22px;
-    width: min(460px, 94%);
-    padding: var(--inset);
-    --inset: 28px;
-    max-height: 90dvh;
-}
-dialog::backdrop {
-    background: #070611cd;
-    backdrop-filter: blur(8px);
-}
-.account-head,
-.tabs {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 20px;
-}
-.account-head img {
-    width: 148px;
-}
-.account-head button {
-    font-size: 23px;
-    border: none;
-    padding: 0;
-    margin: 0;
-    background: #100e21bf;
-    width: 42px;
-    border-radius: 50%;
-}
-dialog h2 {
-    font-size: 29px;
-}
-dialog p,
-dialog code {
-    font-size: 15px;
-    overflow-wrap: anywhere;
-}
-dialog h3 {
-    position: static;
-    font:
-        700 19px 'Segoe UI',
-        sans-serif;
-    margin: 20px 0 0;
-}
-dialog form {
-    display: grid;
-    gap: 15px;
-    margin-top: 24px;
-}
-dialog label {
-    font-size: 15px;
-    font-weight: 600;
-    display: grid;
-    gap: 7px;
-}
-dialog input,
-dialog select {
-    font:
-        400 16px 'Segoe UI',
-        sans-serif;
-    border: 1px solid #4a465d;
-    background: #101014;
-    border-radius: 10px;
-    padding: 12px;
-    color: white;
-}
-dialog input:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px #a696ff26;
-}
-dialog button {
-    width: 100%;
-    margin-top: 8px;
-}
-dialog .primary {
-    background: var(--accent);
-    color: #110f23;
-}
-dialog .link,
-.tabs button {
-    background: transparent;
-    color: var(--accent);
-    border: 0;
-}
-.tabs button {
-    padding: 6px;
-    color: #ceccda;
-    width: auto;
-    font-size: 14px;
-}
-.tabs .active {
-    color: var(--accent);
-    background: #383051;
-}
-dialog [role='alert'] {
-    color: #ffabb9;
-}
-dialog [role='status'] {
-    color: #80efbc;
-}
-dialog button:hover,
-.account-button:hover {
-    background: #504573;
-    color: white;
-}
-@media (max-width: 980px) {
-    .bar {
-        flex-wrap: wrap;
-        gap: 10px;
-        padding-top: 12px;
-    }
-    nav {
-        order: 4;
-        justify-content: space-between;
-        width: 100%;
-        height: 50px;
-    }
-    .search {
-        width: 30%;
-    }
-}
-@media (max-width: 580px) {
-    .search {
-        order: 3;
-        width: 100%;
-    }
-    #account {
-        margin-left: auto;
-    }
-    .account-button {
-        max-width: 126px;
-    }
-    dialog {
-        --inset: 17px;
-    }
-    .tabs {
-        flex-wrap: wrap;
-    }
-}
-
 body:has(dialog[open]) {
     overflow: hidden;
 }
-.account-button svg {
-    width: 18px;
-    height: 18px;
-    vertical-align: -3px;
-    margin-right: 7px;
+#account dialog {
+    --inset: clamp(16px, 5vw, 28px);
+    margin: auto;
+    padding: var(--inset);
+    width: min(460px, 92vw);
+    max-height: 90dvh;
+    overscroll-behavior: contain;
+    color: var(--ink);
+    background: #fffaf0;
+    border: 3px solid var(--ink);
+    border-radius: 24px;
+    box-shadow: 6px 6px var(--ink);
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    color-scheme: light;
 }
-.auth .account-head {
-    margin: calc(-1 * var(--inset)) calc(-1 * var(--inset)) 18px;
-    padding: 0 var(--inset);
-    min-height: clamp(72px, 12vh, 108px);
-    background: linear-gradient(90deg, #121024 8%, #121024aa 42%, transparent 85%),
-        url(assets/night.webp) 72% 54% / cover;
-    border-bottom: 1px solid #ffffff20;
+#account dialog::backdrop {
+    background: #16151999;
+    backdrop-filter: blur(6px);
 }
-.auth-switch {
+.account-head {
     display: flex;
-    padding: 4px;
-    background: #0e0d19;
-    border-radius: 14px;
-    margin-bottom: 20px;
+    align-items: center;
+    justify-content: space-between;
+    margin: calc(-1 * var(--inset)) calc(-1 * var(--inset)) 20px;
+    padding: 16px var(--inset);
+    background: var(--lemon);
+    border-bottom: 3px solid var(--ink);
 }
-.auth-switch button {
+.account-head img {
+    width: 148px;
+    filter: brightness(0);
+}
+#account dialog button {
+    width: 100%;
+    margin-top: 10px;
+    background: white;
+    color: var(--ink);
+}
+#account .account-head button {
+    width: 44px;
+    padding: 0;
     margin: 0;
-    border: 0;
-    padding: 6px;
-    background: transparent;
-    color: var(--muted);
-    font-size: 14px;
+    font-size: 24px;
 }
-.auth-switch [aria-pressed=true] {
-    background: #36304e;
-    color: white;
-    box-shadow: inset 0 0 0 1px #b5a6ff38;
+#account dialog h2,
+#account dialog h3 {
+    font: 900 clamp(24px, 6vw, 31px)/1.05 var(--display);
+    letter-spacing: -.035em;
+    margin: 0;
 }
-.auth form {
+#account dialog h3 {
+    margin-top: 20px;
+    font-size: 22px;
+}
+#account dialog h4 {
+    margin: 16px 0 8px;
+}
+#account dialog p,
+#account dialog code,
+#account dialog ol {
+    font-size: 15px;
+    line-height: 1.45;
+    margin: 8px 0 0;
+}
+#account dialog ol {
+    padding-left: 1.5em;
+}
+#account dialog code {
+    display: block;
+    width: fit-content;
+    padding: 5px 10px;
+    border-radius: 6px;
+    background: var(--lemon);
+    font-weight: bold;
+}
+#account dialog form,
+#account dialog label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+    font-weight: 700;
+    font-size: 15px;
+}
+#account dialog form {
+    gap: 16px;
     margin-top: 20px;
 }
-.auth input {
-    background: #0e0d19;
-    padding: 13px 14px;
+#account dialog input,
+#account dialog select {
+    width: 100%;
+    min-width: 0;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 500;
+    padding: 12px;
+    border-radius: 12px;
+    border: 2px solid var(--ink);
+    background: white;
+    color: var(--ink);
 }
-.auth input::placeholder {
-    color: #9995ae;
+#account dialog input:focus,
+#account dialog select:focus,
+#account dialog button:focus-visible {
+    outline: 3px solid var(--violet);
+    outline-offset: 2px;
+}
+#account dialog .primary {
+    background: var(--lemon);
+    box-shadow: 3px 3px var(--ink);
+    min-height: 50px;
+    margin: 4px 0;
+}
+#account .primary svg {
+    margin-left: 8px;
+}
+#account dialog .link {
+    background: transparent;
+    border-color: transparent;
+    text-decoration: underline;
+}
+.auth-switch,
+.tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    margin-bottom: 20px;
+}
+.tabs {
+    grid-template-columns: repeat(4, auto);
+}
+#account .tabs button,
+#account .auth-switch button {
+    background: transparent;
+    border-color: transparent;
+    padding: 6px;
+    margin: 0;
+    font-size: 14px;
+}
+#account .tabs .active,
+#account .auth-switch [aria-pressed=true] {
+    background: var(--violet);
+    border-color: var(--ink);
 }
 .password-field {
+    position: relative;
     display: block;
     margin-top: 7px;
-    position: relative;
 }
-.password-field input {
+#account dialog .password-field input {
     padding-right: 46px;
 }
-.password-field button {
+#account .password-field button {
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
     right: 3px;
     width: 42px;
-    padding: 0;
+    min-height: 38px;
     margin: 0;
+    padding: 0;
     border: none;
-    color: var(--muted);
     background: transparent;
 }
-dialog .primary {
-    min-height: 50px;
-    border: none;
-    box-shadow: 0 6px 24px #8b70ff20;
+#account dialog button:hover:enabled {
+    background: var(--ink);
+    color: white;
+    box-shadow: none;
 }
-dialog .primary:hover, .account-button:hover {
-    color: var(--bg);
-    background: #c2b6ff;
-}
-dialog [role=alert], dialog [role=status] {
-    margin-top: 14px;
-    padding: 10px 14px;
-    background: #ffffff08;
-    border-left: 3px solid currentColor;
-}
-button:disabled {
+#account button:disabled {
     cursor: wait;
     opacity: .7;
 }
+#account dialog [role=alert],
+#account dialog [role=status] {
+    padding: 10px 14px;
+    margin-top: 14px;
+    border-left: 3px solid currentColor;
+    color: #a01732;
+    background: #ffe1e7;
+}
+#account dialog [role=status] {
+    color: #10513c;
+    background: #c8f7e3;
+}
+@media (max-width: 580px) {
+    .account-button {
+        max-width: min(126px, 100%);
+        padding-inline: 12px;
+        font-size: 14px;
+    }
+}
+@media (max-width: 440px) {
+    .tabs {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
 @media (max-width: 380px) {
-    .auth input { font-size: 16px; padding-left: 9px; }
-    .account-button { padding-inline: 10px; }
-    .account-button svg { display: none; }
+    .account-button {
+        padding-inline: 10px;
+    }
+    #account .account-button svg {
+        display: none;
+    }
 }
