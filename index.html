@@ -195,7 +195,7 @@
       </svg>
       <div class="cards">
           <article id="apex" data-category="racing">
-          <a href="?play=apex">
+          <button type="button" data-play="apex" disabled>
             <div class="poster">
               <img src="assets/night.webp" alt="" loading="lazy">
               <video src="assets/apex-preview.mp4" preload="none" muted playsinline aria-hidden="true"></video>
@@ -209,11 +209,11 @@
               </div>
                 <span class="play-game"><svg aria-hidden="true"><use href="#play"/></svg>Play</span>
             </div>
-          </a>
+          </button>
           <button class="preview" aria-label="Preview Apex Rush" aria-pressed="false">Preview</button>
         </article>
           <article id="riptide" data-category="shooter">
-          <a href="?play=riptide">
+          <button type="button" data-play="riptide" disabled>
             <div class="poster">
               <img src="assets/riptide.webp" alt="" loading="lazy">
               <video src="assets/riptide-preview.mp4" preload="none" muted playsinline aria-hidden="true"></video>
@@ -227,12 +227,11 @@
               </div>
                 <span class="play-game"><svg aria-hidden="true"><use href="#play"/></svg>Play</span>
             </div>
-          </a>
+          </button>
           <button class="preview" aria-label="Preview Riptide" aria-pressed="false">Preview</button>
         </article>
       </div>
         <div id="empty" hidden><p role="status"></p><a href="#games">Show all games</a></div>
-        <p class="note">Games open in a new tab.</p>
     </section>
     <section id="plans" class="wrap" aria-label="Pricing"></section>
     <section class="worlds feature" aria-labelledby="world-title">
@@ -281,7 +280,7 @@
           <div class="eyebrow">Apex Rush · Arcade racing</div>
           <h2>Chase the<br><em>apex.</em></h2>
           <p>Pick your paint, line up with five rivals and fight for the inside of the first turn.</p>
-          <a class="cta" href="?play=apex"><svg aria-hidden="true"><use href="#play"/></svg>Play Apex Rush</a>
+          <button class="cta" type="button" data-play="apex" disabled><svg aria-hidden="true"><use href="#play"/></svg>Play Apex Rush</button>
         </div>
       </div>
       <div class="spread">
@@ -290,7 +289,7 @@
           <div class="eyebrow">Riptide · Arena shooter</div>
           <h2>Hold the<br><em>angle.</em></h2>
           <p>Take cover under the gates of Momiji. One step into the courtyard can give away your position.</p>
-          <a class="cta" href="?play=riptide"><svg aria-hidden="true"><use href="#play"/></svg>Play Riptide</a>
+          <button class="cta" type="button" data-play="riptide" disabled><svg aria-hidden="true"><use href="#play"/></svg>Play Riptide</button>
         </div>
       </div>
     </section>
@@ -460,7 +459,7 @@
         </div>
         <div class="question">
           <button aria-expanded="false" aria-controls="answer-3">Where do I choose a map or mode?<i aria-hidden="true"></i></button>
-          <div class="answer" id="answer-3" inert><div><p>Launch Apex Rush or Riptide in a new tab. Pick a track or arena and set the rules in the game menu.</p></div></div>
+          <div class="answer" id="answer-3" inert><div><p>Launch Apex Rush or Riptide in this tab. Pick a track or arena and set the rules in the game menu.</p></div></div>
         </div>
         <div class="question">
           <button aria-expanded="false" aria-controls="answer-4">Where can I see my scores?<i aria-hidden="true"></i></button>
@@ -474,7 +473,7 @@
     <div class="wrap">
       <div class="footer-top">
         <div><h2>One more<br>round?</h2><a class="cta" href="#games"><svg aria-hidden="true"><use href="#play"/></svg>Let’s play</a></div>
-        <div class="links"><b>Play</b><a href="#games">All games</a><a href="?play=apex">Apex Rush</a><a href="?play=riptide">Riptide</a><a href="#reflex">Reflex Rush</a></div>
+        <div class="links"><b>Play</b><a href="#games">All games</a><button type="button" data-play="apex" disabled>Apex Rush</button><button type="button" data-play="riptide" disabled>Riptide</button><a href="#reflex">Reflex Rush</a></div>
         <div class="links"><b>Hoprift</b><a href="#pricing">Pricing</a><a href="#worlds">Explore the worlds</a><a href="#technology">Technology</a><a href="#how-it-works">How it works</a><a href="#about">About us</a><button data-account>My account</button><a href="#faq">FAQ</a></div>
         <button class="top" aria-label="Back to top">↑</button>
       </div>

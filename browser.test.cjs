@@ -14,7 +14,7 @@ const { randomUUID } = require('node:crypto')
             errs.push(err.message)
         })
         await p.goto('http://127.0.0.1:5189/')
-        await p.click('a[href="?play=apex"]')
+        await p.click('button[data-play="apex"]')
         await p.waitForSelector('dialog.auth[open]')
         assert.equal(p.url(), 'http://127.0.0.1:5189/')
         await p.keyboard.press('Escape')
@@ -64,7 +64,7 @@ const { randomUUID } = require('node:crypto')
             ['riptide', 'Riptide'],
         ]) {
             const game = p
-            await p.click(`a[href="?play=${id}"]`)
+            await p.click(`.catalog button[data-play="${id}"]`)
             await game.waitForURL(id === 'apex' ? 'http://127.0.0.1:5192/' : 'http://127.0.0.1:5193/', {
                 waitUntil: 'domcontentloaded',
                 timeout: 20000,

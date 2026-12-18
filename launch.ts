@@ -8,6 +8,7 @@ export async function launchGame(target: GameId) {
     if (origin !== gameOrigins[target] && !(import.meta.env.DEV && origin === local))
         throw Error('Unknown game address.')
     const form = document.createElement('form')
+    form.target = '_self'
     form.method = 'POST'
     form.action = origin + '/hoprift/start'
     const input = document.createElement('input')

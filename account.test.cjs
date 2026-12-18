@@ -125,7 +125,7 @@ async function test() {
         await page.route('**/api/auth/token', route => route.fulfill({ status: 401, json: {} }))
         await page.goto(home + '#games')
         await page.reload()
-        await page.locator('a[href="?play=apex"]:visible').first().click()
+        await page.locator('button[data-play="apex"]:visible').first().click()
         await dialog.waitFor()
         assert.equal(page.url(), home + '#games')
         assert.match(await dialog.innerText(), /Apex Rush/)
@@ -161,16 +161,18 @@ async function test() {
             await page.waitForURL(origin + path)
         }
         for (const [game, origin] of [['apex','http://127.0.0.1:5192'], ['riptide','https://shooter.ahsmus.com']]) {
-            await page.goto(home + '#games')
+          for (const section of ['.catalog', '.spread', 'footer']) {
+            await page.goto(section === '.catalog' ? home + '#games' : home)
             await page.waitForSelector('.social-floating')
             const documents = []
             const record = req => { if (req.isNavigationRequest()) documents.push(req.url()) }
             page.on('request', record)
-            await page.locator(`a[href="?play=${game}"]:visible`).first().click()
+            await page.locator(`${section} button[data-play="${game}"]`).click()
             await page.waitForURL(origin + '/hoprift/start')
             page.off('request', record)
             assert.deepEqual(documents, [origin + '/hoprift/start'])
             assert.equal(page.context().pages().length, 1)
+          }
         }
         assert.deepEqual(errors, [])
         console.log('Account UI OK')

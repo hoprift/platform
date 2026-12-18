@@ -51,6 +51,12 @@ function Account({ launchFailed = false }) {
     useEffect(() => {
         function click(event: MouseEvent) {
             if (event.defaultPrevented || !(event.target instanceof Element)) return
+            const button = event.target.closest<HTMLButtonElement>('button[data-play]')
+            if (button) {
+                const id = button.dataset.play
+                if (id === 'apex' || id === 'riptide') void playGame(id)
+                return
+            }
             const link = event.target.closest<HTMLAnchorElement>('a[href]')
             if (!link || link.origin !== location.origin || link.pathname !== '/') return
             const id = new URLSearchParams(link.search).get('play')
@@ -60,6 +66,8 @@ function Account({ launchFailed = false }) {
         }
         const reset = () => { launching.current = false }
         document.addEventListener('click', click)
+        for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-play]'))
+            button.disabled = false
         window.addEventListener('pageshow', reset)
         return () => {
             document.removeEventListener('click', click)

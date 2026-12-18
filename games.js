@@ -44,7 +44,6 @@ function render() {
     }
     find('#empty').hidden = cards.some(game => !game.hidden)
     find('#empty p').textContent = 'No games match your search.'
-    find('.note').hidden = !find('#empty').hidden
     return page
 }
 
