@@ -1,3 +1,5 @@
+import { sound } from './sound.js'
+
 const machine = document.querySelector('.machine')
 const signal = machine.querySelector('.signal')
 const controls = machine.querySelector('#controls')
@@ -15,6 +17,7 @@ try {
 if (best < Infinity) record.textContent = best + ' ms'
 
 function phase(name, text) {
+    if (name !== 'idle') sound(name === 'waiting' ? 'tap' : name)
     machine.dataset.phase = name
     signal.textContent = text
     controls.textContent = ['early', 'result'].includes(name) ? 'Play again ↗' : hint
@@ -96,6 +99,10 @@ const reveal = new IntersectionObserver(entries => {
         reveal.unobserve(entry.target)
     }
 })
-for (const block of document.querySelectorAll('.cards, .friends, .portrait, .values, .meet, .faq')) {
+for (const block of document.querySelectorAll(`
+    .catalog article, .friends, .challenge .wrap > div, .machine,
+    .story .wrap > div, .values, .meet, .faq, .footer-top, .wordmark,
+    .world-header, .studio-header, .spread, .footer-art
+`)) {
     reveal.observe(block)
 }

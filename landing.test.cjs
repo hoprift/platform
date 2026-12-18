@@ -19,6 +19,11 @@ async function testLanding() {
         for (const width of [1440, 1024, 768, 641, 390, 320]) {
             await page.setViewportSize({ width, height: 900 })
             assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Overflow at ' + width)
+            assert(await page.evaluate(() => {
+                const active = document.querySelector('nav [aria-current]')
+                return getComputedStyle(active, '::before').backgroundColor !== 'rgba(0, 0, 0, 0)'
+                    && document.querySelector('nav').scrollWidth <= document.querySelector('nav').clientWidth
+            }), 'Navigation at ' + width)
             assert(await page.evaluate(() => document.querySelector('.mascot img').naturalWidth > 0))
             if (process.env.LANDING_SHOTS) {
                 await page.screenshot({ path: process.env.LANDING_SHOTS + '/hoprift-' + width + '.png' })
@@ -29,8 +34,101 @@ async function testLanding() {
             await page.keyboard.press('Escape')
         }
         assert.equal(await page.innerText('.account-button'), 'Sign in')
+        assert.equal(await page.getAttribute('.audio-toggle', 'aria-pressed'), 'false')
+        await page.tap('.audio-toggle')
+        assert.equal(await page.getAttribute('.audio-toggle', 'aria-pressed'), 'true')
         await page.click('.mascot')
         await page.waitForSelector('.confetti')
+        await page.tap('.mascot')
+        await page.tap('.mascot')
+        await page.getByText('Combo ×3!').waitFor()
+        await page.tap('.audio-toggle')
+        for (const id of ['apex', 'riptide']) {
+            const preview = page.locator('#' + id + ' .preview')
+            await preview.tap()
+            await page.waitForFunction(id => document.querySelector('#' + id + ' video').currentTime > .1, id)
+            const video = page.locator('#' + id + ' video')
+            if (id === 'riptide') {
+                await page.waitForFunction(() => document.querySelector('#riptide video').ended, null, {timeout: 12000})
+                const quality = await video.evaluate(v => {
+                    const { totalVideoFrames, droppedVideoFrames } = v.getVideoPlaybackQuality()
+                    return { totalVideoFrames, droppedVideoFrames }
+                })
+                console.log('Riptide preview', quality)
+                assert(quality.totalVideoFrames > 0)
+                assert.equal(await preview.getAttribute('aria-pressed'), 'false')
+            } else await preview.tap()
+            assert(await video.evaluate(v => v.paused && v.muted))
+        }
+        await page.click('.world-controls button:last-child')
+        await page.waitForFunction(() => document.querySelector('.world-strip').scrollLeft > 100)
+        await page.click('a[href="#studio"]')
+        for (const id of ['kern-shot', 'forma-shot', 'model-shot', 'map-shot']) {
+            await page.click('[aria-controls="' + id + '"]')
+            await page.click('#' + id + ' .zoom')
+            await page.waitForFunction(() => document.querySelector('.viewer[open] img')?.naturalWidth > 0)
+            await page.keyboard.press('Escape')
+        }
+        await page.click('.build-stages [role=group] button:first-child')
+        assert(await page.isVisible('.build-stages img:first-child'))
+        await page.click('.build-stages [role=group] button:last-child')
+        assert(await page.isVisible('.build-stages img:last-child'))
+        await page.click('a[href="#worlds"]')
+        if (process.env.LANDING_SHOTS) {
+            await page.emulateMedia({ reducedMotion: 'reduce' })
+            await page.locator('.world-strip').evaluate(el => el.scrollTo({left:0, behavior:'instant'}))
+            for (const width of [1440,390]) {
+                await page.setViewportSize({width,height:900})
+                for (const section of ['worlds','spreads','workshop','footer-art']) {
+                    const target = page.locator('.' + section)
+                    await target.scrollIntoViewIfNeeded()
+                    await target.evaluate(el => Promise.all([...(el.matches('img') ? [el] : el.querySelectorAll('img'))]
+                        .filter(img => img.offsetWidth).map(img => {
+                            img.loading = 'eager'
+                            return img.decode()
+                        })))
+                    await target.screenshot({
+                        path:process.env.LANDING_SHOTS + '/' + section + width + '.png',
+                        style:'header { visibility:hidden }',
+                    })
+                }
+            }
+            await page.emulateMedia({ reducedMotion: 'no-preference' })
+        }
+        let offline = false
+        await page.locator('#rankings').scrollIntoViewIfNeeded()
+        await page.click('#rankings [data-account]')
+        await page.waitForSelector('dialog[open]')
+        await page.keyboard.press('Escape')
+        offline = true
+        await page.route('**/api/games/*/leaderboard', route => route.fulfill(offline ? {status:502} : {
+            json: ['Sam', 'Taylor', 'River', 'Robin'].map((name,i) => ({name,score:400-i*100}))
+        }))
+        await page.reload()
+        await page.locator('#rankings').scrollIntoViewIfNeeded()
+        await page.waitForSelector('#rankings .rank-head button')
+        offline = false
+        await page.click('#rankings .rank-head button')
+        await page.waitForSelector('.board.riptide li')
+        assert.equal(await page.locator('.board li').count(), 6)
+        if (process.env.LANDING_SHOTS) {
+            await page.setViewportSize({width:1440,height:900})
+            await page.locator('#rankings').evaluate(el => el.scrollIntoView({block:'center'}))
+            await page.screenshot({path:process.env.LANDING_SHOTS + '/ranks.png'})
+        }
+        await page.locator('.friends').scrollIntoViewIfNeeded()
+        await page.waitForSelector('.friends.arrived')
+        await page.evaluate(() => Promise.all(document.querySelector('.friends')
+            .getAnimations({ subtree: true }).map(animation => animation.finished)))
+        assert(await page.evaluate(() => [...document.querySelectorAll('.duelist')].every(card =>
+            getComputedStyle(card).maskImage === 'none' && parseFloat(getComputedStyle(card).borderWidth) >= 2)))
+        if (process.env.LANDING_SHOTS) {
+            for (const width of [320, 768, 1440]) {
+                await page.setViewportSize({width, height: 900})
+                await page.locator('.friends').evaluate(el => el.scrollIntoView({block:'center'}))
+                await page.screenshot({path: process.env.LANDING_SHOTS + '/duel-' + width + '.png'})
+            }
+        }
         await page.click('.question:nth-child(2) button')
         await page.waitForSelector('header.scrolled')
         assert.equal((await page.locator('header').boundingBox()).y, 0)

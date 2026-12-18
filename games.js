@@ -1,4 +1,7 @@
 import { resetRound } from './arcade.js'
+import { sound } from './sound.js'
+import './previews.js'
+import './stories.js'
 
 const find = (selector) => document.querySelector(selector)
 const cards = [...document.querySelectorAll('.catalog article')]
@@ -55,8 +58,8 @@ function navigate() {
     if (page === 'reflex') {
         find('.machine').focus({ preventScroll: true })
         find('.machine').scrollIntoView({ block: 'center' })
-    } else if (page === 'faq') {
-        find('.faq').scrollIntoView()
+    } else if (['worlds', 'studio', 'faq'].includes(page)) {
+        find(page === 'studio' ? '.workshop' : '.' + page).scrollIntoView()
     } else window.scrollTo(0, 0)
 }
 window.addEventListener('hashchange', navigate)
@@ -116,17 +119,37 @@ stage.onpointermove = (event) => {
     mascot.style.translate = (x * 28) + 'px ' + (y * 22) + 'px'
 }
 stage.onpointerleave = () => mascot.style.translate = ''
+const reply = find('.hop-reply')
+let hops = 0
+let reset
+let clearReply
+let move
+mascot.onpointerenter = event => {
+    if (event.pointerType === 'mouse' && !reduced.matches) {
+        find('.eye.right').animate([{opacity:0}, {opacity:1, offset:.2}, {opacity:1, offset:.75}, {opacity:0}], 410)
+    }
+}
 mascot.onclick = () => {
+    clearTimeout(reset)
+    clearTimeout(clearReply)
+    hops = hops % 3 + 1
+    const spin = hops === 3
+    sound(spin ? 'spin' : 'hop')
+    reply.textContent = ['Boing!', 'Double hop!', 'Combo ×3!'][hops - 1]
+    clearReply = setTimeout(() => reply.textContent = '', 1500)
+    reset = setTimeout(() => hops = 0, 2400)
     if (reduced.matches) {
-        mascot.animate([{ filter: 'brightness(1.25)' }, { filter: 'none' }], 200)
         return
     }
-    mascot.animate([
+    reply.animate([{ scale: .4, rotate: '-18deg' }, { scale: 1.15 }, { scale: 1 }], 300)
+    move?.cancel()
+    move = mascot.animate([
         { transform: 'none' },
         { transform: 'translateY(4%) scale(1.04,.94)', offset: .16 },
-        { transform: 'translateY(-10%) rotate(-10deg) scale(1.08)', offset: .5 },
-        { transform: 'none' }
-    ], { duration: 590, easing: 'ease-in-out' })
+        { transform: spin ? 'translateY(-6%) rotate(180deg) scale(.8)' :
+            hops === 2 ? 'translateY(-9%) rotate(14deg)' : 'translateY(-7%) rotate(-10deg)', offset: .5 },
+        { transform: spin ? 'translateY(0) rotate(360deg) scale(1)' : 'none' }
+    ], { duration: spin ? 780 : 530, easing: 'ease-in-out' })
     for (let i = 0; i < 16; i++) {
         const bit = document.createElement('i')
         bit.className = 'confetti'

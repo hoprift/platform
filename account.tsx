@@ -5,6 +5,7 @@ import { hopriftGame, type GameId } from './hoprift.ts'
 import { PlayerPage, type Profile } from './profile.tsx'
 import { PlayerTag, accountValues } from './player-tag.tsx'
 import './account.css'
+import { Rankings } from './rankings.tsx'
 
 const play = new URLSearchParams(location.search).get('play')
 const target = play === 'apex' || play === 'riptide' ? play : null
@@ -288,6 +289,7 @@ function Account() {
                 </>
                 {error && <p role="alert">{error}</p>}
             </dialog>
+            {createPortal(<Rankings key={user?.code ?? 'guest'} signedIn={!!user} auth={auth} />, document.getElementById('rankings')!)}
             {['#profile', '#settings', '#friends'].includes(page) && createPortal(
                 user ? (
                     <PlayerPage

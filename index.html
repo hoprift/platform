@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="catalog.css">
   <link rel="stylesheet" href="arcade.css">
   <link rel="stylesheet" href="pages.css">
+  <link rel="stylesheet" href="stories.css">
   <script type="module" src="./games.js"></script>
   <script type="module" src="./account.tsx"></script>
 </head>
@@ -43,6 +44,13 @@
         <input type="search" aria-label="Search games" placeholder="Search games" autocomplete="off">
         <kbd>/</kbd>
       </label>
+      <button class="audio-toggle" aria-label="Sound effects" title="Enable sound effects" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/>
+          <path class="off" d="m16 10 5 5m0-5-5 5"/>
+          <path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/>
+        </svg>
+      </button>
       <div id="account"></div>
     </div>
   </header>
@@ -62,7 +70,13 @@
           </svg>
           <svg class="spark s1"><use href="#spark"/></svg><svg class="spark s2"><use href="#spark"/></svg>
           <svg class="spark s3"><use href="#spark"/></svg><svg class="spark s4"><use href="#spark"/></svg>
-          <button class="mascot" aria-label="Make Hop jump"><img src="assets/hop.webp" alt="" fetchpriority="high"></button>
+          <button class="mascot" aria-label="Play with Hop">
+            <span class="hop-art">
+              <img src="assets/hop.webp" alt="" fetchpriority="high">
+              <span class="eye left"></span><span class="eye right"></span>
+            </span>
+          </button>
+          <span class="hop-reply" role="status"></span>
         </div>
       </div>
       <div class="strip" aria-hidden="true"><div><svg><use href="#spark"/></svg>Free to play<svg><use href="#spark"/></svg>Multiplayer<svg><use href="#spark"/></svg>No downloads<svg><use href="#spark"/></svg>Browser games</div></div>
@@ -105,6 +119,7 @@
           <a target="_blank" rel="noopener noreferrer" href="?play=apex">
             <div class="poster">
               <img src="assets/night.webp" alt="" loading="lazy">
+              <video src="assets/apex-preview.mp4" preload="none" muted playsinline aria-hidden="true"></video>
                 <span class="genre">Arcade racing</span>
               <h3>Apex <span>Rush</span></h3>
             </div>
@@ -116,11 +131,13 @@
                 <span class="play-game"><svg aria-hidden="true"><use href="#play"/></svg>Play</span>
             </div>
           </a>
+          <button class="preview" aria-label="Preview Apex Rush" aria-pressed="false">Preview</button>
         </article>
           <article id="riptide" data-category="shooter">
           <a target="_blank" rel="noopener noreferrer" href="?play=riptide">
             <div class="poster">
               <img src="assets/riptide.webp" alt="" loading="lazy">
+              <video src="assets/riptide-preview.mp4" preload="none" muted playsinline aria-hidden="true"></video>
                 <span class="genre">Arena shooter</span>
               <h3>Rip<span>tide</span></h3>
             </div>
@@ -132,13 +149,82 @@
                 <span class="play-game"><svg aria-hidden="true"><use href="#play"/></svg>Play</span>
             </div>
           </a>
+          <button class="preview" aria-label="Preview Riptide" aria-pressed="false">Preview</button>
         </article>
       </div>
         <div id="empty" hidden><p role="status"></p><a href="#games">Show all games</a></div>
         <p class="note">Games open in a new tab.</p>
     </section>
+    <section class="worlds feature" aria-labelledby="world-title">
+      <div class="wrap world-header">
+        <div>
+          <div class="eyebrow">Track &amp; arena guide</div>
+          <h2 id="world-title">Explore the<br><em>worlds.</em></h2>
+        </div>
+        <img class="race-hop" src="assets/stories/racer.webp" loading="lazy" alt="Hop waving the checkered flag">
+        <div class="world-controls">
+          <button aria-label="Previous world" aria-controls="world-strip"><svg><use href="#arrow"/></svg></button>
+          <button aria-label="Next world" aria-controls="world-strip"><svg><use href="#arrow"/></svg></button>
+        </div>
+      </div>
+      <div class="world-strip" id="world-strip" tabindex="0" role="group" aria-label="Six game locations">
+        <figure>
+          <img loading="lazy" src="assets/stories/rio.webp" alt="The city skyline curves around a bay at sunset">
+          <figcaption><span>Apex Rush</span><h3>Rio</h3><p>Follow the beachfront past the towers, then climb into the hills.</p></figcaption>
+        </figure>
+        <figure>
+          <img loading="lazy" src="assets/stories/nordkai.webp" alt="Container cranes and a red lighthouse in a mountain harbor">
+          <figcaption><span>Riptide</span><h3>Nordkai</h3><p>Use the striped lighthouse to find your bearings between the docks.</p></figcaption>
+        </figure>
+        <figure>
+          <img loading="lazy" src="assets/stories/savanna.webp" alt="A dirt road winding through sunlit red cliffs">
+          <figcaption><span>Apex Rush</span><h3>Savanna</h3><p>Trace the bends around the sandstone cliffs. Watch for zebras out on the plain.</p></figcaption>
+        </figure>
+        <figure>
+          <img loading="lazy" src="assets/stories/frostwerk.webp" alt="A cable car crossing a snowy outpost under the northern lights">
+          <figcaption><span>Riptide</span><h3>Frostwerk</h3><p>Duck into the orange corridors or take the open route under the cable cars.</p></figcaption>
+        </figure>
+        <figure>
+          <img loading="lazy" src="assets/stories/leipzig.webp" alt="A wide boulevard running through Leipzig">
+          <figcaption><span>Apex Rush</span><h3>Leipzig</h3><p>Open up the throttle on the boulevard before the streets narrow in the old town.</p></figcaption>
+        </figure>
+        <figure>
+          <img loading="lazy" src="assets/stories/sirocco.webp" alt="Sandstone arches and palms around a fountain">
+          <figcaption><span>Riptide</span><h3>Sirocco</h3><p>Cross the fountain plaza or slip through the shaded arches on the flank.</p></figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="spreads feature" aria-label="Game spotlights">
+      <div class="spread">
+        <img loading="lazy" src="assets/stories/apex.webp" alt="A red Apex Rush coupe drifting beside the water">
+        <div class="wrap">
+          <div class="eyebrow">Apex Rush · Arcade racing</div>
+          <h2>Chase the<br><em>apex.</em></h2>
+          <p>Pick your paint, line up with five rivals and fight for the inside of the first turn.</p>
+          <a class="cta" href="?play=apex" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#play"/></svg>Play Apex Rush</a>
+        </div>
+      </div>
+      <div class="spread">
+        <img loading="lazy" src="assets/stories/riptide.webp" alt="Red gates and maple trees in the Momiji arena">
+        <div class="wrap">
+          <div class="eyebrow">Riptide · Arena shooter</div>
+          <h2>Hold the<br><em>angle.</em></h2>
+          <p>Take cover under the gates of Momiji. One step into the courtyard can give away your position.</p>
+          <a class="cta" href="?play=riptide" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#play"/></svg>Play Riptide</a>
+        </div>
+      </div>
+    </section>
     <section class="wrap friends">
-      <div class="versus" aria-hidden="true"><img loading="lazy" src="assets/frost.webp" alt=""><img loading="lazy" src="assets/momiji.webp" alt=""><b>VS</b></div>
+      <div class="versus" aria-hidden="true">
+        <div class="duelist"><img loading="lazy" src="assets/frost.webp" alt=""><span>P1</span></div>
+        <div class="duelist"><img loading="lazy" src="assets/momiji.webp" alt=""><span>P2</span></div>
+        <b>
+          <svg viewBox="0 0 120 120">
+            <path fill="var(--yellow)" stroke-width="3" d="M60 4 72 22 94 13 95 36 117 42 104 61 116 80 94 85 91 108 71 99 57 117 46 98 24 106 24 84 3 76 17 58 5 38 28 34 31 12 49 22Z"/>
+          </svg>
+          VS
+        </b>
+      </div>
       <div>
         <div class="eyebrow">Play with friends</div>
         <h2>Ready for a duel?</h2>
@@ -146,6 +232,7 @@
         <a href="#games" class="cta">Pick a game<svg><use href="#arrow"/></svg></a>
       </div>
     </section>
+    <section id="rankings" class="wrap" aria-label="Game leaderboards"></section>
     <section class="challenge" aria-labelledby="test-title">
       <div class="wrap">
         <div>
@@ -159,6 +246,63 @@
           <span class="signal" aria-live="polite">Start</span>
           <span id="controls">Click, tap or press Space</span>
         </button>
+      </div>
+    </section>
+    <section class="workshop feature" aria-labelledby="studio-title">
+      <div class="wrap">
+        <div class="studio-header">
+          <div>
+            <div class="eyebrow">From the studio</div>
+            <h2 id="studio-title">Behind the<br><em>games.</em></h2>
+          </div>
+          <img src="assets/stories/maker.webp" alt="Hop working on a laptop" loading="lazy">
+        </div>
+        <div class="studio-controls" role="group" aria-label="Choose a studio view">
+          <button aria-pressed="true" aria-controls="kern-shot">Kern Engine</button>
+          <button aria-pressed="false" aria-controls="forma-shot">Forma Studio</button>
+          <button aria-pressed="false" aria-controls="model-shot">Model detail</button>
+          <button aria-pressed="false" aria-controls="map-shot">Building Momiji</button>
+        </div>
+        <div class="studio-view" id="kern-shot">
+          <button class="zoom" aria-label="Enlarge Kern Playground screenshot"><img src="assets/stories/playground.webp" loading="lazy" alt="Kern Playground with its simulation inspector, a red car and a village square"></button>
+          <div><h3>Freeze a jump.</h3>
+            <p>In Kern Playground we can pause a jump in midair and advance the simulation one step at a time. That lets us see exactly when the player touches the ground.</p>
+            <p>Kern runs movement, vehicle physics and collisions in Rust. WebAssembly brings that simulation to the browser, where Three.js draws each frame.</p>
+          </div>
+        </div>
+        <div class="studio-view" id="forma-shot" hidden>
+          <button class="zoom" aria-label="Enlarge Forma Studio screenshot"><img src="assets/stories/forma.webp" loading="lazy" alt="Forma Studio’s model editor with the red Sole Scooter and paint controls"></button>
+          <div><h3>Piece by piece.</h3>
+            <p>Look at the mirrors, wheels and seat of the Sole Scooter. Each starts as an editable part in Forma Studio, our 3D editor for browser games.</p>
+            <p>We can adjust the silhouette, try a different paint color and place the finished model in a scene. The same library supplies the props along the tracks in Apex Rush.</p>
+          </div>
+        </div>
+        <div class="studio-view" id="model-shot" hidden>
+          <button class="zoom" aria-label="Enlarge scooter comparison"><img src="assets/stories/detail.webp" loading="lazy" alt="Three versions of the same scooter with progressively fewer triangles"></button>
+          <div><h3>Count the triangles.</h3>
+            <p>At the far end of a street, you can barely see the rims. Why draw every edge? Forma lets us compare three levels of detail side by side.</p>
+            <p>Follow the front wheel from left to right. We simplify the geometry while keeping the outline recognizable at speed.</p>
+          </div>
+        </div>
+        <div class="studio-view" id="map-shot" hidden>
+          <div class="build-stages">
+            <button class="zoom" aria-label="Enlarge Momiji development view">
+              <img src="assets/stories/momiji-111.webp" loading="lazy" alt="The first layout of Momiji with simple blocks" hidden>
+              <img src="assets/stories/momiji-113.webp" loading="lazy" alt="Momiji with the pagoda and torii gate in place" hidden>
+              <img src="assets/stories/momiji-115.webp" loading="lazy" alt="Momiji with autumn trees and warm light">
+            </button>
+            <div role="group" aria-label="Momiji development stage">
+              <button aria-pressed="false">01 Layout</button>
+              <button aria-pressed="false">02 Landmarks</button>
+              <button aria-pressed="true">03 Color</button>
+            </div>
+          </div>
+          <div><h3>From blocks to autumn.</h3>
+            <p>Switch between the three stages of Riptide’s Momiji arena. The first pass is all about routes, cover and sightlines.</p>
+            <p>Next comes the pagoda, a landmark you can spot across the map. The final pass fills the perimeter with red and orange foliage.</p>
+          </div>
+        </div>
+        <dialog class="viewer" aria-label="Studio image"><button aria-label="Close image">×</button><img alt=""></dialog>
       </div>
     </section>
     <section class="story">
@@ -245,11 +389,12 @@
     </section>
   </main>
   <footer>
+    <img class="footer-art" loading="lazy" src="assets/stories/footer.webp" alt="Hop waving between a seaside racetrack and a Japanese arena">
     <div class="wrap">
       <div class="footer-top">
         <div><h2>One more<br>round?</h2><a class="cta" href="#games"><svg aria-hidden="true"><use href="#play"/></svg>Let’s play</a></div>
         <div class="links"><b>Play</b><a href="#games">All games</a><a href="?play=apex" target="_blank" rel="noopener noreferrer">Apex Rush ↗</a><a href="?play=riptide" target="_blank" rel="noopener noreferrer">Riptide ↗</a><a href="#reflex">Reflex Rush</a></div>
-        <div class="links"><b>Hoprift</b><a href="#how-it-works">How it works</a><a href="#about">About us</a><button data-account>My account</button><a href="#faq">FAQ</a></div>
+        <div class="links"><b>Hoprift</b><a href="#worlds">Explore the worlds</a><a href="#studio">Behind the games</a><a href="#how-it-works">How it works</a><a href="#about">About us</a><button data-account>My account</button><a href="#faq">FAQ</a></div>
         <button class="top" aria-label="Back to top">↑</button>
       </div>
       <a class="wordmark" href="#start" aria-label="Hoprift home"><svg aria-hidden="true"><use href="#bunny"/></svg>hoprift<span>✦</span></a>

@@ -104,7 +104,13 @@ async function test() {
         await page.click('.player-links a[href="#profile"]')
         await page.reload()
         await page.waitForSelector('.scorecard')
-        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+        for (const width of [320, 761, 981, 1061, 1440]) {
+            await page.setViewportSize({ width, height: 900 })
+            assert(await page.evaluate(() => {
+                const bar = document.querySelector('.bar')
+                return document.documentElement.scrollWidth <= innerWidth && bar.scrollWidth <= bar.clientWidth
+            }), 'Long player name at ' + width)
+        }
         session = route => route.fulfill({ json: null })
         await page.goto(home + '?play=apex')
         await dialog.waitFor()

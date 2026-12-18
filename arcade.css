@@ -1,7 +1,6 @@
 body:not(.about) .about-only,
 .about :is(.hero,.catalog,.friends,.challenge,.faq,.teaser),
 .browsing :is(.challenge,.story) { display:none }
-nav { gap:clamp(16px,2.4vw,48px) }
 .confetti {
   top:50%; left:50%; width:2%; height:4%; pointer-events:none;
   background:var(--purple); border:2px solid; border-radius:4px;
@@ -71,10 +70,25 @@ nav { gap:clamp(16px,2.4vw,48px) }
 .meet img { width:94% }
 @media(prefers-reduced-motion:no-preference) {
   .orbit ellipse { animation:orbit 1.8s linear infinite }
-  .hero .copy { animation:enter .55s ease-out }
-  .scene .mascot { animation:enter .72s cubic-bezier(.21,1.45,.42,1) }
-  .arrived { animation:enter .62s ease-out }
-  .friends.arrived .versus b { animation:pop .52s .24s backwards }
+  .hero h1 { animation:headline .54s cubic-bezier(.17,1.4,.36,1) }
+  .hero .copy p { animation:enter .46s .12s backwards }
+  .hero .copy .cta { animation:enter .46s .22s backwards }
+  .hero .pad { animation:stamp .53s .32s backwards }
+  .scene .mascot { animation:launch .74s cubic-bezier(.2,1.3,.35,1) }
+  .arrived:is(.portrait,.values,.meet,.faq,.story .wrap > div:first-child,.challenge .wrap > div:first-child,.footer-top),
+  .arrived:is(.catalog article,.machine), .friends.arrived > div:last-child { animation:enter .52s ease-out }
+  .catalog article.arrived .genre { animation:stamp .5s .24s backwards }
+  .catalog article.arrived h3 { animation:enter .46s .12s backwards }
+  .friends.arrived .duelist { animation:deal .55s cubic-bezier(.18,1.35,.35,1) backwards }
+  .friends.arrived .duelist + .duelist { --side:1; animation-delay:.13s }
+  .friends.arrived .duelist span { animation:stamp .42s .36s backwards }
+  .friends.arrived .duelist + .duelist span { animation-delay:.48s }
+  .friends.arrived .versus b { animation:stamp .5s .58s backwards }
+  .arrived.wordmark svg { animation:stamp .55s .1s backwards }
+  .arrived.wordmark span { animation:stamp .5s .32s backwards }
+  @media(min-width:761px) {
+    .catalog article.arrived + article.arrived { animation-delay:.1s; animation-fill-mode:backwards }
+  }
   .pixel-hop i { animation:blink 4s infinite }
   .pixel-hop::before { animation:twitch 3s infinite }
   [data-phase=go] .pixel-hop { animation:jump .42s ease-out }
@@ -85,17 +99,24 @@ nav { gap:clamp(16px,2.4vw,48px) }
   @keyframes blink { 0%,45%,51%,100% { scale:1 } 48% { scale:1 .06 } }
   @keyframes twitch { 0%,65%,85%,100% { rotate:-17deg } 71%,80% { rotate:-36deg } 76% { rotate:-12deg } }
   @keyframes jump { 0% { translate:0 0 } 42% { translate:0 -50%; rotate:9deg } }
-  @keyframes pop { from { scale:.1; rotate:20deg } 68% { scale:1.24 } }
+  @keyframes headline { from { opacity:0; translate:-5% 10%; scale:.9; rotate:-4deg } }
+  @keyframes launch { from { opacity:0; transform:translate(14%,12%) rotate(9deg) scale(.8) } }
+  @keyframes deal {
+    from { opacity:0; translate:calc(var(--side,-1) * 18%) 14%; transform:rotate(calc(var(--side,-1) * 11deg)) scale(.8) }
+  }
+  @keyframes stamp {
+    0% { opacity:0; scale:1.6; rotate:-22deg }
+    48% { opacity:1; scale:.9 }
+    72% { scale:1.08 }
+    90% { scale:.98 }
+  }
 }
 @media(max-width:900px) {
   .values { grid-template-columns:1fr }
   .values svg { float:left; margin-right:20px }
   .values h3 { margin:8px 0 24px }
-  .bar nav { gap:16px; font-size:15px }
 }
 @media(max-width:760px) {
-  .bar nav { justify-content:space-between; gap:0; font-size:clamp(13px,3.8vw,16px) }
-  .bar nav svg { display:none }
   .challenge .wrap,.story .wrap,.meet { grid-template-columns:1fr; gap:36px }
   .story .portrait,.meet img { width:min(92%,400px); margin:auto }
   .machine { width:96%; justify-self:center }

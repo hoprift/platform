@@ -32,14 +32,15 @@ header,.hero,footer { background:var(--yellow) }
 .brand { font:900 clamp(28px,2.4vw,39px)/1 var(--display); letter-spacing:-.08em; gap:.18em }
 .brand svg { width:1.32em; height:1.32em; transition:rotate .25s }
 a:hover .brand svg { rotate:-14deg }
-nav { margin-inline:auto; gap:clamp(20px,3vw,54px); font-weight:800 }
-nav a { position:relative; gap:7px; padding:8px 0 }
-nav svg { width:18px; height:18px; stroke-width:2.4 }
-nav a::after {
-  content:""; position:absolute; inset:auto -3px 1px; border-bottom:4px solid; border-radius:100%;
-  transform:scaleX(0) rotate(-4deg); transition:transform .2s
+nav { margin-inline:auto; gap:clamp(4px,.6vw,14px); font-weight:800 }
+nav a { position:relative; isolation:isolate; padding:10px clamp(10px,1vw,18px); border-radius:40px }
+nav a::before {
+  content:""; position:absolute; inset:0; z-index:-1; border-radius:inherit;
+  background:var(--paper); border:2px solid; opacity:0; scale:.86;
+  transition:scale .25s cubic-bezier(.2,1.8,.4,1), opacity .14s, background .18s, box-shadow .18s
 }
-nav a:is([aria-current],:hover)::after { transform:scaleX(1) rotate(-4deg) }
+nav a:is([aria-current],:hover,:focus-visible)::before { opacity:1; scale:1 }
+nav a[aria-current]::before { background:var(--purple); box-shadow:2px 3px var(--ink) }
 .search { border:2px solid; border-radius:40px; padding:0 12px; height:44px; gap:9px; width:clamp(195px,16vw,260px) }
 .search:focus-within { background:var(--paper); box-shadow:2px 2px var(--ink) }
 .search input { width:100%; min-width:0; border:none; outline:none; background:none; padding:0; font-size:15px }
@@ -91,14 +92,34 @@ h1,h2 { margin:0; font:900 clamp(44px,5.1vw,84px)/.95 var(--display); letter-spa
 .friends .cta { background:var(--yellow); font-size:18px }
 .eyebrow { font-weight:900; text-transform:uppercase; letter-spacing:.08em; margin-bottom:18px }
 .friends p,.faq p { font-size:clamp(16px,1.3vw,21px); margin:1.2em 0 }
-.versus { position:relative; display:grid; place-items:center; aspect-ratio:1.25 }
-.versus img { position:absolute; width:64%; height:90%; object-fit:cover; border:3px solid; border-radius:20px; box-shadow:5px 5px; rotate:-9deg; left:0 }
-.versus img+img { left:auto; right:0; rotate:9deg; mask:linear-gradient(100deg, transparent 20%,black 20.2%) }
-.versus b { position:relative; font:900 italic min(8vw,130px) var(--display); letter-spacing:-.1em; color:var(--yellow); -webkit-text-stroke:.035em var(--ink); text-shadow:4px 5px var(--ink); rotate:-10deg }
+.versus { position:relative; display:grid; place-items:center; aspect-ratio:1.32; container-type:inline-size }
+.duelist {
+  position:absolute; width:51%; height:84%; left:0; top:3%; rotate:-9deg;
+  background:var(--paper); padding:1.25cqw; border:clamp(2px,.58cqw,4px) solid;
+  border-radius:5cqw; box-shadow:.8cqw 1cqw; transition:rotate .35s, translate .35s
+}
+.duelist + .duelist { left:auto; top:auto; right:0; bottom:3%; rotate:9deg }
+.duelist img { width:100%; height:100%; display:block; object-fit:cover; border-radius:3.3cqw }
+.duelist span {
+  position:absolute; top:-5%; left:6%; rotate:-5deg; border:2px solid; border-radius:40px;
+  padding:.28em .6em; background:#86efc2; box-shadow:2px 3px; font:900 5cqw/1 var(--display)
+}
+.duelist + .duelist span { inset:auto 6% -5% auto; rotate:5deg; background:#ff98b3 }
+.versus b {
+  position:relative; display:grid; place-items:center; isolation:isolate; width:34%; aspect-ratio:1;
+  font:900 italic 12cqw/1 var(--display); letter-spacing:-.1em; rotate:-10deg; padding-right:.12em;
+  filter:drop-shadow(.6cqw .8cqw var(--ink)); transition:rotate .32s
+}
+.versus b svg { position:absolute; inset:0; z-index:-1; width:100%; height:100% }
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+  .versus:hover .duelist { rotate:-13deg; translate:-3% -2% }
+  .versus:hover .duelist + .duelist { rotate:13deg; translate:3% 2% }
+  .versus:hover b { rotate:4deg }
+}
 .faq { align-items:start; padding-block:clamp(80px,10vw,170px); grid-template-columns:38% 1fr }
 .faq p { margin-top:0; font-weight:500 }
 @media(prefers-reduced-motion:no-preference) {
-  .mascot img { animation:float 4s ease-in-out infinite }
+  .hop-art { animation:float 4s ease-in-out infinite }
   .spark { animation:twinkle 3s ease-in-out infinite alternate }
   .s2,.s3 { animation-delay:-2s }
   .strip div { animation:slide 34s linear infinite }
@@ -117,14 +138,14 @@ h1,h2 { margin:0; font:900 clamp(44px,5.1vw,84px)/.95 var(--display); letter-spa
   .copy p { width:38vw }
 }
 @media(max-width:760px) {
-  .bar { flex-wrap:wrap; padding:14px 0 4px }
+  .bar { flex-wrap:wrap; padding:14px 0 10px }
   .bar > a { margin-right:auto }
-  nav { order:4; width:100%; justify-content:center; font-size:15px; gap:8vw }
+  nav { order:4; width:100%; justify-content:space-between; gap:0; font-size:clamp(12px,3.55vw,16px) }
+  nav a { padding-inline:clamp(6px,1.8vw,14px) }
   .search:focus-within,.search:has(input:not(:placeholder-shown)) { top:14px }
   .friends,.faq { grid-template-columns:1fr; gap:36px }
   .friends { padding:8% }
-  .versus { width:90%; margin:auto }
-  .versus b { font-size:16vw }
+  .versus { width:96%; margin:4% auto }
 }
 @media(max-width:640px) {
   .stage { display:grid; padding:22px 0 48px; justify-items:center; gap:12px }
@@ -135,7 +156,6 @@ h1,h2 { margin:0; font:900 clamp(44px,5.1vw,84px)/.95 var(--display); letter-spa
   .strip div { gap:20px; padding-left:20px }
   .brand { font-size:24px }
   .bar { gap:6px }
-  nav { gap:6vw }
   .bar .account-button { padding:8px 12px; max-width:32vw }
   .bar #account .account-button svg { display:none }
 }
