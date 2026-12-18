@@ -1,6 +1,6 @@
 # Hoprift
 
-Webseite mit Spieleauswahl, Profilen, Favoriten, Freunden und Ranglisten.
+Webseite mit Spieleauswahl, Spielstatistiken, Profilen, Freunden und Ranglisten.
 
 ## Entwicklung
 
@@ -12,6 +12,10 @@ npm run dev
 ```
 
 Die Lobby läuft auf [127.0.0.1:5189](http://127.0.0.1:5189/). Der Vite-Proxy erwartet Better Auth auf Port 5190 und die Hoprift-API auf Port 5191. Für den Integrationstest mit `npm run test:browser` müssen außerdem die geschützten Spiele auf den Ports 5192 und 5193 sowie Microsoft Edge verfügbar sein. Der Test erzeugt ein Testkonto.
+
+## UI-Tests
+
+Nach `npm run build` prüft `npm run test:landing` die Navigation, den Katalog und Reflex Rush in Edge. Mit laufendem Entwicklungsserver testet `node account.test.cjs` die Anmeldung und die Profilseiten `#profile`, `#friends` und `#settings`. Beide Tests simulieren die API.
 
 ## Vercel
 

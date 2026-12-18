@@ -17,7 +17,8 @@
     "build": "tsc -p . && vite build",
     "dev": "vite",
     "preview": "vite preview",
-    "test:browser": "node browser.test.cjs"
+    "test:browser": "node browser.test.cjs",
+    "test:landing": "node landing.test.cjs"
   },
   "type": "module",
   "name": "hoprift"

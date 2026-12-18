@@ -93,9 +93,9 @@ body:has(dialog[open]) {
     background: var(--lemon);
     border-bottom: 3px solid var(--ink);
 }
-.account-head img {
-    width: 148px;
-    filter: brightness(0);
+#account .brand svg {
+    width: 1.32em;
+    height: 1.32em;
 }
 #account dialog button {
     width: 100%;
@@ -109,36 +109,15 @@ body:has(dialog[open]) {
     margin: 0;
     font-size: 24px;
 }
-#account dialog h2,
-#account dialog h3 {
+#account dialog h2 {
     font: 900 clamp(24px, 6vw, 31px)/1.05 var(--display);
     letter-spacing: -.035em;
     margin: 0;
 }
-#account dialog h3 {
-    margin-top: 20px;
-    font-size: 22px;
-}
-#account dialog h4 {
-    margin: 16px 0 8px;
-}
-#account dialog p,
-#account dialog code,
-#account dialog ol {
+#account dialog p {
     font-size: 15px;
     line-height: 1.45;
     margin: 8px 0 0;
-}
-#account dialog ol {
-    padding-left: 1.5em;
-}
-#account dialog code {
-    display: block;
-    width: fit-content;
-    padding: 5px 10px;
-    border-radius: 6px;
-    background: var(--lemon);
-    font-weight: bold;
 }
 #account dialog form,
 #account dialog label {
@@ -180,22 +159,12 @@ body:has(dialog[open]) {
 #account .primary svg {
     margin-left: 8px;
 }
-#account dialog .link {
-    background: transparent;
-    border-color: transparent;
-    text-decoration: underline;
-}
-.auth-switch,
-.tabs {
+ .auth-switch {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 4px;
     margin-bottom: 20px;
 }
-.tabs {
-    grid-template-columns: repeat(4, auto);
-}
-#account .tabs button,
 #account .auth-switch button {
     background: transparent;
     border-color: transparent;
@@ -203,7 +172,6 @@ body:has(dialog[open]) {
     margin: 0;
     font-size: 14px;
 }
-#account .tabs .active,
 #account .auth-switch [aria-pressed=true] {
     background: var(--violet);
     border-color: var(--ink);
@@ -254,11 +222,6 @@ body:has(dialog[open]) {
         max-width: min(126px, 100%);
         padding-inline: 12px;
         font-size: 14px;
-    }
-}
-@media (max-width: 440px) {
-    .tabs {
-        grid-template-columns: repeat(2, 1fr);
     }
 }
 @media (max-width: 380px) {

@@ -3,7 +3,51 @@
   padding-block: clamp(56px, 7vw, 112px);
   color: var(--card-ink);
 }
-.browsing .catalog { min-height: 75vh }
+.game-browser, .browsing .catalog #heading { display: none }
+.browsing .catalog { min-height: 75vh; padding-top: 0 }
+.browsing .game-browser { display: block }
+.catalog-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-block: clamp(22px, 2vw, 36px);
+  background: var(--purple);
+  box-shadow: 0 0 0 100vw var(--purple);
+  clip-path: inset(0 -100vw);
+  border-block: 3px solid;
+  border-image: linear-gradient(currentColor 0 0) 1 / 3px 0 / 0 100vw;
+}
+.catalog-banner h1 {
+  margin: 0;
+  font-size: min(10vw, 160px);
+  transform: none;
+  text-transform: uppercase;
+  color: var(--paper);
+  -webkit-text-stroke: .045em var(--ink);
+  text-shadow: .035em .05em var(--ink);
+}
+.catalog-banner svg { width: 23%; height: auto }
+.game-filters {
+  display: flex;
+  gap: clamp(8px, 1.15vw, 18px);
+  margin-block: clamp(28px, 3vw, 48px);
+}
+.game-filters button {
+  border: 2px solid var(--ink);
+  border-radius: 40px;
+  min-height: 44px;
+  padding: .7em clamp(13px, 2vw, 32px);
+  font: 900 clamp(14px, 1.3vw, 19px)/1 var(--display);
+  background: white;
+  box-shadow: 2px 3px var(--ink);
+}
+.game-filters button:hover { background: var(--yellow) }
+.game-filters button[aria-pressed=true] {
+  background: var(--ink);
+  color: var(--yellow);
+  transform: translate(2px, 3px);
+  box-shadow: none;
+}
 .catalog #heading { margin: 0 0 clamp(28px, 3vw, 48px); overflow-wrap: anywhere }
 .catalog .cards {
   display: grid;
@@ -81,32 +125,15 @@
 }
 .catalog .meta div { gap: 3cqw }
 .catalog .meta svg { width: 1.25em; height: 1.25em }
-.catalog .play-game, .catalog .heart {
+.catalog .play-game {
   border: 2px solid var(--card-ink);
   box-shadow: 2px 3px var(--card-ink);
   border-radius: 50px;
   color: var(--card-ink);
-}
-.catalog .play-game {
   background: var(--paper);
   padding: .8em 1.25em;
   font: 900 clamp(14px, 3cqw, 20px)/1 var(--display);
 }
-.catalog .heart {
-  display: grid;
-  place-items: center;
-  position: absolute;
-  right: 4%;
-  top: 4cqw;
-  width: clamp(44px, 8cqw, 54px);
-  aspect-ratio: 1;
-  padding: 0;
-  background: white;
-}
-.catalog .heart svg { width: 51%; height: auto; aspect-ratio: 1; fill: none }
-.catalog .heart[aria-pressed=true] svg { fill: #ff5581 }
-.catalog .heart:hover { background: #ffe4ed }
-.catalog .heart:active { transform: translate(2px, 3px); box-shadow: none }
 .catalog .note { margin: 32px 0 0; text-align: center; font-size: 15px }
 .catalog #empty { padding: 32px 0; border-top: 2px solid }
 .catalog #empty a { text-decoration: underline; font-weight: 800; text-underline-offset: 4px }

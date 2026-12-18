@@ -18,7 +18,6 @@ export function hopriftGame(
         load: () => request<Progress>(path),
         save: (state: Progress['state'], revision: number) =>
             request<{ revision: number }>(path, 'PUT', { state, revision }),
-        favorite: (on: boolean) => request<boolean>(path + '/favorite', 'POST', on),
         leaderboard: () => request<{ name: string; score: number }[]>(path + '/leaderboard'),
         launch: () => request<{ url: string; ticket: string }>(path + '/launch', 'POST'),
     }

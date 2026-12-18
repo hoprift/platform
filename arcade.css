@@ -1,0 +1,107 @@
+body:not(.about) .about-only,
+.about :is(.hero,.catalog,.friends,.challenge,.faq,.teaser),
+.browsing :is(.challenge,.story) { display:none }
+nav { gap:clamp(16px,2.4vw,48px) }
+.confetti {
+  top:50%; left:50%; width:2%; height:4%; pointer-events:none;
+  background:var(--purple); border:2px solid; border-radius:4px;
+}
+.confetti:nth-child(3n) { background:white; border-radius:50%; height:2% }
+.confetti:nth-child(3n+1) { background:var(--yellow) }
+.challenge,.story,.principles { padding-block:clamp(64px,7vw,120px) }
+.challenge { background:var(--ink); margin-top:clamp(64px,8vw,130px); color:var(--paper) }
+.challenge .wrap,.story .wrap,.meet {
+  display:grid; grid-template-columns:1fr 1.15fr; align-items:center; gap:7%;
+}
+.challenge .eyebrow { color:var(--yellow) }
+.challenge p,.story p,.meet p { font-size:clamp(18px,1.42vw,24px); max-width:42ch; margin:1.35em 0 }
+.challenge .record { font-size:16px; display:flex; align-items:center; gap:16px; margin-bottom:0 }
+.record strong { color:var(--yellow); font-size:1.45em }
+.machine {
+  width:100%; min-height:340px; aspect-ratio:1.6; display:grid;
+  place-content:center; justify-items:center; position:relative; isolation:isolate;
+  background:var(--purple); border:3px solid var(--ink); color:var(--ink); border-radius:32px;
+  box-shadow:0 0 0 3px white, 7px 9px white; touch-action:manipulation; user-select:none;
+  container-type:inline-size; overflow:hidden;
+}
+.machine::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:repeating-conic-gradient(#16151919 0 25%, transparent 0 50%) 0 0/54px 54px;
+  mask:linear-gradient(125deg,#000,transparent 42% 60%,#000);
+}
+.machine:focus-visible { outline:4px solid var(--yellow); outline-offset:13px }
+.signal { font:900 13cqw/1 var(--display); letter-spacing:-.07em; margin:26px 0 12px }
+#controls { font-weight:850; font-size:clamp(14px,3cqw,20px) }
+.machine[data-phase=waiting] { background:var(--yellow) }
+.machine[data-phase=early] { background:#ff8c90 }
+.machine[data-phase=go] { background:#66efac }
+.machine[data-phase=result] { background:var(--paper) }
+.pixel-hop {
+  display:flex; justify-content:space-evenly; align-items:center; position:relative;
+  width:clamp(100px,25cqw,190px); aspect-ratio:1.6; margin-top:13cqw;
+  background:var(--ink); border-radius:48% 48% 43% 43%; border:7px solid white;
+  box-shadow:0 0 0 4px var(--ink);
+}
+.pixel-hop::before,.pixel-hop::after {
+  content:""; position:absolute; z-index:-1; bottom:70%; height:125%; width:25%;
+  border-radius:70%; background:var(--purple); border:6px solid white; box-shadow:0 0 0 4px var(--ink);
+  transform-origin:center bottom; rotate:-17deg; left:12%;
+}
+.pixel-hop::after { left:auto; right:12%; rotate:17deg }
+.pixel-hop i { background:var(--yellow); width:10%; height:45%; border-radius:50px }
+.pixel-hop b { position:absolute; bottom:19%; width:16%; height:17%; border:solid var(--yellow); border-width:0 0 4px; border-radius:50% }
+[data-phase=waiting] .pixel-hop i { height:9% }
+[data-phase=early] .pixel-hop b { rotate:180deg }
+[data-phase=go] .pixel-hop { translate:0 -26% }
+.story { background:var(--yellow); overflow:clip }
+.story .wrap { grid-template-columns:1.1fr 1fr; gap:4% }
+.story h1 { width:auto; transform:none; margin:0; font-size:clamp(48px,7vw,114px); line-height:.94; letter-spacing:-.08em; -webkit-text-stroke:0 }
+.portrait { position:relative; display:grid; place-items:center }
+.portrait img { display:block; width:92%; aspect-ratio:1; object-fit:contain; filter:drop-shadow(0 14px 12px #64340633) }
+.portrait svg { position:absolute; top:14%; left:4%; width:11%; height:11% }
+.portrait svg:last-child { left:89%; top:66%; color:white }
+.values { display:grid; grid-template-columns:repeat(3,1fr); gap:28px; margin:48px 0 8vw }
+.values div { padding:clamp(20px,2.5vw,46px); border:3px solid; border-radius:24px; box-shadow:5px 5px; background:var(--purple) }
+.values div:nth-child(2) { background:#78efbc }
+.values div:last-child { background:var(--yellow) }
+.values svg { width:52px; height:52px }
+.values div:first-child svg { --purple:white }
+.values h3 { font:900 clamp(20px,2.1vw,36px)/1 var(--display); letter-spacing:-.065em; margin:24px 0 12px }
+.values p { margin:0; font-size:clamp(16px,1.25vw,21px) }
+.meet img { width:94% }
+@media(prefers-reduced-motion:no-preference) {
+  .orbit ellipse { animation:orbit 1.8s linear infinite }
+  .hero .copy { animation:enter .55s ease-out }
+  .scene .mascot { animation:enter .72s cubic-bezier(.21,1.45,.42,1) }
+  .arrived { animation:enter .62s ease-out }
+  .friends.arrived .versus b { animation:pop .52s .24s backwards }
+  .pixel-hop i { animation:blink 4s infinite }
+  .pixel-hop::before { animation:twitch 3s infinite }
+  [data-phase=go] .pixel-hop { animation:jump .42s ease-out }
+  .portrait img { animation:float 4.5s ease-in-out infinite }
+  .portrait svg { animation:twinkle 2.4s infinite alternate }
+  @keyframes enter { from { opacity:0; translate:0 34px } }
+  @keyframes orbit { to { stroke-dashoffset:-46 } }
+  @keyframes blink { 0%,45%,51%,100% { scale:1 } 48% { scale:1 .06 } }
+  @keyframes twitch { 0%,65%,85%,100% { rotate:-17deg } 71%,80% { rotate:-36deg } 76% { rotate:-12deg } }
+  @keyframes jump { 0% { translate:0 0 } 42% { translate:0 -50%; rotate:9deg } }
+  @keyframes pop { from { scale:.1; rotate:20deg } 68% { scale:1.24 } }
+}
+@media(max-width:900px) {
+  .values { grid-template-columns:1fr }
+  .values svg { float:left; margin-right:20px }
+  .values h3 { margin:8px 0 24px }
+  .bar nav { gap:16px; font-size:15px }
+}
+@media(max-width:760px) {
+  .bar nav { justify-content:space-between; gap:0; font-size:clamp(13px,3.8vw,16px) }
+  .bar nav svg { display:none }
+  .challenge .wrap,.story .wrap,.meet { grid-template-columns:1fr; gap:36px }
+  .story .portrait,.meet img { width:min(92%,400px); margin:auto }
+  .machine { width:96%; justify-self:center }
+  .challenge h2 br { display:none }
+  .challenge .record { font-size:14px }
+  .values { margin-bottom:64px }
+  .meet .cta { padding-inline:1em }
+  .signal { font-size:12cqw }
+}

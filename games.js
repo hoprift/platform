@@ -1,75 +1,106 @@
+import { resetRound } from './arcade.js'
+
 const find = (selector) => document.querySelector(selector)
-const cards = [...document.querySelectorAll('article')]
+const cards = [...document.querySelectorAll('.catalog article')]
+const filters = document.querySelectorAll('[data-filter]')
 const search = find('.search input')
-const hearts = document.querySelectorAll('.heart')
-const favorites = new Set()
-export function setFavorites(ids) {
-    favorites.clear()
-    ids.forEach((id) => favorites.add(id))
-    render()
+const titles = {
+    profile: 'My stats',
+    friends: 'Friends',
+    settings: 'Settings',
+    games: 'All games',
+    about: 'About us',
+    'how-it-works': 'How it works',
 }
+const aliases = { 'ueber-uns': 'about', blitztest: 'reflex' }
+let category = 'all'
 
 function render() {
     const query = search.value.trim().toLowerCase()
-    const liked = location.hash === '#favoriten'
-    const browse = liked || location.hash === '#games' || !!query
-    document.body.classList.toggle('browsing', browse)
-    find('#heading').textContent = query
-        ? 'Suchergebnisse'
-        : liked
-          ? 'Favoriten'
-          : browse
-            ? 'Alle Spiele'
-            : 'Unsere Spiele'
+    const hash = location.hash.slice(1)
+    const page = query ? 'games' : aliases[hash] || hash
+    document.body.classList.toggle('player-view', ['profile', 'friends', 'settings'].includes(page))
+    document.body.classList.toggle('about', page === 'about')
+    document.body.classList.toggle('browsing', page === 'games')
+    document.body.classList.toggle('explaining', page === 'how-it-works')
+    document.title = Object.hasOwn(titles, page) ? titles[page] + ' – Hoprift' : 'Hoprift – Free browser games'
+    const active = Object.hasOwn(titles, page) ? page : 'start'
     for (const link of document.querySelectorAll('nav a')) {
-        if (link.hash === (query ? '#games' : location.hash || '#start'))
-            link.setAttribute('aria-current', 'page')
+        if (link.hash === '#' + active) link.setAttribute('aria-current', 'page')
         else link.removeAttribute('aria-current')
     }
-    for (const button of hearts) button.setAttribute('aria-pressed', favorites.has(button.dataset.fav))
+    for (const button of filters) button.setAttribute('aria-pressed', button.dataset.filter === category)
     for (const game of cards) {
-        game.hidden = query
-            ? !game.textContent.toLowerCase().includes(query)
-            : liked && !favorites.has(game.id)
+        const matches = game.textContent.toLowerCase().includes(query)
+        game.hidden = !matches || (category !== 'all' && game.dataset.category !== category)
     }
-    find('#empty').hidden = cards.some((game) => !game.hidden)
-    find('#empty p').textContent = query
-        ? 'Kein Spiel gefunden.'
-        : 'Tippe auf das Herz, um ein Spiel hier zu speichern.'
+    find('#empty').hidden = cards.some(game => !game.hidden)
+    find('#empty p').textContent = 'No games match your search.'
     find('.note').hidden = !find('#empty').hidden
+    return page
+}
+
+for (const button of filters) {
+    button.onclick = () => {
+        category = button.dataset.filter
+        render()
+    }
 }
 
 function navigate() {
+    resetRound()
     search.value = ''
-    render()
-    window.scrollTo(0, 0)
+    category = 'all'
+    const page = render()
+    if (page === 'reflex') {
+        find('.machine').focus({ preventScroll: true })
+        find('.machine').scrollIntoView({ block: 'center' })
+    } else if (page === 'faq') {
+        find('.faq').scrollIntoView()
+    } else window.scrollTo(0, 0)
 }
 window.addEventListener('hashchange', navigate)
+window.addEventListener('open-profile', navigate)
 for (const link of document.querySelectorAll('a[href^="#"]')) {
-    link.onclick = () => {
-        if (location.hash === link.hash) navigate()
+    link.onclick = event => {
+        if (location.hash === link.hash && !event.ctrlKey && !event.metaKey) {
+            event.preventDefault()
+            navigate()
+        }
     }
 }
 search.oninput = () => {
+    category = 'all'
     render()
     window.scrollTo(0, 0)
 }
-search.onkeydown = (event) => {
+search.onkeydown = event => {
     if (event.key === 'Escape' && !search.value) search.blur()
 }
-window.addEventListener('keydown', (event) => {
-    if (
-        event.key === '/' &&
-        !document.querySelector('dialog[open]') &&
-        document.activeElement !== search &&
-        !event.ctrlKey &&
-        !event.metaKey
-    ) {
+window.addEventListener('keydown', event => {
+    if (event.key === '/' && !document.querySelector('dialog[open]') &&
+        document.activeElement !== search && !event.ctrlKey && !event.metaKey) {
         event.preventDefault()
         search.focus()
     }
 })
-render()
+const header = find('header')
+function updateHeader() {
+    header.classList.toggle('scrolled', window.scrollY > 8)
+}
+window.addEventListener('scroll', updateHeader, { passive: true })
+updateHeader()
+find('.top').onclick = () => window.scrollTo({ top: 0, behavior: reduced.matches ? 'instant' : 'smooth' })
+for (const button of document.querySelectorAll('.question button')) {
+    button.onclick = () => {
+        const open = button.getAttribute('aria-expanded') === 'true'
+        button.setAttribute('aria-expanded', String(!open))
+        button.nextElementSibling.inert = open
+    }
+}
+if (location.hash) navigate()
+else render()
+
 const strip = find('.strip')
 const group = strip.firstElementChild
 for (let i = 0; i < 3; i++) strip.append(group.cloneNode(true))
@@ -96,6 +127,19 @@ mascot.onclick = () => {
         { transform: 'translateY(-10%) rotate(-10deg) scale(1.08)', offset: .5 },
         { transform: 'none' }
     ], { duration: 590, easing: 'ease-in-out' })
+    for (let i = 0; i < 16; i++) {
+        const bit = document.createElement('i')
+        bit.className = 'confetti'
+        const angle = Math.PI * i / 8
+        const radius = mascot.clientWidth * (.47 + Math.random() * .18)
+        mascot.parentElement.append(bit)
+        const burst = bit.animate([
+            { transform: 'scale(0)' },
+            { opacity: 1, offset: .62 },
+            { transform: `translate(${Math.cos(angle)*radius}px,${Math.sin(angle)*radius}px) rotate(420deg)`, opacity: 0 }
+        ], { duration: 700 + Math.random() * 270, easing: 'ease-out' })
+        burst.onfinish = () => bit.remove()
+    }
     for (const star of document.querySelectorAll('.spark')) {
         star.animate([{ transform: 'none' }, { transform: 'scale(1.7) rotate(90deg)' }, { transform: 'none' }], 580)
     }

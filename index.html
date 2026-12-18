@@ -1,13 +1,16 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Hoprift – Spiele im Browser</title>
-  <meta name="description" content="Starte Apex Rush oder Riptide direkt im Browser. Kostenlos, mit Hoprift-Konto und mit Freunden.">
+  <title>Hoprift – Free browser games</title>
+  <meta name="description" content="Play Apex Rush and Riptide with your friends in a desktop browser for free. No downloads required.">
   <link rel="icon" href="assets/icon.svg">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="catalog.css">
+  <link rel="stylesheet" href="arcade.css">
+  <link rel="stylesheet" href="pages.css">
+  <script type="module" src="./games.js"></script>
   <script type="module" src="./account.tsx"></script>
 </head>
 <body>
@@ -28,27 +31,29 @@
   </svg>
   <header>
     <div class="wrap bar">
-      <a href="#start" aria-label="Hoprift Startseite"><span class="brand"><svg aria-hidden="true" viewBox="0 0 52 50"><use href="#bunny"/></svg>hoprift</span></a>
-      <nav aria-label="Hauptmenü">
-        <a href="#start" aria-current="page">Start</a>
-        <a href="#games">Alle Spiele</a>
-        <a href="#favoriten"><svg aria-hidden="true"><use href="#heart"/></svg>Favoriten</a>
+      <a href="#start" aria-label="Hoprift home"><span class="brand"><svg aria-hidden="true" viewBox="0 0 52 50"><use href="#bunny"/></svg>hoprift</span></a>
+      <nav aria-label="Main navigation">
+        <a href="#start" aria-current="page">Home</a>
+        <a href="#games">All games</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#about">About us</a>
       </nav>
       <label class="search">
         <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-        <input type="search" aria-label="Spiele suchen" placeholder="Spiele suchen" autocomplete="off">
+        <input type="search" aria-label="Search games" placeholder="Search games" autocomplete="off">
         <kbd>/</kbd>
       </label>
       <div id="account"></div>
     </div>
   </header>
   <main>
+    <div id="player-page"></div>
     <section class="hero">
       <div class="wrap stage">
         <div class="copy">
           <h1>GAME<br>ON!<svg aria-hidden="true" class="pad"><use href="#pad"/></svg></h1>
-          <p>Kostenlose Browsergames für dich und deine Freunde. Direkt losspielen, ohne Download.</p>
-          <a class="cta" href="#games"><svg aria-hidden="true"><use href="#play"/></svg>Spiele entdecken</a>
+          <p>Free browser games for you and your friends. Jump right in, no downloads needed.</p>
+          <a class="cta" href="#games"><svg aria-hidden="true"><use href="#play"/></svg>Explore games</a>
         </div>
         <div class="scene">
           <svg class="orbit" aria-hidden="true" viewBox="0 0 700 650">
@@ -57,13 +62,36 @@
           </svg>
           <svg class="spark s1"><use href="#spark"/></svg><svg class="spark s2"><use href="#spark"/></svg>
           <svg class="spark s3"><use href="#spark"/></svg><svg class="spark s4"><use href="#spark"/></svg>
-          <button class="mascot" aria-label="Hop springen lassen"><img src="assets/hop.webp" alt="" fetchpriority="high"></button>
+          <button class="mascot" aria-label="Make Hop jump"><img src="assets/hop.webp" alt="" fetchpriority="high"></button>
         </div>
       </div>
-      <div class="strip" aria-hidden="true"><div><svg><use href="#spark"/></svg>Free to play<svg><use href="#spark"/></svg>Multiplayer<svg><use href="#spark"/></svg>Keine Downloads<svg><use href="#spark"/></svg>Browsergames</div></div>
+      <div class="strip" aria-hidden="true"><div><svg><use href="#spark"/></svg>Free to play<svg><use href="#spark"/></svg>Multiplayer<svg><use href="#spark"/></svg>No downloads<svg><use href="#spark"/></svg>Browser games</div></div>
     </section>
-    <section class="wrap catalog" aria-labelledby="heading">
-      <h2 id="heading">Unsere Spiele</h2>
+    <section class="wrap catalog" aria-label="Games">
+      <h2 id="heading">Our games</h2>
+      <div class="game-browser">
+        <div class="catalog-banner">
+          <h1>All games</h1>
+          <svg aria-hidden="true" viewBox="0 0 260 168" stroke-width="5">
+            <g transform="rotate(10 130 84)">
+              <path d="M56 103 83 80H172L200 103V139Q200 148 191 148H65Q56 148 56 139Z" fill="#ffdc39"/>
+              <path d="M56 103H200M56 132H200"/>
+              <rect x="142" y="71" width="31" height="17" rx="6" fill="#ff799d"/>
+              <path d="M96 90 81 48 95 43 112 90Z" fill="white"/>
+              <circle cx="82" cy="40" r="31" fill="#ffdc39"/>
+              <path d="M70 37v6m16-9v6M73 53q12 6 20-5"/>
+              <path d="M29 22 17 12M26 40 7 37M134 26l12-14M138 44l16-3"/>
+            </g>
+            <use href="#spark" x="195" y="18" width="59" height="59"/>
+            <use href="#spark" x="4" y="97" width="32" height="32"/>
+          </svg>
+        </div>
+        <div class="game-filters" role="group" aria-label="Game category">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="racing" aria-pressed="false">Racing</button>
+          <button type="button" data-filter="shooter" aria-pressed="false">Shooter</button>
+        </div>
+      </div>
       <svg class="symbols" aria-hidden="true">
         <symbol id="players" viewBox="0 0 24 24">
           <circle cx="9" cy="8" r="4"/><path d="M2 21v-2q0-5 7-5t7 5v2M16 4a4 4 0 0 1 0 8m2 3q4 1 4 5v1"/>
@@ -73,63 +101,160 @@
         </symbol>
       </svg>
       <div class="cards">
-        <article id="apex">
+          <article id="apex" data-category="racing">
           <a target="_blank" rel="noopener noreferrer" href="?play=apex">
             <div class="poster">
               <img src="assets/night.webp" alt="" loading="lazy">
-              <span class="genre">Arcade-Rennen</span>
+                <span class="genre">Arcade racing</span>
               <h3>Apex <span>Rush</span></h3>
             </div>
             <div class="meta">
               <div>
-                <span><svg aria-hidden="true"><use href="#players"/></svg>1–6 Spieler</span>
-                <span><svg aria-hidden="true"><use href="#keyboard"/></svg>Tastatur</span>
+                  <span><svg aria-hidden="true"><use href="#players"/></svg>1–6 players</span>
+                  <span><svg aria-hidden="true"><use href="#keyboard"/></svg>Keyboard</span>
               </div>
-              <span class="play-game"><svg aria-hidden="true"><use href="#play"/></svg>Spielen</span>
+                <span class="play-game"><svg aria-hidden="true"><use href="#play"/></svg>Play</span>
             </div>
           </a>
-          <button class="heart" data-fav="apex" aria-label="Apex Rush als Favorit" aria-pressed="false"><svg><use href="#heart"/></svg></button>
         </article>
-        <article id="riptide">
+          <article id="riptide" data-category="shooter">
           <a target="_blank" rel="noopener noreferrer" href="?play=riptide">
             <div class="poster">
               <img src="assets/riptide.webp" alt="" loading="lazy">
-              <span class="genre">Arena-Shooter</span>
+                <span class="genre">Arena shooter</span>
               <h3>Rip<span>tide</span></h3>
             </div>
             <div class="meta">
               <div>
-                <span><svg aria-hidden="true"><use href="#players"/></svg>1–2 Spieler</span>
-                <span><svg aria-hidden="true"><use href="#keyboard"/></svg>Maus und Tastatur</span>
+                  <span><svg aria-hidden="true"><use href="#players"/></svg>1–2 players</span>
+                  <span><svg aria-hidden="true"><use href="#keyboard"/></svg>Mouse and keyboard</span>
               </div>
-              <span class="play-game"><svg aria-hidden="true"><use href="#play"/></svg>Spielen</span>
+                <span class="play-game"><svg aria-hidden="true"><use href="#play"/></svg>Play</span>
             </div>
           </a>
-          <button class="heart" data-fav="riptide" aria-label="Riptide als Favorit" aria-pressed="false"><svg><use href="#heart"/></svg></button>
         </article>
       </div>
-      <div id="empty" hidden><p role="status"></p><a href="#games">Alle Spiele anzeigen</a></div>
-      <p class="note">Jedes Spiel öffnet sich in einem neuen Tab.</p>
+        <div id="empty" hidden><p role="status"></p><a href="#games">Show all games</a></div>
+        <p class="note">Games open in a new tab.</p>
     </section>
     <section class="wrap friends">
       <div class="versus" aria-hidden="true"><img loading="lazy" src="assets/frost.webp" alt=""><img loading="lazy" src="assets/momiji.webp" alt=""><b>VS</b></div>
       <div>
-        <div class="eyebrow">Mit Freunden spielen</div>
-        <h2>Bereit fürs Duell?</h2>
-        <p>Starte ein Spiel und erstelle dort eine private Partie. Teile den Link mit deinen Freunden und legt los.</p>
-        <a href="#games" class="cta">Spiel auswählen<svg><use href="#arrow"/></svg></a>
+        <div class="eyebrow">Play with friends</div>
+        <h2>Ready for a duel?</h2>
+        <p>Open the party menu in your game, create a private match and send the link to your friends.</p>
+        <a href="#games" class="cta">Pick a game<svg><use href="#arrow"/></svg></a>
       </div>
     </section>
+    <section class="challenge" aria-labelledby="test-title">
+      <div class="wrap">
+        <div>
+          <div class="eyebrow">Mini game · No sign-in needed</div>
+          <h2 id="test-title">Hop’s<br> Reflex Rush</h2>
+          <p>Start the round, then wait for green. As soon as Hop jumps and you see “Go!”, tap the pad or press Space. Can you beat 250 ms?</p>
+          <p class="record">Best on this device <strong>–</strong></p>
+        </div>
+        <button class="machine" data-phase="idle" aria-describedby="controls">
+          <span class="pixel-hop" aria-hidden="true"><i></i><i></i><b></b></span>
+          <span class="signal" aria-live="polite">Start</span>
+          <span id="controls">Click, tap or press Space</span>
+        </button>
+      </div>
+    </section>
+    <section class="story">
+      <div class="wrap">
+        <div>
+          <div class="eyebrow">About Hoprift</div>
+          <div class="teaser">
+            <h2>Hey, I’m Hop!</h2>
+            <p>I’m the Hoprift mascot. I’m quick off the starting line, a little too brave in the last turn and always up for a rematch.</p>
+            <a class="cta" href="#about">About us<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+          <div class="about-only">
+            <h1>We’re Hoprift.</h1>
+            <p>You’ve got ten minutes, your best friend is online and there’s just enough time for one more round. That’s the moment we’re building Hoprift for.</p>
+            <a class="cta" href="#games"><svg aria-hidden="true"><use href="#play"/></svg>Explore games</a>
+          </div>
+        </div>
+        <div class="portrait">
+          <svg aria-hidden="true"><use href="#spark"/></svg>
+          <img loading="lazy" src="assets/hop-player.webp" alt="Hop playing with a yellow controller">
+          <svg aria-hidden="true"><use href="#spark"/></svg>
+        </div>
+      </div>
+    </section>
+    <section class="wrap about-only principles">
+      <h2>How we play.</h2>
+      <div class="values">
+        <div><svg aria-hidden="true"><use href="#pad"/></svg><h3>In your browser</h3>
+          <p>A free account and a desktop browser get you started. Grab a keyboard for Apex Rush and add a mouse for Riptide.</p></div>
+        <div><svg aria-hidden="true"><use href="#players"/></svg><h3>Together</h3>
+          <p>One invite link gets everyone into a private match. Face off in the arena or bring up to six drivers to the starting grid.</p></div>
+        <div><svg aria-hidden="true"><use href="#heart"/></svg><h3>For the rematch</h3>
+          <p>Check your profile for achievements, personal bests and leaderboards. Swap friend codes to find your rivals again.</p></div>
+      </div>
+      <div class="meet">
+        <img src="assets/hop.webp" alt="" loading="lazy">
+        <div><h2>Meet Hop.</h2><p>Recognize those ears from our logo? Hop wears headphones for the roar of the engines and reckons you can’t beat 250 milliseconds in Reflex Rush. Prove him wrong.</p>
+        <a class="cta" href="#reflex">Challenge Hop<svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
+      </div>
+    </section>
+    <section class="guide wrap">
+      <div class="guide-intro">
+        <div>
+          <div class="eyebrow">How it works</div>
+          <h1>Ready, set,<br><em>play!</em></h1>
+          <p>From a new tab to your first match in three steps. Bring a friend or take on the bots.</p>
+          <a class="cta" href="#games"><svg aria-hidden="true"><use href="#play"/></svg>Explore games</a>
+        </div>
+        <div class="cabinet" aria-hidden="true">
+          <div class="screen"><svg><use href="#bunny"/></svg><b>PRESS START</b></div>
+          <div class="gamepad"><i></i><b>Hoprift</b><span></span></div>
+        </div>
+      </div>
+      <ol class="steps">
+        <li><span>01</span><h2>Sign in</h2><p>Make a free account with your email and a player name. Already have one? Sign in to pick up where you left off.</p><button data-account>Open account ↗</button></li>
+        <li><span>02</span><h2>Pick a game</h2><p>Race with your keyboard in Apex Rush or aim with your mouse in Riptide. Each game opens in a new tab.</p><a href="#games">All games ↗</a></li>
+        <li><span>03</span><h2>Team up</h2><p>Choose your track or arena. For a private match, open the party menu and share the invite link with your friends.</p><a href="#reflex">Warm up first ↗</a></li>
+      </ol>
+    </section>
     <section class="wrap faq">
-      <h2>Noch Fragen?</h2>
+      <h2>Questions?</h2>
       <div>
-        <details open><summary>Wo wähle ich Karte und Spielmodus?</summary><p>Öffne Apex Rush oder Riptide. Im Spiel wählst du die Strecke oder Karte und legst die Regeln fest.</p></details>
-        <details><summary>Brauche ich ein Konto?</summary><p>Zum Spielen brauchst du ein kostenloses Hoprift-Konto. Die Spiele kannst du vor der Anmeldung durchstöbern.</p></details>
-        <details><summary>Wie spiele ich mit Freunden?</summary><p>Öffne im Spiel das Partymenü und verschicke den Einladungslink. Bei Apex Rush können bis zu sechs Fahrer antreten. Riptide bietet private Duelle zu zweit.</p></details>
-        <details><summary>Was brauche ich zum Spielen?</summary><p>Nutze einen aktuellen Desktop-Browser mit WebGL 2 und eine Tastatur. Für Riptide brauchst du zusätzlich eine Maus.</p></details>
+        <div class="question">
+          <button aria-expanded="true" aria-controls="answer-0">Do I need an account?<i aria-hidden="true"></i></button>
+          <div class="answer" id="answer-0"><div><p>You can browse the games and try Reflex Rush without signing in. Create a free Hoprift account to play Apex Rush or Riptide and save your progress.</p></div></div>
+        </div>
+        <div class="question">
+          <button aria-expanded="false" aria-controls="answer-1">What do I need to play?<i aria-hidden="true"></i></button>
+          <div class="answer" id="answer-1" inert><div><p>Use a desktop browser with WebGL 2 and a keyboard. For Riptide, you’ll also need a mouse. Reflex Rush works on touchscreens too.</p></div></div>
+        </div>
+        <div class="question">
+          <button aria-expanded="false" aria-controls="answer-2">How do I play with friends?<i aria-hidden="true"></i></button>
+          <div class="answer" id="answer-2" inert><div><p>Open the party menu in your game and share the invitation link. Apex Rush supports up to six drivers. Riptide has private duels for two.</p></div></div>
+        </div>
+        <div class="question">
+          <button aria-expanded="false" aria-controls="answer-3">Where do I choose a map or mode?<i aria-hidden="true"></i></button>
+          <div class="answer" id="answer-3" inert><div><p>Launch Apex Rush or Riptide in a new tab. Pick a track or arena and set the rules in the game menu.</p></div></div>
+        </div>
+        <div class="question">
+          <button aria-expanded="false" aria-controls="answer-4">Where can I see my scores?<i aria-hidden="true"></i></button>
+          <div class="answer" id="answer-4" inert><div><p>Open your profile to compare your game stats. Select a game’s details to see its leaderboard. Your Reflex Rush best stays in this browser.</p></div></div>
+        </div>
       </div>
     </section>
   </main>
-  <footer><div class="wrap"><a href="#start"><span class="brand"><svg aria-hidden="true" viewBox="0 0 52 50"><use href="#bunny"/></svg>hoprift</span></a><a href="#games">Alle Spiele</a><a href="#favoriten">Favoriten</a><a href="#start">Zum Start ↑</a></div></footer>
+  <footer>
+    <div class="wrap">
+      <div class="footer-top">
+        <div><h2>One more<br>round?</h2><a class="cta" href="#games"><svg aria-hidden="true"><use href="#play"/></svg>Let’s play</a></div>
+        <div class="links"><b>Play</b><a href="#games">All games</a><a href="?play=apex" target="_blank" rel="noopener noreferrer">Apex Rush ↗</a><a href="?play=riptide" target="_blank" rel="noopener noreferrer">Riptide ↗</a><a href="#reflex">Reflex Rush</a></div>
+        <div class="links"><b>Hoprift</b><a href="#how-it-works">How it works</a><a href="#about">About us</a><button data-account>My account</button><a href="#faq">FAQ</a></div>
+        <button class="top" aria-label="Back to top">↑</button>
+      </div>
+      <a class="wordmark" href="#start" aria-label="Hoprift home"><svg aria-hidden="true"><use href="#bunny"/></svg>hoprift<span>✦</span></a>
+      <div class="fine"><span>© Hoprift 2026</span><span>Free to play · No downloads</span></div>
+    </div>
+  </footer>
 </body>
 </html>
