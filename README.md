@@ -19,7 +19,11 @@ Nach `npm run build` prüft `npm run test:landing` die Navigation, den Katalog u
 
 ## Freunde und Partys
 
-Die Social-Leiste nutzt die Hoprift-API aus `gameengine/platform/api` mit den Migrationen `0003_parties.sql` und `0004_party_launch.sql`. Die API führt Migrationen beim Start aus. Für den gemeinsamen Start müssen auch beide Spiele aktualisiert sein. Der Racing-Server braucht private Einladungen im Bridge-Betrieb.
+Die Social-Leiste nutzt die Hoprift-API aus `gameengine/platform/api` einschließlich `0005_party_controls.sql`. Die API führt Migrationen beim Start aus. Für den gemeinsamen Start müssen auch beide Spiele aktualisiert sein. Der Racing-Server braucht private Einladungen im Bridge-Betrieb.
+
+Die Quellen der Social-Leiste, der Einbettung im Spiel und des Cloud-Speichers liegen im privaten [Hoprift SDK](https://github.com/mvriu5/hoprift-sdk). Die eingebundene Version steht in `vendor/hoprift-sdk/VERSION`. Änderungen im SDK vornehmen und aus dessen Verzeichnis mit `node export.mjs ../hoprift host`, `node export.mjs ../racing game` und `node export.mjs ../shooter game` übernehmen. Der Host stellt die Einbettungsseite und die Verbindung zur angemeldeten Sitzung bereit.
+
+Über **Manage** kann der Leader seine Rolle übertragen, jemanden für die Party ausschließen oder zusätzlich dauerhaft blockieren. Eine Blockierung löst die Freundschaft auf. **Unblock** hebt die Blockierung auf, der Ausschluss aus der bisherigen Party bleibt bestehen. **Return party to lobby** bringt die Gruppe gemeinsam zurück und erhält den Chat. In beiden Spielen zeigt das Menü auch Statistik, Erfolge und Rangliste.
 
 Die Namenssuche findet Präfixe ab zwei Zeichen. Freundschaften bleiben beim Verlassen einer Party bestehen. Eine Party läuft zwölf Stunden ab Erstellung und hat bis zu sechs Mitglieder. Jede angemeldete Person mit dem Partylink kann beitreten. Beim Austritt des Leaders übernimmt das am längsten anwesende Mitglied. Die letzte Person beendet die Party.
 

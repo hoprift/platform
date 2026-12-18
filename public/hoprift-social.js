@@ -11,10 +11,10 @@
         frame.popover = 'manual'
         frame.style.cssText = 'position:fixed;inset:auto 12px 12px auto;margin:0;padding:0;border:0;background:transparent;z-index:2147483647;color-scheme:normal'
         function size(open) {
-            frame.style.width = open ? 'min(440px,100vw)' : '126px'
-            frame.style.height = open ? '100dvh' : '56px'
-            frame.style.right = open ? '0' : '12px'
-            frame.style.bottom = open ? '0' : 'max(12px, 30vh)'
+            frame.style.width = open ? 'min(440px,100vw)' : '138px'
+            frame.style.height = open ? '100dvh' : '58px'
+            frame.style.right = open ? '0' : 'max(4px, env(safe-area-inset-right))'
+            frame.style.bottom = open ? '0' : 'max(4px, env(safe-area-inset-bottom))'
             frame.style.pointerEvents = 'auto'
             if (open) document.exitPointerLock?.()
             else if (document.activeElement === frame) frame.blur()
@@ -31,16 +31,25 @@
             if (frame.showPopover && !frame.matches(':popover-open')) frame.showPopover()
         }
         const post = data => frame.contentWindow.postMessage({channel:'hoprift', ...data}, origin)
-        let active, last, published
+        let active, last, published, navigating=false
+        async function navigate(url) {
+            if(navigating)return
+            navigating=true
+            if(await window.hopriftStorage?.flush?.()===false){navigating=false;return}
+            adapter.leave()
+            location.assign(url)
+        }
         frame.onload = () => post({type:'init',game})
         window.addEventListener('message', e => {
             if (e.source !== frame.contentWindow || e.origin !== origin || e.data?.channel !== 'hoprift') return
             const m = e.data
             if (m.type === 'panel') size(m.open)
-            if (m.type === 'switch' && ['apex','riptide'].includes(m.game)) {
-                adapter.leave()
-                location.assign(origin + '/?play=' + m.game)
-            }
+            if (m.type === 'lobby') void navigate(origin+'/#games')
+            if (m.type === 'switch' && ['apex','riptide'].includes(m.game))
+                void navigate(origin + '/?play=' + m.game)
+            if (m.type === 'retry' && !active && last===m.launch) last=null
+            if (m.type === 'profile' && window.hopriftGame)
+                window.hopriftGame.player=Object.freeze({name:m.name,avatar:m.avatar})
             if (m.type === 'leave' && active) {
                 active = null
                 adapter.leave()

@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { api, gameOrigins } from './client.ts'
+import { api, gameOrigins, channel } from './client.ts'
 import { Social } from './social.tsx'
 import type { GameId } from './hoprift.ts'
 
@@ -13,7 +13,15 @@ window.addEventListener('message', async event => {
     if (event.origin !== gameOrigins[game] && !(import.meta.env.DEV && event.origin === local)) return
     connected = true
     try {
-        const {code} = await api<{code:string}>('/api/me')
+        const {code,name,avatar} = await api<{code:string;name:string;avatar:string}>('/api/me')
+        parent.postMessage({channel:'hoprift',type:'profile',name,avatar},event.origin)
+        channel?.addEventListener('message',async()=>{
+            try {
+                if ((await api<{code:string}>('/api/me')).code === code) return
+            } catch { /* The login may have ended in a different tab. */ }
+            root.unmount()
+            parent.postMessage({channel:'hoprift',type:'lobby'},event.origin)
+        })
         root.render(<Social code={code} api={api} origins={gameOrigins} embedded={{game,origin:event.origin}}/>)
     } catch {
         root.render(<a className="social-trigger" href="/" target="_blank" rel="noopener">Sign in</a>)
