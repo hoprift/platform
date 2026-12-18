@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/api/auth/:path*",
+      "destination": "https://kern-ncs4.onrender.com/api/auth/:path*"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "https://hoprift-api.onrender.com/api/:path*"
+    }
+  ]
+}

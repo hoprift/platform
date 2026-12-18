@@ -17,4 +17,6 @@ Die Lobby läuft auf [127.0.0.1:5189](http://127.0.0.1:5189/). Der Vite-Proxy er
 
 Im Repository-Stamm das Framework Vite wählen. Der Build-Befehl ist `npm run build`, das Ausgabeverzeichnis ist `dist`.
 
-Für Anmeldung und Spielstart müssen in Produktion die Pfade `/api/auth/*` an Better Auth und die übrigen `/api/*` an die Hoprift-API weitergeleitet werden. Der Vite-Proxy gilt nur lokal. Die Spielserver müssen POST-Anfragen an `/hoprift/start` für die Einlösung der Starttickets unterstützen. Die Dienste werden separat betrieben. Dienstschlüssel und Datenbankzugang gehören ausschließlich ins Backend.
+`vercel.json` leitet zuerst `/api/auth/*` an Better Auth (Render-Dienst `kern`) und danach die übrigen `/api/*` an `hoprift-api` weiter. Der Vite-Proxy gilt nur lokal. Nach einem Deployment sollte `/api/auth/providers` ein JSON-Array liefern und `/api/me` ohne Anmeldung mit HTTP 401 antworten.
+
+Die Spielserver müssen POST-Anfragen an `/hoprift/start` für die Einlösung der Starttickets unterstützen. Die Dienste werden separat betrieben. Dienstschlüssel und Datenbankzugang gehören ausschließlich ins Backend.
