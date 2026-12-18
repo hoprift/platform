@@ -19,4 +19,6 @@ Im Repository-Stamm das Framework Vite wählen. Der Build-Befehl ist `npm run bu
 
 `vercel.json` leitet zuerst `/api/auth/*` an Better Auth (Render-Dienst `kern`) und danach die übrigen `/api/*` an `hoprift-api` weiter. Der Vite-Proxy gilt nur lokal. Nach einem Deployment sollte `/api/auth/providers` ein JSON-Array liefern und `/api/me` ohne Anmeldung mit HTTP 401 antworten.
 
-Die Spielserver müssen POST-Anfragen an `/hoprift/start` für die Einlösung der Starttickets unterstützen. Die Dienste werden separat betrieben. Dienstschlüssel und Datenbankzugang gehören ausschließlich ins Backend.
+Nach erfolgreicher Startfreigabe öffnet die Lobby Apex Rush auf `https://racing.ahsmus.com/` und Riptide auf `https://shooter.ahsmus.com/` direkt. Diese eigenständigen Versionen erhalten kein Ticket und synchronisieren keine Hoprift-Spielstände. Sobald eine davon den geschützten Spielserver nutzt, den zugehörigen Eintrag in `standaloneOrigins` entfernen.
+
+Andere Spielserver lösen Starttickets per POST an `/hoprift/start` ein. Dienstschlüssel und Datenbankzugang gehören ausschließlich ins Backend.

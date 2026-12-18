@@ -79,6 +79,24 @@ async function test() {
         await page.goto(home + '?play=apex')
         await dialog.waitFor()
         assert.match(await dialog.innerText(), /Apex Rush/)
+        session = route => route.fulfill({ json: { user: {} } })
+        for (const [game, origin, path, method] of [
+            ['apex', 'https://racing.ahsmus.com', '/', 'GET'],
+            ['riptide', 'https://shooter.ahsmus.com', '/', 'GET'],
+            ['apex', 'http://127.0.0.1:5192', '/hoprift/start', 'POST'],
+        ]) {
+            await page.route(home + 'api/games/' + game + '/launch', route =>
+                route.fulfill({ json: { url: origin + '/', ticket: 'test-ticket' } }))
+            await page.route(origin + '/**', route =>
+                route.fulfill({ contentType: 'text/html', body: '<title>Game</title>' }))
+            const request = page.waitForRequest(req => req.url().startsWith(origin + '/'))
+            await page.goto(home + '?play=' + game, { waitUntil: 'commit' })
+            const navigation = await request
+            assert.equal(navigation.url(), origin + path)
+            assert.equal(navigation.method(), method)
+            assert.equal(navigation.postData(), method === 'POST' ? 'ticket=test-ticket' : null)
+            await page.waitForURL(origin + path)
+        }
         assert.deepEqual(errors, [])
         console.log('Account UI OK')
     } finally {

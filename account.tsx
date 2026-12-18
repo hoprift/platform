@@ -14,6 +14,11 @@ type Profile = { name: string; code: string; avatar: string; games: Game[]; cred
 type Friend = { name: string; code: string; incoming: boolean; accepted: boolean }
 const play = new URLSearchParams(location.search).get('play')
 const target = play === 'apex' || play === 'riptide' ? play : null
+// These standalone sites serve the game at / and cannot redeem Hoprift tickets.
+const standaloneOrigins: Partial<Record<GameId, string>> = {
+    apex: 'https://racing.ahsmus.com',
+    riptide: 'https://shooter.ahsmus.com',
+}
 const channel = new BroadcastChannel('hoprift.account')
 async function send<T>(path: string, method = 'GET', data?: unknown, token?: string): Promise<T> {
     const response = await fetch(path, {
@@ -119,6 +124,11 @@ function Account() {
     async function enter() {
         if (target) {
             const { url, ticket } = await hopriftGame(target, api).launch()
+            const origin = new URL(url).origin
+            if (origin === standaloneOrigins[target]) {
+                location.replace(origin + '/')
+                return
+            }
             const form = document.createElement('form')
             form.method = 'POST'
             form.action = new URL('/hoprift/start', url).href
@@ -261,7 +271,7 @@ function Account() {
                                 ? 'Melde dich an, um ' +
                                   (target === 'apex' ? 'Apex Rush' : 'Riptide') +
                                   ' zu starten.'
-                                : signup ? 'Speichere deine Spielstände und Favoriten.' : 'Melde dich mit deinem Hoprift-Konto an.'}
+                                : signup ? 'Speichere deine Favoriten und finde Freunde.' : 'Melde dich mit deinem Hoprift-Konto an.'}
                         </p>
                         <form onSubmit={submit(signIn)}>
                             {signup && <PlayerTag />}
