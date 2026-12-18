@@ -22,7 +22,7 @@ window.addEventListener('message', async event => {
             root.unmount()
             parent.postMessage({channel:'hoprift',type:'lobby'},event.origin)
         })
-        root.render(<Social code={code} api={api} origins={gameOrigins} embedded={{game,origin:event.origin}}/>)
+        root.render(<Social code={code} api={api} embedded={{game,origin:event.origin}}/>)
     } catch {
         root.render(<a className="social-trigger" href="/" target="_blank" rel="noopener">Sign in</a>)
     }

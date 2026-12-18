@@ -12,7 +12,7 @@ import { group, Social } from './social.tsx'
 
 const play = new URLSearchParams(location.search).get('play')
 const target = play === 'apex' || play === 'riptide' ? play : null
-import { UnauthorizedError, api, auth, channel, gameOrigins, forgetToken } from './client.ts'
+import { UnauthorizedError, api, auth, channel, forgetToken } from './client.ts'
 function Account({ launchFailed = false }) {
     const dialog = useRef<HTMLDialogElement>(null)
     const restoring = useRef(true)
@@ -194,7 +194,7 @@ function Account({ launchFailed = false }) {
     }
     return (
         <>
-            {user && !target && <Social onLaunch={playGame} key={user.code} code={user.code} api={api} origins={gameOrigins} />}
+            {user && !target && <Social onLaunch={playGame} key={user.code} code={user.code} api={api} />}
             <button
                 className="account-button"
                 aria-haspopup={user ? undefined : 'dialog'}

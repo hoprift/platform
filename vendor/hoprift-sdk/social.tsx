@@ -85,7 +85,7 @@ function GameStats({game,api,open}:{game:GameId;api:Api;open:boolean}) {
         </>}
     </details>
 }
-export function Social({api, code, origins, embedded, onLaunch}: {onLaunch?:(game:GameId)=>void; api: Api; code: string; origins: Record<GameId,string>; embedded?:Embed}) {
+export function Social({api, code, embedded, onLaunch}: {onLaunch?:(game:GameId)=>void; api: Api; code: string; embedded?:Embed}) {
     const dialog = useRef<HTMLDialogElement>(null)
     const log = useRef<HTMLDivElement>(null)
     const [link, setLink] = useState(group)
@@ -248,8 +248,6 @@ export function Social({api, code, origins, embedded, onLaunch}: {onLaunch?:(gam
     const invites = [...(data?.invites ?? [])]
     if (link && link !== party?.id && !invites.some(i => i.id === link))
         invites.push({id: link, name: 'Shared link'})
-    const origin = import.meta.env.DEV ? (game === 'apex' ? 'http://127.0.0.1:5192' : 'http://127.0.0.1:5193') : game && origins[game]
-    const [room, secret] = party?.room?.split(':') ?? []
     const alerts = invites.length + (open ? 0 : unread)
     const friendAction = (action: string, other: string) => async () => {
         await api('/api/friends','POST',{action, code:other})
@@ -318,29 +316,10 @@ export function Social({api, code, origins, embedded, onLaunch}: {onLaunch?:(gam
                             </button>}
                             {game === 'riptide' && party.members.length > 4 && <p>Riptide supports up to four players. Reduce your party or select Apex Rush.</p>}
                             {party.launch && embedded?.game === game ?
-                                <p>{ended === party.launch ? 'Room closed. The leader can start a new room.' : party.room ? titles[game] + ' · Room ' + room : 'Connecting your party…'}</p> :
+                                <p>{ended === party.launch ? 'Room closed. The leader can start a new room.' : party.room ? titles[game] + ' connected' : 'Connecting your party…'}</p> :
                                 <a href={'/?play=' + game} target={embedded ? '_top' : '_self'}>Launch {titles[game]} ↗</a>}
                             {game === 'riptide' && party.members.length > 2 && <p>Duels take two players. Team and free-for-all rooms take up to four.</p>}
-                            {!leader && !party.launch && !room && <p>Your game opens automatically when the leader starts.</p>}
-                            {!party.launch && room && <a href={origin + '/?party=' + room + (secret ? '#invite=' + secret : '')} target={embedded ? '_top' : '_self'} rel="noreferrer">Open room {room} after launch ↗</a>}
-                            {leader && !party.launch && <form key={game} onSubmit={e => {
-                                e.preventDefault()
-                                const form = e.currentTarget
-                                void run(async () => {
-                                    const raw = String(new FormData(form).get('room')).trim()
-                                    let value = raw.toUpperCase()
-                                    if (URL.canParse(raw)) {
-                                        const url = new URL(raw)
-                                        value = (url.searchParams.get('party') ?? '').toUpperCase()
-                                        if (game === 'apex') value += ':' + new URLSearchParams(url.hash.slice(1)).get('invite')
-                                    }
-                                    await command('room', value)
-                                    form.reset()
-                                })
-                            }}>
-                                <input name="room" required aria-label="Match invite" placeholder={game === 'apex' ? 'Paste private match link' : 'Match code or link'}/>
-                                <button>Share room</button>
-                            </form>}
+                            {!leader && !party.launch && <p>Your game opens automatically when the leader starts.</p>}
                         </>}
                         {embedded && party.launch && ended===party.launch && !leader && <button onClick={()=>{
                             post({type:'retry',launch:party.launch})
