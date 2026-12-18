@@ -10,12 +10,20 @@
   ],
   "rewrites": [
     {
+      "source": "/studio/",
+      "destination": "https://hoprift-studio.vercel.app/index.html"
+    },
+    {
+      "source": "/studio/index.html",
+      "destination": "https://hoprift-studio.vercel.app/index.html"
+    },
+    {
       "source": "/studio",
       "destination": "https://hoprift-studio.vercel.app/studio/"
     },
     {
-      "source": "/studio/:path*",
-      "destination": "https://hoprift-studio.vercel.app/studio/:path*"
+      "source": "/studio/assets/:path*",
+      "destination": "https://hoprift-studio.vercel.app/assets/:path*"
     },
     {
       "source": "/",
