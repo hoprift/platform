@@ -80,11 +80,12 @@ async function test() {
         await dialog.waitFor()
         assert.match(await dialog.innerText(), /Apex Rush/)
         session = route => route.fulfill({ json: { user: {} } })
-        for (const [game, origin, path, method] of [
-            ['apex', 'https://racing.ahsmus.com', '/', 'GET'],
-            ['riptide', 'https://shooter.ahsmus.com', '/', 'GET'],
-            ['apex', 'http://127.0.0.1:5192', '/hoprift/start', 'POST'],
+        for (const [game, origin] of [
+            ['apex', 'https://racing.ahsmus.com'],
+            ['riptide', 'https://shooter.ahsmus.com'],
+            ['apex', 'http://127.0.0.1:5192'],
         ]) {
+            const path = '/hoprift/start'
             await page.route(home + 'api/games/' + game + '/launch', route =>
                 route.fulfill({ json: { url: origin + '/', ticket: 'test-ticket' } }))
             await page.route(origin + '/**', route =>
@@ -93,8 +94,8 @@ async function test() {
             await page.goto(home + '?play=' + game, { waitUntil: 'commit' })
             const navigation = await request
             assert.equal(navigation.url(), origin + path)
-            assert.equal(navigation.method(), method)
-            assert.equal(navigation.postData(), method === 'POST' ? 'ticket=test-ticket' : null)
+            assert.equal(navigation.method(), 'POST')
+            assert.equal(navigation.postData(), 'ticket=test-ticket')
             await page.waitForURL(origin + path)
         }
         assert.deepEqual(errors, [])

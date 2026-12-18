@@ -14,8 +14,7 @@ type Profile = { name: string; code: string; avatar: string; games: Game[]; cred
 type Friend = { name: string; code: string; incoming: boolean; accepted: boolean }
 const play = new URLSearchParams(location.search).get('play')
 const target = play === 'apex' || play === 'riptide' ? play : null
-// These standalone sites serve the game at / and cannot redeem Hoprift tickets.
-const standaloneOrigins: Partial<Record<GameId, string>> = {
+const gameOrigins: Record<GameId, string> = {
     apex: 'https://racing.ahsmus.com',
     riptide: 'https://shooter.ahsmus.com',
 }
@@ -125,13 +124,12 @@ function Account() {
         if (target) {
             const { url, ticket } = await hopriftGame(target, api).launch()
             const origin = new URL(url).origin
-            if (origin === standaloneOrigins[target]) {
-                location.replace(origin + '/')
-                return
-            }
+            const local = target === 'apex' ? 'http://127.0.0.1:5192' : 'http://127.0.0.1:5193'
+            if (origin !== gameOrigins[target] && !(import.meta.env.DEV && origin === local))
+                throw Error('Unbekannte Spieladresse.')
             const form = document.createElement('form')
             form.method = 'POST'
-            form.action = new URL('/hoprift/start', url).href
+            form.action = origin + '/hoprift/start'
             const input = document.createElement('input')
             input.type = 'hidden'
             input.name = 'ticket'
