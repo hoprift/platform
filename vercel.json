@@ -10,6 +10,14 @@
   ],
   "rewrites": [
     {
+      "source": "/studio",
+      "destination": "https://hoprift-studio.vercel.app/studio/"
+    },
+    {
+      "source": "/studio/:path*",
+      "destination": "https://hoprift-studio.vercel.app/studio/:path*"
+    },
+    {
       "source": "/",
       "has": [{ "type": "query", "key": "play", "value": "^(apex|riptide)$" }],
       "destination": "/play.html"

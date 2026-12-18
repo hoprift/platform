@@ -12,12 +12,13 @@ function gameEntry({ middlewares }: Pick<ViteDevServer, 'middlewares'>) {
 }
 export default defineConfig({
     plugins: [{ name: 'game-entry', configureServer: gameEntry, configurePreviewServer: gameEntry }],
-    build: { rolldownOptions: { input: ['index.html','play.html','social.html','studio/index.html'] } },
+    build: { rolldownOptions: { input: ['index.html','play.html','social.html'] } },
     server: {
         host: '127.0.0.1',
         port: 5189,
         strictPort: true,
         proxy: {
+            '/studio/': 'http://127.0.0.1:5194',
             '/api/auth': 'http://127.0.0.1:5190',
             '/api/': { target: 'http://127.0.0.1:5191', ws: true },
         },

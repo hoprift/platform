@@ -14,7 +14,6 @@
     ]
   },
   "include": [
-    "studio/main.tsx",
     "lobby.ts",
     "play.ts",
     "embed.tsx",

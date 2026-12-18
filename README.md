@@ -2,7 +2,7 @@
 
 Webseite mit Spieleauswahl, Spielstatistiken, Profilen, Freunden und Ranglisten.
 
-Angemeldete Spieler erreichen das [Hoprift Studio](https://github.com/hoprift/studio) im Profil über „Go to Studio“. Die Seite unter `/studio/` wird mit der Plattform gebaut. Änderungen im Studio-Repo vornehmen und dort mit `npm run export -- ../hoprift` in den Ordner `studio/` übertragen.
+Angemeldete Spieler erreichen das [Hoprift Studio](https://github.com/hoprift/studio) im Profil über „Go to Studio“. Vercel leitet `/studio/` und die zugehörigen Assets intern an das eigenständige Projekt `hoprift-studio` weiter. Die API und Anmeldung bleiben auf der Plattform. Für die lokale Entwicklung zusätzlich im Studio-Repo `npm run dev` auf Port 5194 starten.
 
 ## Entwicklung
 
