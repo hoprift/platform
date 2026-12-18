@@ -64,6 +64,7 @@ try {
     await Promise.all(pages.map(async p=>{await p.goto(home);await p.click('.social-trigger');await p.getByText('Your party '+pages.length+'/6').waitFor()}))
     await a.page.getByRole('button',{name:'Play together',exact:true}).click()
     await check('apex',5192)
+    await menu(a.page).getByText('Change game', {exact:true}).click()
     await menu(a.page).locator('.group-card label select').selectOption('riptide')
     await menu(a.page).getByRole('button',{name:'Play together',exact:true}).click()
     await check('riptide',5193)
