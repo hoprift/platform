@@ -1,3 +1,4 @@
+import { localOrigins } from './vendor/hoprift-sdk/hosts.js'
 import { createRoot } from 'react-dom/client'
 import { api, gameOrigins, channel } from './client.ts'
 import { Social } from './social.tsx'
@@ -9,7 +10,7 @@ window.addEventListener('message', async event => {
     if (connected || event.source !== parent || parent === window || event.data?.channel !== 'hoprift' || event.data.type !== 'init') return
     const game: GameId = event.data.game
     if (game !== 'apex' && game !== 'riptide') return
-    const local = game === 'apex' ? 'http://127.0.0.1:5192' : 'http://127.0.0.1:5193'
+    const local = localOrigins[game]
     if (event.origin !== gameOrigins[game] && !(import.meta.env.DEV && event.origin === local)) return
     connected = true
     try {

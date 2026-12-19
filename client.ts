@@ -1,8 +1,5 @@
-import type { GameId } from './hoprift.ts'
-export const gameOrigins: Record<GameId, string> = {
-    apex: 'https://racing.ahsmus.com',
-    riptide: 'https://shooter.ahsmus.com',
-}
+
+export { gameOrigins } from './vendor/hoprift-sdk/hosts.js'
 export const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('hoprift.account')
 export class UnauthorizedError extends Error {}
 async function send<T>(path: string, method = 'GET', data?: unknown, token?: string): Promise<T> {
