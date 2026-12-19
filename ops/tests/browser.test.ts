@@ -122,6 +122,23 @@ test('Ops console against the local mock API', async (t) => {
             }
         }
     })
+    await t.test('configure alerts from the bell and follow a saved disconnect rule after reload', async () => {
+        const bell = page.getByRole('button', { name: /Server alerts/ })
+        await bell.click()
+        await page.getByRole('button', { name: 'Configure alerts' }).click()
+        const editor = page.getByRole('dialog', { name: 'Configure alerts' })
+        await editor.getByLabel('Performance degradation').uncheck()
+        await editor.getByLabel('Disconnect threshold').fill('28')
+        const save = editor.getByRole('button', { name: 'Save alert rules' })
+        assert(await save.isDisabled())
+        await editor.getByLabel('Reason').fill('Watch disconnects during maintenance')
+        await save.click()
+        await editor.waitFor({ state: 'hidden' })
+        await page.reload()
+        await bell.click()
+        await page.getByRole('link', { name: /riptide-2 has unusual activity.*28 disconnects/ }).click()
+        assert.equal(await main.getByLabel('Search servers').inputValue(), 'riptide-2')
+    })
     await t.test('server-selected roles restrict deep links and private fields', async () => {
         for (const role of ['viewer', 'moderator']) {
             process.env.OPS_ROLE = role
@@ -129,6 +146,9 @@ test('Ops console against the local mock API', async (t) => {
             try {
                 const url = limited.resolvedUrls!.local[0]
                 await page.goto(url + '#players/p-1001')
+                await page.getByRole('button', { name: /Server alerts/ }).click()
+                assert.equal(await page.getByRole('button', { name: 'Configure alerts' }).count(), 0)
+                await page.keyboard.press('Escape')
                 if (role === 'viewer') {
                     await main.getByRole('heading', { name: 'Platform overview' }).waitFor()
                     assert.equal(await page.locator('nav a').count(), 4)

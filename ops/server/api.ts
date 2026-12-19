@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { allowedActions, staleTargetMessage } from '../actions.ts'
+import { defaultRules, validRules } from '../alerts.ts'
 import { actions } from '../contracts.ts'
 import type { AuditEntry, Game, ModerationRequest, Player, Role, Snapshot } from '../contracts.ts'
 import { fixtures } from './fixtures.ts'
@@ -8,7 +9,7 @@ import { monitor, traceLogs } from './telemetry.ts'
 
 const day = 86_400_000
 
-async function readAction(req: IncomingMessage): Promise<Partial<ModerationRequest> | undefined> {
+async function readBody(req: IncomingMessage): Promise<Record<string, unknown> | undefined> {
     if (req.headers['content-type']?.split(';')[0] !== 'application/json') return
     let body = ''
     req.setEncoding('utf8')
@@ -50,6 +51,7 @@ export function createApi(role: Role, clock = Date.now) {
     const previous = new Map<string, Game['status'][]>()
     const viewer = role === 'viewer'
     let opened = false
+    let alertRules = defaultRules
 
     function snapshot(now: number): Snapshot {
         if (!viewer && !opened) {
@@ -71,6 +73,7 @@ export function createApi(role: Role, clock = Date.now) {
         const logs = [...live, ...traces].sort((a, b) => b.at - a.at)
         return {
             environment: 'mock',
+            alertRules,
             actor,
             role,
             now,
@@ -169,13 +172,41 @@ export function createApi(role: Role, clock = Date.now) {
         res.setHeader('Content-Type', 'application/json')
         res.setHeader('Cache-Control', 'no-store')
         const path = req.url?.split('?')[0]
+        if (path === '/alerts' && req.method === 'PUT') {
+            const body = await readBody(req)
+            const reason = body?.reason
+            const rules = body?.rules
+            const before = JSON.stringify(alertRules)
+            const denied = role !== 'admin'
+            const error = denied
+                ? 'Only admins can configure alerts.'
+                : !validRules(rules) || !validReason(reason)
+                  ? 'Provide valid thresholds and a reason without sensitive data.'
+                  : ''
+            if (!error && validRules(rules)) alertRules = rules
+            audit.unshift({
+                at: clock(),
+                actor,
+                traceId: randomUUID(),
+                targetType: 'console',
+                targetId: 'alerts',
+                action: 'configure-alerts',
+                before,
+                after: JSON.stringify(alertRules),
+                reason: error || String(reason).trim(),
+                success: !error,
+            })
+            res.statusCode = error ? (denied ? 403 : 400) : 200
+            res.end(JSON.stringify(error ? { error } : { rules: alertRules }))
+            return
+        }
         const write = path === '/actions' && req.method === 'POST'
         if (!write && !(path === '/' && req.method === 'GET')) {
             res.statusCode = 404
             res.end(JSON.stringify({ error: 'Route not found.' }))
             return
         }
-        const body = write ? await readAction(req) : undefined
+        const body = write ? await readBody(req) : undefined
         const now = clock()
         for (const player of players) {
             if (player.suspendedUntil && player.suspendedUntil <= now) {

@@ -230,3 +230,31 @@ test('only one restore can pop a removal from a disabled game', async (t) => {
     await client.post({ ...reviewed(disabled, game), action: 'restore' })
     assert((await client.get()).servers.some((s) => s.gameId === game.targetId))
 })
+
+test('only admins may change alert thresholds, and every attempt leaves a safe audit record', async (t) => {
+    for (const role of ['viewer', 'moderator', 'admin'] as const) {
+        const client = await api(t, role)
+        const initial = await client.get()
+        const rules = { ...initial.alertRules, pingMs: 120 }
+        const save = (body: object) =>
+            fetch(client.url + '/alerts', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+            })
+        const status = role === 'admin' ? 400 : 403
+        assert.equal((await save({ rules, reason: 'pwd=do-not-log' })).status, status)
+        assert.equal((await save({ rules: { ...rules, pingMs: -1 }, reason: 'Threshold test' })).status, status)
+        assert.equal((await save({ rules: { ...rules, extra: 'do-not-log' }, reason: 'Unknown field' })).status, status)
+        const result = await save({ rules, reason: 'Latency budget changed' })
+        assert.equal(result.status, role === 'admin' ? 200 : 403)
+        const current = await client.get()
+        assert.deepEqual(current.alertRules, role === 'admin' ? rules : initial.alertRules)
+        if (role === 'viewer') continue
+        assert.equal(current.audit[0].action, 'configure-alerts')
+        assert.equal(current.audit[0].success, role === 'admin')
+        assert.deepEqual(JSON.parse(current.audit[0].before), initial.alertRules)
+        assert.deepEqual(JSON.parse(current.audit[0].after), current.alertRules)
+        assert(!JSON.stringify(current.audit).includes('do-not-log'))
+    }
+})

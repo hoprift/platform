@@ -3,6 +3,7 @@ import { ArrowLeft, ChevronRight } from 'lucide-react'
 import type { Action, Game, ModerationRequest, Player, Report, Snapshot, Target } from '../contracts.ts'
 import { allowedActions, staleTargetMessage } from '../actions.ts'
 import { Badge, GameIcon, Avatar, number, dateTime, TextSearch } from './ui.tsx'
+import { deploymentHistory } from './deployments.ts'
 import './moderation.css'
 
 type Subject = Player | Game
@@ -277,7 +278,7 @@ function Directory({ page, publishedOnly, data }: Omit<Props, 'submit' | 'id'>) 
                                             <td>
                                                 {number(
                                                     data.servers
-                                                        .filter((s) => s.gameId === item.id)
+                                                        .filter((s) => s.gameId === item.id && s.status !== 'offline')
                                                         .reduce((n, s) => n + s.players, 0),
                                                 )}
                                             </td>
@@ -405,7 +406,7 @@ function Account({ data, player }: { data: Snapshot; player: Player }) {
 }
 
 function GameFacts({ data, game }: { data: Snapshot; game: Game }) {
-    const servers = data.servers.filter((s) => s.gameId === game.id)
+    const servers = data.servers.filter((s) => s.gameId === game.id && s.status !== 'offline')
     return (
         <dl className="subject-facts">
             <div>
@@ -469,7 +470,7 @@ function Activity({ target, data }: { target: Subject; data: Snapshot }) {
                 title="Live performance"
                 fields={['Server', 'Players', 'FPS', 'Tick rate', 'Ping', 'Packet loss', 'Disconnects']}
                 rows={data.servers
-                    .filter((s) => s.gameId === target.id)
+                    .filter((s) => s.gameId === target.id && s.status !== 'offline')
                     .map((s) => [
                         s.id,
                         number(s.players),
@@ -483,7 +484,7 @@ function Activity({ target, data }: { target: Subject; data: Snapshot }) {
             <Records
                 title="Deployment history"
                 fields={['Version', 'Deployed at']}
-                rows={target.deployments.map((deploy) => [deploy.version, dateTime(deploy.at)])}
+                rows={deploymentHistory(target.deployments).map((deploy) => [deploy.version, dateTime(deploy.at)])}
             />
         </>
     )

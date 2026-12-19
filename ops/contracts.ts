@@ -1,3 +1,5 @@
+import type { AlertRules } from './alerts.ts'
+
 // Wire format for the local Ops API. All timestamps are Unix milliseconds.
 export type Role = 'viewer' | 'moderator' | 'admin'
 export type Target = 'player' | 'game'
@@ -158,6 +160,7 @@ export interface Snapshot {
     actor: string
     role: Role
     now: number
+    alertRules: AlertRules
     games: Game[]
     servers: Server[]
     history: Sample[]

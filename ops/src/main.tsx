@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-    Bell,
     Blocks,
     BookOpenText,
     ChevronRight,
@@ -15,7 +14,6 @@ import {
     Search,
     Server,
     ShieldAlert,
-    TriangleAlert,
     Users,
     X,
     type LucideIcon,
@@ -25,6 +23,7 @@ import '@fontsource-variable/dm-sans'
 import './style.css'
 import mark from './mark.svg'
 import { Avatar } from './ui.tsx'
+import { Alerts } from './alerts.tsx'
 import { Overview, Servers } from './monitoring.tsx'
 import { Logs, Audit } from './records.tsx'
 import { Moderation } from './moderation.tsx'
@@ -105,41 +104,6 @@ function SearchDialog({ data, close }: { data: Snapshot; close: () => void }) {
     )
 }
 
-function Alerts({ data, onSelect }: { data: Snapshot; onSelect: () => void }) {
-    const alerts = data.servers.filter((s) => s.status !== 'healthy')
-    return (
-        <div className="alerts">
-            <button popoverTarget="alerts" className="icon-btn" aria-label={'Server alerts (' + alerts.length + ')'}>
-                <Bell />
-                {alerts.length > 0 && <i />}
-            </button>
-            <div popover="auto" id="alerts" className="panel">
-                <h2 className="padded">Server alerts</h2>
-                {alerts.map((s) => (
-                    <a
-                        key={s.id}
-                        href={'#servers/' + s.id}
-                        onClick={() => {
-                            document.getElementById('alerts')?.hidePopover()
-                            onSelect()
-                        }}
-                    >
-                        <TriangleAlert size={18} />
-                        <span>
-                            {s.id} is {s.status}
-                            <small>
-                                {s.region} · {s.pingMs} ms ping
-                            </small>
-                        </span>
-                        <ChevronRight size={16} />
-                    </a>
-                ))}
-                {!alerts.length && <p className="empty">All servers are healthy.</p>}
-            </div>
-        </div>
-    )
-}
-
 class ConflictError extends Error {}
 
 async function request(action?: ModerationRequest): Promise<Snapshot> {
@@ -165,9 +129,9 @@ function useSnapshot() {
     const [data, setData] = useState<Snapshot>()
     const [error, setError] = useState('')
     const pending = useRef<Promise<Snapshot> | null>(null)
-    const refresh = useCallback(async (action?: ModerationRequest): Promise<void> => {
+    const refresh = useCallback(async (action?: ModerationRequest, force = false): Promise<void> => {
         // A slow poll must never overwrite a later moderation result.
-        if (pending.current && !action) return
+        if (pending.current && !action && !force) return
         const ticket = request(action)
         pending.current = ticket
         try {
@@ -303,7 +267,12 @@ function App() {
                         <FlaskConical size={15} />
                         {data.environment === 'mock' ? 'Mock data' : data.environment}
                     </span>
-                    <Alerts data={data} onSelect={() => setServerSelection((n) => n + 1)} />
+                    <Alerts
+                        key={JSON.stringify([data.actor, data.role, data.environment])}
+                        data={data}
+                        refresh={() => refresh(undefined, true)}
+                        onSelect={() => setServerSelection((n) => n + 1)}
+                    />
                 </header>
                 <main key={JSON.stringify([route, data.actor, data.role, data.environment])}>
                     {error && (

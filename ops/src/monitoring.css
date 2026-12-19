@@ -23,6 +23,19 @@
 .range select {
     padding-left: 35px;
 }
+.custom-lookback {
+    display: grid;
+    grid-template-columns: 90px minmax(0, 150px);
+    align-items: center;
+    gap: 8px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.custom-lookback input {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+}
 .overview-head button {
     width: 37px;
     color: #53637c;
@@ -69,6 +82,19 @@
 .server-totals strong {
     color: var(--text);
     font-size: 26px;
+}
+.traffic-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    padding: 0 22px 16px;
+    color: var(--muted);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+.traffic-summary b {
+    margin-left: 4px;
+    color: var(--text);
 }
 .trend {
     display: flex;
@@ -191,6 +217,13 @@
     padding: 2px 24px 26px;
     flex-direction: column;
 }
+.availability {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 12px;
+}
 .ring {
     width: clamp(116px, 9.5vw, 162px);
     aspect-ratio: 1;
@@ -211,7 +244,7 @@
 }
 .ring strong {
     line-height: 1.15;
-    font-size: 30px;
+    font-size: clamp(24px, 2vw, 30px);
     color: var(--text);
     font-weight: 670;
     letter-spacing: -0.04em;
@@ -336,7 +369,7 @@
         margin-left: 58px;
         font-size: 11px;
     }
-    .time-axis span:nth-child(even) {
+    .time-axis span:nth-child(even):not(:last-child) {
         display: none;
     }
     .overview-head {
