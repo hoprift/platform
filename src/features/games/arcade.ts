@@ -98,6 +98,10 @@ machine.addEventListener('pointerdown', event => {
 machine.addEventListener('click', event => {
     if (event.detail === 0) playRound()
 })
+// Space already plays on keydown. Its native button click on release would play a second time.
+machine.addEventListener('keyup', event => {
+    if (event.key === ' ') event.preventDefault()
+})
 document.addEventListener('keydown', event => {
     if (event.key !== ' ' && event.key !== 'Enter') return
     if (event.target !== machine) {

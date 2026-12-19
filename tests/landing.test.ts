@@ -8,7 +8,9 @@ async function testLanding() {
     })
     let browser
     try {
-        browser = await chromium.launch({ channel: 'msedge', headless: true })
+        browser = await chromium.launch(process.env.BRAVE_PATH
+            ? { executablePath: process.env.BRAVE_PATH }
+            : { channel: 'msedge' })
         const page = await browser.newPage({ hasTouch: true })
         page.setDefaultTimeout(5000)
         const errors: Error[] = []

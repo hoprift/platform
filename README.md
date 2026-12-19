@@ -37,7 +37,7 @@ Open [the lobby](http://127.0.0.1:5189/). Vite uses a fixed port. Start the serv
 
 ## Test the platform
 
-Run `npm run typecheck` to check the application and tests. `npm run build` also builds the production site with Vite. The browser tests use Microsoft Edge by default.
+Run `npm run typecheck` to check the application and tests. `npm run build` also builds the production site with Vite. The browser tests use Microsoft Edge by default. For the landing, bridge and account tests, set `BRAVE_PATH` to use another Chromium executable.
 
 | Command | What it checks | Prerequisites |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ Run `npm run typecheck` to check the application and tests. `npm run build` also
 | `npm run test:party-games -- --match` | Start a live Riptide duel, switch the same party back to Apex Rush, verify both drivers and return together to the lobby | Lobby, auth, API and both built games |
 | `npm run test:party-games` | Auto-join, player lists and switching from Apex Rush to Riptide | Lobby, auth, API and both games |
 
-The last three tests create local accounts. For the bridge test, set `HOPRIFT_TEST_STUDIO=1` to exercise legacy imports with the client in `../Studio`, or set `BRAVE_PATH` to choose another browser executable. Set `LANDING_SHOTS` to a directory before running the landing test to capture screenshots.
+The last three tests create local accounts. For the bridge test, set `HOPRIFT_TEST_STUDIO=1` to exercise legacy imports with the client in `../Studio`. Set `LANDING_SHOTS` to a directory before running the landing test to capture screenshots.
 
 ## Friends and parties
 
