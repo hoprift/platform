@@ -1,85 +1,101 @@
-# Hoprift
+![Hoprift Platform](docs/images/platform.svg)
 
-Webseite mit Spieleauswahl, Spielstatistiken, Profilen, Freunden und Ranglisten.
+# Hoprift Platform
 
-Angemeldete Spieler erreichen [Hoprift Studio](https://studio.hoprift.ahsmus.com/) im Profil über „Go to Studio“. Alte URLs unter `/studio` leiten auf die Subdomain weiter. Die Plattform prüft in `account-bridge.html` die Sitzung und gibt ausschließlich an Studio das Profil und die bisherigen lokalen Projekte dieses Kontos weiter. Für die lokale Entwicklung zusätzlich im [Studio-Repo](https://github.com/hoprift/studio) `npm run dev` auf Port 5194 starten.
+[Open Hoprift](https://hoprift.ahsmus.com/) · [Run locally](#run-locally) · [Test the platform](#test-the-platform) · [Studio bridge](#studio-bridge)
 
-### Studio-Bridge
+This repository powers the Hoprift landing page and multiplayer lobby. Try a prompt in Star Dash, shuffle ideas for a game, or browse the catalog. Sign in to launch Apex Rush or Riptide with friends, track your stats, and compare rankings. **Go to Studio** in your profile opens the [game editor](https://studio.hoprift.ahsmus.com/).
 
-Studio fordert mit `hoprift.profile` das Profil an. Die Antwort enthält `studioApi: 1` auf oberster Ebene. Nach erfolgreicher Anmeldung sendet das Studio-Elternfenster `{type: 'hoprift.studio.request', requestId, action, payload}` an das Plattform-iframe. Die Plattform ruft mit der eigenen Sitzung ausschließlich die vorgesehenen Routen unter `/api/studio/projects` auf.
+[![Hoprift home page with Hop the robot bunny, game search, Get Started and Explore games](docs/images/landing.png)](docs/images/landing.png)
 
-| Aktion | Felder in `payload` |
-| --- | --- |
-| `list` | leeres Objekt |
-| `get`, `versions` | `id` |
-| `create` | `project` mit eigener ID |
-| `update` | `id`, `baseVersion`, `project` mit derselben ID |
-| `delete` | `id`, `baseVersion` |
-| `duplicate` | `id`, `baseVersion`, `newId` |
-| `restore` | `id`, `baseVersion`, `version` |
+## Run locally
 
-Die Antwort `{type: 'hoprift.studio.response', requestId, status, data}` trägt dieselbe UUID. Bei Schreibvorgängen dieselbe UUID nur für die Wiederholung derselben Anfrage verwenden. `data` enthält im Erfolgsfall das REST-Ergebnis, sonst `null`. Status `0` steht für einen Übertragungsfehler, `400` für ungültige Daten, `401` für eine fehlende Sitzung und `409` für einen Konflikt. Die Bridge ignoriert fremde Absender, unbekannte Nachrichtentypen und ungültige Anfrage-IDs. Bei Kontowechsel oder Logout verwirft sie ausstehende Antworten. Studio sollte dann auch die zugehörigen Anfragen lokal verwerfen.
-
-`npm run test:bridge` prüft die gebaute Bridge in Edge mit simulierten API-Antworten. Mit `HOPRIFT_TEST_STUDIO=1` prüft der Test zusätzlich den Legacy-Import mit dem Client aus `../Studio`. Alternativ lässt sich über `BRAVE_PATH` eine lokale Browserdatei angeben.
-
-## Entwicklung
-
-Mit Node.js 24 und npm im Projektordner ausführen.
+Use Node.js 24 and npm. From the repository root, run
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Die Lobby läuft auf [127.0.0.1:5189](http://127.0.0.1:5189/). Der Vite-Proxy erwartet Better Auth auf Port 5190 und die Hoprift-API auf Port 5191. Für den Integrationstest mit `npm run test:browser` müssen außerdem die geschützten Spiele auf den Ports 5192 und 5193 sowie Microsoft Edge verfügbar sein. Der Test erzeugt ein Testkonto.
+Open [the lobby](http://127.0.0.1:5189/). Vite uses a fixed port. Start the services below as needed for the features you want to test.
 
-## UI-Tests
+| Service | Local port | Purpose |
+| --- | --- | --- |
+| [Better Auth](https://github.com/hoprift/kern/tree/main/platform) | 5190 | Sign-in and sessions via `/api/auth/*` |
+| [Hoprift API](https://github.com/hoprift/kern/tree/main/platform/api) | 5191 | Other `/api/*` routes, including profiles, parties, launch tickets and Studio projects |
+| [Apex Rush](https://github.com/hoprift/game-apex) | 5192 | Protected racing server with private room invitations |
+| [Riptide](https://github.com/hoprift/game-riptide) | 5193 | Protected shooter server |
+| [Studio](https://github.com/hoprift/studio) | 5194 | Run `npm run dev` in the editor checkout |
 
-Nach `npm run build` prüft `npm run test:landing` die Navigation, den Katalog und Reflex Rush in Edge. Mit laufendem Entwicklungsserver testet `node account.test.cjs` die Anmeldung und die Profilseiten `#profile`, `#friends` und `#settings`. Beide Tests simulieren die API.
+## Test the platform
 
-## Freunde und Partys
+Run `npm run build` for the TypeScript check and Vite production build. The browser tests use Microsoft Edge by default.
 
-Die Social-Leiste nutzt die Hoprift-API aus `gameengine/platform/api` einschließlich `0005_party_controls.sql`. Die API führt Migrationen beim Start aus. Für den gemeinsamen Start müssen auch beide Spiele aktualisiert sein. Der Racing-Server braucht private Einladungen im Bridge-Betrieb.
+| Command | What it checks | Prerequisites |
+| --- | --- | --- |
+| `npm run test:landing` | Responsive layouts, Star Dash, idea generator, game previews, Reflex Rush and catalog search | Built site, mocked API |
+| `npm run test:bridge` | Studio messages, project requests and session changes | Built site, mocked API |
+| `node account.test.cjs` | Sign-in, profile, friends and settings | Dev server, mocked API |
+| `node game-state.test.mjs` | Game launch, pause, Social and resume | Sibling checkouts at `../racing` and `../shooter`, ports 5189, 5192 and 5193 free |
+| `node social.test.mjs` | Party links across two browser sessions | Lobby, auth and API |
+| `npm run test:browser` | Account and game integration | Lobby, auth, API and both games |
+| `node party-games.test.mjs` | Auto-join, player lists and switching from Apex Rush to Riptide | Lobby, auth, API and both games |
 
-Die Quellen der Social-Leiste, der Einbettung im Spiel und des Cloud-Speichers liegen im privaten [Hoprift SDK](https://github.com/mvriu5/hoprift-sdk). Die eingebundene Version steht in `vendor/hoprift-sdk/VERSION`. Änderungen im SDK vornehmen und aus dessen Verzeichnis mit `node export.mjs ../hoprift host`, `node export.mjs ../racing game` und `node export.mjs ../shooter game` übernehmen. Der Host stellt die Einbettungsseite und die Verbindung zur angemeldeten Sitzung bereit.
+The last three tests create local accounts. For the bridge test, set `HOPRIFT_TEST_STUDIO=1` to exercise legacy imports with the client in `../Studio`, or set `BRAVE_PATH` to choose another browser executable. Set `LANDING_SHOTS` to a directory before running the landing test to capture screenshots.
 
-Über **Manage** kann der Leader seine Rolle übertragen, jemanden für die Party ausschließen oder zusätzlich dauerhaft blockieren. Eine Blockierung löst die Freundschaft auf. **Unblock** hebt die Blockierung auf, der Ausschluss aus der bisherigen Party bleibt bestehen. **Return party to lobby** bringt die Gruppe gemeinsam zurück. Im Spiel startet **Play together** das aktuelle Spiel. Die Spielauswahl befindet sich in der Lobby.
+## Friends and parties
 
-Die Namenssuche findet Präfixe ab zwei Zeichen. Freundschaften bleiben beim Verlassen einer Party bestehen. Eine Party läuft zwölf Stunden ab Erstellung und hat bis zu sechs Mitglieder. Jede angemeldete Person mit dem Partylink kann beitreten. Beim Austritt des Leaders übernimmt das am längsten anwesende Mitglied. Die letzte Person beendet die Party.
+1. Open **Friends** to see who's online, handle requests or search by name. Enter at least two characters to search by prefix.
+2. Create a party and invite friends, or share a party link. Any signed-in player with the link can join. A party lasts up to 12 hours and holds six players.
+3. As leader, choose a game and select **Play together**. Apex Rush supports six players. Riptide supports two to four, with duels for two players. Each player receives an individual launch ticket in the current tab. The leader's game creates a private room and shares the confirmed room code with the party. The games handle readiness and round start.
+4. Open **Social** or press **F4** in a game menu. The leader can start a new room, switch games or return everyone to the lobby. **Rejoin room** reconnects a player to an existing room when available.
 
-Unter **Friends** stehen Online-Freunde, Anfragen und die Spielersuche. Nach dem Erstellen oder Beitreten öffnet sich **Party**. In einer Party, im Spiel oder bei geöffnetem Menü aktualisiert sich die Leiste alle 2,5 Sekunden, sonst alle 15 Sekunden. Nach 90 Sekunden ohne Aktivität gilt ein Kontakt als offline.
+Under **Manage**, the leader can transfer leadership, remove someone from the party or block them. Blocking also ends the friendship. Unblocking leaves the current party exclusion in place. Leaving a party preserves friendships. If the leader leaves, the longest-standing member takes over. The party closes when the last player leaves.
 
-Der Leader wählt das Spiel und klickt auf **Play together**. Die Mitglieder wechseln im aktuellen Tab über ein persönliches Startticket ins Spiel. Das automatische Öffnen gilt zwei Minuten. Das Spiel des Leaders erstellt einen privaten Raum, alle anderen treten über den bestätigten Raumcode bei. **Start a new room** vergibt eine neue Startkennung. Die Spiele verwalten weiterhin Bereitschaft und Rundenstart. Bei drei oder vier Personen verwendet Riptide zunächst Free-for-all. Größere Partys können Apex Rush wählen. Das Menü öffnet sich im Spiel über **Social** oder **F4**.
+The social panel polls every 2.5 seconds while open, in a party or embedded in a game, and every 15 seconds otherwise. During active play the SDK hides Social and disables F4. Opening the pause menu restores access while other players continue online.
 
-### Spielstart und Pause
+### Connect a game
 
-Ein Klick im Katalog oder Profil fordert das Startticket direkt in der Lobby an und sendet es im aktuellen Tab an das Spiel. Gäste melden sich im Dialog an. Für externe Links und die Rückkehr vom Anmeldeanbieter bleibt `/?play=apex` bzw. `/?play=riptide` verfügbar.
+The [Hoprift Game SDK](https://github.com/hoprift/game-sdk) owns the social UI, game adapter and cloud storage client. Check [the vendored version](vendor/hoprift-sdk/VERSION) before updating. Make changes in the SDK repository and export them from there, adjusting the checkout paths as needed.
 
-Spiele setzen `document.body.dataset.gameState` beim Zustandswechsel auf `menu`, `playing` oder `paused`. Während `playing` blendet das SDK Social aus und deaktiviert F4. Ein modaler Spieldialog wie das lokale Pausenmenü im Online-Rennen erlaubt Social wieder. Die Verbindung zur Party bleibt bestehen. Online läuft die Partie für die anderen weiter.
+```sh
+node export.mjs ../hoprift host
+node export.mjs ../racing game
+node export.mjs ../shooter game
+```
 
-Mit den Nachbarprojekten `../racing` und `../shooter` prüft `node game-state.test.mjs` den Wechsel von der Lobby ins Spiel, Escape, das Social-Menü und das Fortsetzen in Edge. Dafür müssen die lokalen Ports 5189, 5192 und 5193 frei sein. Die Anmeldedaten und die Freundesliste werden simuliert.
+The platform serves [the embedded menu](social.html) and [the game adapter](public/hoprift-social.js). Load `/hoprift-social.js` from the platform origin and call `HopriftSocial.mount(gameId, adapter)` once after initialization.
 
-### Weitere Spiele anbinden
+- In `enter(match)`, hosts create a room and call `match.ready(code)`. Guests join `match.room`. Use `match.host`, `match.name` and `match.size` to determine the role, display name and party size.
+- Implement `leave()` to disconnect. Call `match.end()` when the game ends the connection or the player quits.
+- Optionally handle `resize(size)` to adapt the game mode and `socialReady(openSocial)` to wire a multiplayer button to the party menu.
+- Keep `document.body.dataset.gameState` in sync with `menu`, `playing` and `paused`.
 
-Hoprift liefert das gemeinsame Menü als `/social.html` und den Adapter als `/hoprift-social.js`. Die Spielseite lädt das Skript von der Hoprift-Domain und ruft nach der Initialisierung einmal `HopriftSocial.mount(gameId, adapter)` auf. Die Schnittstelle umfasst folgende Funktionen.
+Register the game ID, origins and ports in the client, embed code and API. Update the frame ancestors in [vercel.json](vercel.json), room validation and capacity limits. Configure the game server's WebSocket routes, including `/party-ws` and, for Apex Rush, `/party-ticket`. The embedded menu checks the parent window and origin. Login tokens and chat messages stay outside the game.
 
-- `enter(match)` erstellt bei `match.host` einen Raum und meldet den bestätigten Code mit `match.ready(code)`. Andere Spieler treten mit `match.room` bei. Der Anzeigename steht in `match.name`, die Gruppengröße in `match.size`.
-- `leave()` trennt die aktuelle Spielverbindung. Bei Abbruch oder manuellem Austritt meldet das Spiel `match.end()`.
-- Das optionale `resize(size)` passt den Spielmodus an geänderte Gruppengrößen an.
-- Partys werden ausschließlich über Hoprift verwaltet. Sobald das angemeldete Social-Menü bereit ist, kann das Spiel über `socialReady(openSocial)` eine Multiplayer-Aktion mit `openSocial()` verbinden. Es gibt keinen separaten Party-Button und keinen direkten Beitritt per Spiel-Link oder Code.
+## Studio bridge
 
-Für neue Spiele die ID, erlaubte Herkunft und lokale Ports im Client, im Einbettungscode und in der API ergänzen. Auch die erlaubten Elternseiten in `vercel.json`, die Raumvalidierung und die Kapazitätsgrenze müssen zum Spiel passen. Das Menü kommuniziert mit dem Elternfenster über geprüfte Fenster- und Herkunftsangaben. Das Spiel bekommt weder das Hoprift-Anmeldetoken noch die Chatnachrichten. Die Spielserver brauchen funktionierende WebSocket-Routen einschließlich `/party-ws` und für Racing `/party-ticket`.
+The platform redirects legacy `/studio` URLs to Studio. The editor embeds [account-bridge.html](account-bridge.html) and sends `hoprift.profile`. The [bridge](account-bridge.ts) checks the parent window and [Studio origin](studio-origin.ts), then replies with `studioApi: 1`, the signed-in profile and any legacy projects stored locally for that account.
 
-Mit laufendem Vite-Server, lokaler API und Better Auth prüft `node social.test.mjs` den Ablauf in zwei getrennten Edge-Sitzungen. Der Test legt zwei lokale Konten an. Er prüft die Links in der Lobby, ohne Spielserver zu starten.
+Studio sends `{type: 'hoprift.studio.request', requestId, action, payload}`. The [request validator](studio-request.ts) maps each action to a route under `/api/studio/projects` using the platform session.
 
-Mit beiden laufenden Spielservern prüft `node party-games.test.mjs` den automatischen Beitritt, die Spielerlisten, die Social-Tabs und den Wechsel von Apex Rush zu Riptide mit zwei weiteren lokalen Testkonten.
+| Action | Payload fields | Result key |
+| --- | --- | --- |
+| `list` | Empty object | `projects` |
+| `get` | `id` | `project` |
+| `versions` | `id` | `versions` |
+| `create` | `project` with its own ID | `project` |
+| `update` | `id`, `baseVersion`, `project` with matching ID | `project` |
+| `delete` | `id`, `baseVersion` | `ok` |
+| `duplicate` | `id`, `baseVersion`, a different `newId` | `project` |
+| `restore` | `id`, `baseVersion`, `version` | `project` |
 
-## Vercel
+Responses use `{type: 'hoprift.studio.response', requestId, status, data}`. Reuse a request UUID only when retrying the same write. On failure, `data` is null. Status `0` indicates a transport failure, `400` invalid input, `401` a missing session, `409` a conflict and `502` a missing result key in a successful API response.
 
-Im Repository-Stamm das Framework Vite wählen. Der Build-Befehl ist `npm run build`, das Ausgabeverzeichnis ist `dist`.
+The bridge ignores unknown senders, message types and malformed UUIDs. It discards pending responses on sign-out or account changes. Studio should clear the corresponding requests as well.
 
-`vercel.json` leitet zuerst `/api/auth/*` an Better Auth (Render-Dienst `kern`) und danach die übrigen `/api/*` an `hoprift-api` weiter. Der Vite-Proxy gilt nur lokal. Nach einem Deployment sollte `/api/auth/providers` ein JSON-Array liefern und `/api/me` ohne Anmeldung mit HTTP 401 antworten.
+## Deployment
 
-Die Lobby sendet das einmalige Startticket per POST an `/hoprift/start` auf der jeweiligen Spiel-Domain. Die Middleware von `racing.ahsmus.com` und `shooter.ahsmus.com` löst es serverseitig ein und prüft die Spielsitzung bei jedem Zugriff gegen die API. Die Spiele prüfen zusätzlich alle 30 Sekunden, ob die Sitzung noch gültig ist. Spielstände der öffentlichen Versionen bleiben lokal.
+Use the repository root as the Vercel project directory, select Vite, build with `npm run build` and serve `dist`. [Production rewrites](vercel.json) route `/api/auth/*` to Better Auth on Render before routing the rest of `/api/*` to the Hoprift API. After deploying, check that `/api/auth/providers` returns a JSON array and signed-out requests to `/api/me` return HTTP 401.
 
-Die Produktionsvariable `APEX_KEY` im Racing-Projekt bzw. `RIPTIDE_KEY` im Shooter-Projekt muss zum jeweiligen Schlüssel der Render-API passen. Diese Werte dürfen kein `VITE_`-Präfix haben. Die Startanfrage muss von `https://hoprift.ahsmus.com` kommen.
+[Game launches](launch.ts) post a single-use ticket to `/hoprift/start` on the selected game origin. External links and sign-in redirects can use `/?play=apex` or `/?play=riptide`. The game middleware redeems the ticket server-side. Configure `APEX_KEY` and `RIPTIDE_KEY` in their respective game projects to match the API secrets. Keep both server-side, without a `VITE_` prefix. Production launch requests originate from `https://hoprift.ahsmus.com`.
