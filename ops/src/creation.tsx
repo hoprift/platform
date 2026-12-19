@@ -1,0 +1,470 @@
+import { useState } from 'react'
+import { ArrowUpRight, ChevronRight } from 'lucide-react'
+import { Badge, GameIcon, number, dateTime, TextSearch } from './ui.tsx'
+import type { Generation, Operation, Snapshot } from '../contracts.ts'
+import './creation.css'
+
+const hour = 3_600_000
+const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 })
+const usd = (cost: number) => '$' + cost.toFixed(4)
+const duration = (ms: number) => (ms >= 1000 ? (ms / 1000).toFixed(2) + ' s' : Math.round(ms) + ' ms')
+const tokens = (op: Operation) => op.inputTokens + op.outputTokens
+
+function usage(operations: Operation[]) {
+    return operations.reduce(
+        (total, op) => {
+            total.actual += tokens(op)
+            total.cost += op.costUsd
+            if (op.retry) total.retried += tokens(op)
+            return total
+        },
+        { actual: 0, cost: 0, retried: 0 },
+    )
+}
+
+const groups = ['Game', 'Player', 'Session', 'Model', 'Configuration', 'Service', 'Operation'] as const
+type Group = (typeof groups)[number]
+
+function breakdown(runs: Generation[], group: Group) {
+    // Charges belong to generations. Assigning them to individual calls would count them more than once.
+    if (group === 'Service' || group === 'Operation') {
+        const operations = runs.flatMap((run) => run.operations)
+        const rows = Map.groupBy(operations, (op) => (group === 'Service' ? op.service : op.service + ' · ' + op.name))
+        return Array.from(rows, ([id, items]) => ({ id, items, charged: null, ...usage(items) }))
+    }
+    const rows = Map.groupBy(
+        runs,
+        (run) =>
+            ({
+                Game: run.gameId,
+                Player: run.playerId,
+                Session: run.sessionId,
+                Model: run.model,
+                Configuration: run.config,
+            })[group],
+    )
+    return Array.from(rows, ([id, items]) => ({
+        id,
+        items,
+        charged: charges(items),
+        ...usage(items.flatMap((r) => r.operations)),
+    }))
+}
+
+function charges(runs: Generation[]) {
+    return runs.reduce((n, r) => n + r.charged, 0)
+}
+
+function Status({ value }: { value: Generation['status'] }) {
+    return (
+        <Badge tone={value === 'success' ? 'green' : value === 'failed' ? 'red' : 'gray'}>
+            {value[0].toUpperCase() + value.slice(1)}
+        </Badge>
+    )
+}
+
+function name(data: Snapshot, id: string) {
+    return data.games.find((g) => g.id === id)?.name ?? data.players.find((p) => p.id === id)?.name ?? id
+}
+
+function Timeline({ run }: { run: Generation }) {
+    const axis = Math.max(run.durationMs, 1)
+    return (
+        <section className="panel ops-timeline">
+            <div className="panel-head">
+                <h2>Execution timeline</h2>
+                <span>{duration(run.durationMs)}</span>
+            </div>
+            {run.operations.map((op, i) => (
+                <details key={i}>
+                    <summary>
+                        <ChevronRight size={16} />
+                        <span>
+                            <b>{op.name}</b> {op.retry && '· Retry'}
+                            <small>
+                                {op.service} · +{duration(op.startMs)}
+                            </small>
+                        </span>
+                        <span className="ops-span">
+                            <i
+                                data-service={op.service}
+                                style={{
+                                    left: (op.startMs / axis) * 100 + '%',
+                                    width: (op.durationMs / axis) * 100 + '%',
+                                }}
+                            />
+                        </span>
+                        <span>{duration(op.durationMs)}</span>
+                        <span>
+                            {number(tokens(op))} tokens<small>{usd(op.costUsd)}</small>
+                        </span>
+                        <Status value={op.status} />
+                    </summary>
+                    <div className="ops-step">
+                        <p>
+                            Input <b>{number(op.inputTokens)}</b> ({number(op.cachedTokens)} cached) · Output{' '}
+                            <b>{number(op.outputTokens)}</b> ({number(op.reasoningTokens)} reasoning)
+                        </p>
+                        {op.input && (
+                            <p>
+                                <b>Parameters</b> <code>{op.input}</code>
+                            </p>
+                        )}
+                        {op.output && (
+                            <p>
+                                <b>Result</b> <code>{op.output}</code>
+                            </p>
+                        )}
+                    </div>
+                </details>
+            ))}
+            {!run.operations.length && <p>No operations recorded.</p>}
+        </section>
+    )
+}
+
+function ConsumptionChart({ runs, now, hours }: { runs: Generation[]; now: number; hours: number }) {
+    const slots = hours === 168 ? 7 : hours === 24 ? 12 : 6
+    const width = (hours * hour) / slots
+    const start = now - hours * hour
+    const ticks = new Intl.DateTimeFormat(
+        'en-GB',
+        hours === 168 ? { weekday: 'short' } : { hour: '2-digit', minute: '2-digit' },
+    )
+    const buckets = Array.from({ length: slots }, (_, i) => {
+        const at = start + i * width
+        const ops = runs
+            .filter((r) => r.at >= at && (i === slots - 1 || r.at < at + width))
+            .flatMap((r) => r.operations)
+        const actual = usage(ops).actual
+        const input = ops.reduce((sum, op) => sum + op.inputTokens, 0)
+        return { at, actual, input }
+    })
+    const max = Math.max(1, ...buckets.map((b) => b.actual))
+    return (
+        <div className="token-chart" role="group" aria-label="AI tokens by period end">
+            {buckets.map(({ at, actual, input }) => {
+                const period = dateTime(at) + ' – ' + dateTime(at + width)
+                const label = period + ' · ' + number(input) + ' input · ' + number(actual - input) + ' output'
+                return (
+                    <div key={at} aria-label={label} title={label} role="img">
+                        <small>{compact.format(actual)}</small>
+                        <span style={{ height: (actual / max) * 100 + '%' }}>
+                            <i style={{ height: (input / (actual || 1)) * 100 + '%' }} />
+                        </span>
+                        <small>{ticks.format(at + width)}</small>
+                    </div>
+                )
+            })}
+        </div>
+    )
+}
+
+function Tokens({ data }: { data: Snapshot }) {
+    const [hours, setHours] = useState(168)
+    const [group, setGroup] = useState<Group>('Game')
+    const runs = data.generations.filter((run) => run.at >= data.now - hours * hour)
+    const totals = usage(runs.flatMap((r) => r.operations))
+    const failed = usage(runs.filter((r) => r.status === 'failed').flatMap((r) => r.operations))
+    const rows = breakdown(runs, group).sort((a, b) => b.cost - a.cost)
+    const byStep = group === 'Service' || group === 'Operation'
+    return (
+        <>
+            <div className="metrics">
+                <section className="panel padded token-stat">
+                    AI tokens<strong>{number(totals.actual)}</strong>Input and output
+                </section>
+                <section className="panel padded token-stat">
+                    Charged to players<strong>{number(charges(runs))}</strong>
+                    {number(runs.length)} generations
+                </section>
+                <section className="panel padded token-stat">
+                    Estimated cost<strong>{usd(totals.cost)}</strong>USD across all models
+                </section>
+                <section className="panel padded token-stat">
+                    AI tokens on failed runs<strong>{number(failed.actual)}</strong>
+                    {number(totals.retried)} tokens on all retries
+                </section>
+            </div>
+            <section className="panel">
+                <div className="panel-head">
+                    <h2>AI token usage</h2>
+                    <div className="toolbar">
+                        <span className="token-key">Input</span>
+                        <span className="token-key output">Output</span>
+                        <select
+                            aria-label="Usage period"
+                            value={hours}
+                            onChange={(e) => setHours(Number(e.target.value))}
+                        >
+                            <option value="6">Last 6 hours</option>
+                            <option value="24">Last 24 hours</option>
+                            <option value="168">Last 7 days</option>
+                        </select>
+                    </div>
+                </div>
+                {runs.length ? (
+                    <ConsumptionChart runs={runs} hours={hours} now={data.now} />
+                ) : (
+                    <p className="empty">No usage in this period.</p>
+                )}
+            </section>
+            <section className="panel">
+                <div className="panel-head">
+                    <h2>Cost breakdown</h2>
+                    <label>
+                        Group by{' '}
+                        <select value={group} onChange={(e) => setGroup(e.target.value as Group)}>
+                            {groups.map((key) => (
+                                <option key={key}>{key}</option>
+                            ))}
+                        </select>
+                    </label>
+                </div>
+                <div className="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>{group}</th>
+                                <th>{byStep ? 'Calls' : 'Generations'}</th>
+                                <th>Success</th>
+                                <th>Avg. time</th>
+                                <th>AI tokens</th>
+                                <th>Retry tokens</th>
+                                {!byStep && <th>Charged</th>}
+                                <th>Est. cost</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {rows.map((row) => {
+                                const items: (Operation | Generation)[] = row.items
+                                const count = items.length
+                                return (
+                                    <tr key={row.id}>
+                                        <td>
+                                            {byStep || group === 'Model' || group === 'Configuration' ? (
+                                                row.id
+                                            ) : (
+                                                <a href={'#history/' + row.id}>{name(data, row.id)}</a>
+                                            )}
+                                        </td>
+                                        <td>{count}</td>
+                                        <td>
+                                            {Math.round(
+                                                (items.filter((item) => item.status === 'success').length * 100) /
+                                                    count,
+                                            )}
+                                            %
+                                        </td>
+                                        <td>
+                                            {duration(items.reduce((sum, item) => sum + item.durationMs, 0) / count)}
+                                        </td>
+                                        <td>{number(row.actual)}</td>
+                                        <td>{number(row.retried)}</td>
+                                        {row.charged != null && <td>{number(row.charged)}</td>}
+                                        <td>
+                                            <b>{usd(row.cost)}</b>
+                                        </td>
+                                    </tr>
+                                )
+                            })}
+                        </tbody>
+                    </table>
+                </div>
+                {!rows.length && <p className="empty">No costs in this period.</p>}
+            </section>
+        </>
+    )
+}
+
+function History({ data, id, runs }: { data: Snapshot; id?: string; runs: Generation[] }) {
+    const [search, setSearch] = useState('')
+    const [status, setStatus] = useState('')
+    const rows = runs.filter((r) => {
+        if (id && ![r.playerId, r.gameId, r.sessionId].includes(id)) return false
+        if (status && r.status !== status) return false
+        const fields = [
+            r.prompt,
+            r.model,
+            r.config,
+            r.sessionId,
+            r.traceId,
+            r.playerId,
+            r.gameId,
+            r.version,
+            name(data, r.playerId),
+            name(data, r.gameId),
+            ...r.operations.map((op) => op.name),
+        ]
+        return fields.join(' ').toLowerCase().includes(search.trim().toLowerCase())
+    })
+    return (
+        <section className="panel">
+            <div className="toolbar padded">
+                <TextSearch
+                    label="Search generations"
+                    placeholder="Search games, players, sessions or traces"
+                    value={search}
+                    set={setSearch}
+                />
+                <select aria-label="Generation status" value={status} onChange={(e) => setStatus(e.target.value)}>
+                    <option value="">All statuses</option>
+                    <option value="success">Success</option>
+                    <option value="failed">Failed</option>
+                    <option value="cancelled">Cancelled</option>
+                </select>
+                {id && (
+                    <a className="button" href="#history">
+                        Clear filter · {name(data, id)} ×
+                    </a>
+                )}
+            </div>
+            <div className="table-wrap">
+                <table className="creation-history">
+                    <thead>
+                        <tr>
+                            <th>Game / Creator</th>
+                            <th>Generation</th>
+                            <th>Status</th>
+                            <th>Model / Time</th>
+                            <th>AI tokens</th>
+                            <th>Est. cost</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {rows.map((run) => {
+                            const { actual, cost } = usage(run.operations)
+                            return (
+                                <tr key={run.traceId}>
+                                    <td>
+                                        <div className="creation-game">
+                                            <GameIcon id={run.gameId} />
+                                            <span>
+                                                <a href={'#games/' + run.gameId}>{name(data, run.gameId)}</a>
+                                                <small>
+                                                    <a href={'#players/' + run.playerId}>{name(data, run.playerId)}</a>
+                                                </small>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <a className="creation-prompt" href={'#traces/' + run.traceId}>
+                                            {run.prompt ?? run.traceId}
+                                        </a>
+                                        <small>
+                                            {dateTime(run.at)} · {run.version ?? 'No version'}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <Status value={run.status} />
+                                    </td>
+                                    <td>
+                                        {run.model}
+                                        <small>{duration(run.durationMs)}</small>
+                                    </td>
+                                    <td>
+                                        {number(actual)}
+                                        <small>{number(run.charged)} charged</small>
+                                    </td>
+                                    <td>
+                                        {usd(cost)}
+                                        <small>
+                                            <a href={'#traces/' + run.traceId}>View trace ↗</a>
+                                        </small>
+                                    </td>
+                                </tr>
+                            )
+                        })}
+                    </tbody>
+                </table>
+            </div>
+            {!rows.length && <div className="empty">No generations match these filters.</div>}
+        </section>
+    )
+}
+
+function Trace({ data, run, runs }: { data: Snapshot; run: Generation; runs: Generation[] }) {
+    const { actual, cost } = usage(run.operations)
+    return (
+        <>
+            <div className="toolbar">
+                <select
+                    className="trace-picker"
+                    aria-label="Generation trace"
+                    value={run.traceId}
+                    onChange={(e) => {
+                        location.hash = 'traces/' + e.target.value
+                    }}
+                >
+                    {runs.map((r) => (
+                        <option key={r.traceId} value={r.traceId}>
+                            {r.traceId} · {name(data, r.gameId)} · {dateTime(r.at)}
+                        </option>
+                    ))}
+                </select>
+                <a className="button" href={'#logs/' + run.traceId}>
+                    View logs <ArrowUpRight size={15} />
+                </a>
+            </div>
+            <section className="panel padded trace-summary">
+                <div className="toolbar">
+                    <GameIcon id={run.gameId} />
+                    <h2>
+                        <a href={'#games/' + run.gameId}>{name(data, run.gameId)}</a> {run.version}
+                    </h2>
+                    <Status value={run.status} />
+                </div>
+                {run.prompt ? (
+                    <p>{run.prompt}</p>
+                ) : (
+                    <p className="muted">Prompt and operation details are restricted.</p>
+                )}
+                {run.response && <p className="muted">{run.response}</p>}
+                <dl>
+                    <div>
+                        <dt>Creator</dt>
+                        <dd>
+                            <a href={'#players/' + run.playerId}>{name(data, run.playerId)}</a>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>Session</dt>
+                        <dd>
+                            <a href={'#history/' + run.sessionId}>{run.sessionId}</a>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>{run.model}</dt>
+                        <dd>{run.config}</dd>
+                    </div>
+                    <div>
+                        <dt>AI tokens</dt>
+                        <dd>
+                            {number(actual)} · {number(run.charged)} charged
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>Estimated cost</dt>
+                        <dd>{usd(cost)}</dd>
+                    </div>
+                </dl>
+            </section>
+            <Timeline key={run.traceId} run={run} />
+        </>
+    )
+}
+
+export function Creation({ page, id, data }: { page: 'tokens' | 'history' | 'traces'; id?: string; data: Snapshot }) {
+    if (data.role === 'viewer') return <div className="panel empty">Creation data requires moderator access.</div>
+    if (page === 'tokens') return <Tokens data={data} />
+    const runs = data.generations.toSorted((a, b) => b.at - a.at)
+    if (page === 'history') return <History data={data} id={id} runs={runs} />
+    const run = id ? runs.find((r) => r.traceId === id) : runs[0]
+    return run ? (
+        <Trace data={data} run={run} runs={runs} />
+    ) : (
+        <div className="panel empty">
+            Trace unavailable. <a href="#history">View creation history</a>
+        </div>
+    )
+}
