@@ -40,10 +40,7 @@ try {
         const trigger = page.frameLocator('#hoprift-social').locator('.social-trigger')
         await trigger.waitFor()
         assert.equal(await party.count(), 0)
-        if (port === 5192) {
-            await page.click('#start')
-            await page.click('button[data-mode="classic"]')
-        } else await page.click('#play')
+        await page.click(port === 5192 ? '#start' : '#play')
         await page.waitForSelector('body[data-game-state=playing]')
         await page.waitForSelector('#hoprift-social', { state: 'hidden' })
         await page.keyboard.press('F4')
