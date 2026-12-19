@@ -1,3 +1,4 @@
+import { available } from '../features/games/registry.ts'
 import { soundEnabled, toggleSound } from '../lib/sound.ts'
 import { useLayoutEffect, useState } from 'react'
 import { Account } from '../features/account/account.tsx'
@@ -66,7 +67,7 @@ export function Footer() {
         <div className="wrap">
           <div className="footer-top">
             <div><h2>One more<br />round?</h2><a className="cta" href="/games"><svg aria-hidden="true"><use href="#play"/></svg>Let’s play</a></div>
-            <div className="links"><b>Play</b><a href="/games">All games</a><button type="button" data-play="apex" disabled>Apex Rush</button><button type="button" data-play="riptide" disabled>Riptide</button><a href="/reflex">Reflex Rush</a></div>
+            <div className="links"><b>Play</b><a href="/games">All games</a><button type="button" data-play="apex" disabled>Apex Rush</button><button type="button" data-play="riptide" disabled>Riptide</button>{available('castaway') && <button type="button" data-play="castaway" disabled>Castaway</button>}<a href="/reflex">Reflex Rush</a></div>
             <div className="links"><b>Hoprift</b><a href="/pricing">Pricing</a><a href="/worlds">Explore the worlds</a><a href="/technology">Technology</a><a href="/how-it-works">How it works</a><a href="/about">About us</a><button data-account>My account</button><a href="/faq">FAQ</a></div>
             <button className="top" aria-label="Back to top">↑</button>
           </div>

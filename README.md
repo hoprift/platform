@@ -110,3 +110,9 @@ The bridge ignores unknown senders, message types and malformed UUIDs. It discar
 Use the repository root as the Vercel project directory, select Vite, build with `npm run build` and serve `dist`. [Production rewrites](vercel.json) route `/api/auth/*` to Better Auth on Render before routing the rest of `/api/*` to the Hoprift API. After deploying, check that `/api/auth/providers` returns a JSON array and signed-out requests to `/api/me` return HTTP 401.
 
 [Game launches](launch.ts) post a single-use ticket to `/hoprift/start` on the selected game origin. External links and sign-in redirects can use `/?play=apex` or `/?play=riptide`. The game middleware redeems the ticket server-side. Configure `APEX_KEY` and `RIPTIDE_KEY` in their respective game projects to match the API secrets. Keep both server-side, without a `VITE_` prefix. Production launch requests originate from `https://hoprift.ahsmus.com`.
+
+### Local Castaway integration
+
+Use the [local catalog](http://127.0.0.1:5189/games) or [launch Castaway](http://127.0.0.1:5189/?play=castaway) with auth, API and the ticket-aware Castaway host on `http://127.0.0.1:5195`. The catalog includes a Survival filter, an in-game screenshot and a video preview. In Social, invite friends to a party, select Castaway and choose **Play together** for up to six people. Each player receives an individual launch ticket. The Social panel passes the host's confirmed room to invited clients.
+
+Run `node --test tests/castaway.test.mjs` for the local registry, catalog rendering and Social adapter checks. These tests use simulated messages and require no accounts. Production remains disabled until a real game origin is registered in the SDK and service and the deployment's form and frame policies are updated.

@@ -28,6 +28,7 @@
 }
 .catalog-banner svg { width: 23%; height: auto }
 .game-filters {
+  flex-wrap: wrap;
   display: flex;
   gap: clamp(8px, 1.15vw, 18px);
   margin-block: clamp(28px, 3vw, 48px);
@@ -59,6 +60,7 @@
   container-type: inline-size;
   position: relative;
 }
+.catalog #castaway { --paper: #70efd0 }
 .catalog #riptide { --paper: #b69aff }
 .catalog article [data-play] {
   width: 100%;

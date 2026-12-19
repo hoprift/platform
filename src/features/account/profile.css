@@ -38,6 +38,8 @@ body:not(.player-view) #player-page,
 .dashboard h3 { font:900 clamp(24px,2.1vw,36px)/1 var(--display); letter-spacing:-.06em; margin:0 }
 .score-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(26px,3vw,52px); align-items:start }
 .scorecard { overflow:hidden; --team:var(--yellow) }
+.scorecard.castaway { --team:#70efd0 }
+.castaway .game-art { background-image:linear-gradient(20deg,#05221fdb,transparent 85%),url('../../assets/castaway.jpg') }
 .scorecard.riptide { --team:var(--purple) }
 .game-art {
     display:flex; align-items:end; justify-content:space-between; gap:10px;
