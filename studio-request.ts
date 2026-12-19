@@ -65,7 +65,7 @@ export function studioRequest(value:unknown) {
     const {requestId, action, payload} = value
     const operation = only(value,'type','requestId','action','payload') && record(payload)
         ? route(requestId, action, payload) : undefined
-    const result = action === 'list' ? 'projects' : action === 'versions' ? 'versions' :
+    const result = action === 'island' ? 'files' : action === 'list' ? 'projects' : action === 'versions' ? 'versions' :
         action === 'delete' ? 'ok' : 'project'
     return {requestId, operation, result}
 }
@@ -77,6 +77,8 @@ function route(requestId:string, action:unknown, p:Fields): Operation | undefine
         return {method:'POST', path:root, body:{requestId, project}}
     if (!identifier(id)) return
     const path = root + '/' + encodeURIComponent(id)
+    if (action === 'island' && only(p,'id','hash') && typeof p.hash === 'string' && /^[a-f0-9]{64}$/.test(p.hash))
+        return {method:'GET', path:path + '/islands/' + p.hash}
     if (action === 'get' && only(p,'id')) return {method:'GET', path}
     if (action === 'versions' && only(p,'id')) return {method:'GET', path:path + '/versions'}
     if (!version(baseVersion)) return

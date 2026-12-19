@@ -86,7 +86,8 @@ test('Studio account bridge', {timeout:30000}, async t => {
     await post({...request('list'),type:'wrong'})
     const cyclic = {}
     cyclic.self = cyclic
-    for (const msg of [request('fetch'), request('get',{id:'..'}), request('list',{url:'/api/me'}),
+    for (const msg of [request('fetch'), request('island',{id:'demo',hash:'../other'}),
+        request('island',{id:'demo',hash:'a'.repeat(64),url:'/api/me'}), request('get',{id:'..'}), request('list',{url:'/api/me'}),
         request('create',{project:{...project,definition:cyclic}}),
         request('create',{project:{...project,chat:[{}]}}),
         {...request('list'),method:'POST',headers:{}}, request('restore',{id:'a',baseVersion:0,version:1}),
@@ -101,6 +102,7 @@ test('Studio account bridge', {timeout:30000}, async t => {
     for (const [action,payload,method,path,body,data] of [
         ['list',{},'GET',root,null,{projects:[saved]}],
         ['create',{project},'POST',root,{project},{project:saved}],
+        ['island',{id,hash:'a'.repeat(64)},'GET',item+'/islands/'+'a'.repeat(64),null,{files:{'world.json':'e30='}}],
         ['get',{id},'GET',item,null,{project:saved}],
         ['update',{...base,project:saved},'PUT',item,{baseVersion:1,project:saved},{project:saved}],
         ['duplicate',{...base,newId:'copy'},'POST',item+'/duplicate',{baseVersion:1,newId:'copy'},{project:saved}],
