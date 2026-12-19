@@ -4,6 +4,24 @@ Webseite mit Spieleauswahl, Spielstatistiken, Profilen, Freunden und Ranglisten.
 
 Angemeldete Spieler erreichen [Hoprift Studio](https://studio.hoprift.ahsmus.com/) im Profil über „Go to Studio“. Alte URLs unter `/studio` leiten auf die Subdomain weiter. Die Plattform prüft in `account-bridge.html` die Sitzung und gibt ausschließlich an Studio das Profil und die bisherigen lokalen Projekte dieses Kontos weiter. Für die lokale Entwicklung zusätzlich im [Studio-Repo](https://github.com/hoprift/studio) `npm run dev` auf Port 5194 starten.
 
+### Studio-Bridge
+
+Studio fordert mit `hoprift.profile` das Profil an. Die Antwort enthält `studioApi: 1` auf oberster Ebene. Nach erfolgreicher Anmeldung sendet das Studio-Elternfenster `{type: 'hoprift.studio.request', requestId, action, payload}` an das Plattform-iframe. Die Plattform ruft mit der eigenen Sitzung ausschließlich die vorgesehenen Routen unter `/api/studio/projects` auf.
+
+| Aktion | Felder in `payload` |
+| --- | --- |
+| `list` | leeres Objekt |
+| `get`, `versions` | `id` |
+| `create` | `project` mit eigener ID |
+| `update` | `id`, `baseVersion`, `project` mit derselben ID |
+| `delete` | `id`, `baseVersion` |
+| `duplicate` | `id`, `baseVersion`, `newId` |
+| `restore` | `id`, `baseVersion`, `version` |
+
+Die Antwort `{type: 'hoprift.studio.response', requestId, status, data}` trägt dieselbe UUID. Bei Schreibvorgängen dieselbe UUID nur für die Wiederholung derselben Anfrage verwenden. `data` enthält im Erfolgsfall das REST-Ergebnis, sonst `null`. Status `0` steht für einen Übertragungsfehler, `400` für ungültige Daten, `401` für eine fehlende Sitzung und `409` für einen Konflikt. Die Bridge ignoriert fremde Absender, unbekannte Nachrichtentypen und ungültige Anfrage-IDs. Bei Kontowechsel oder Logout verwirft sie ausstehende Antworten. Studio sollte dann auch die zugehörigen Anfragen lokal verwerfen.
+
+`npm run test:bridge` prüft die gebaute Bridge in Edge mit simulierten API-Antworten. Mit `HOPRIFT_TEST_STUDIO=1` prüft der Test zusätzlich den Legacy-Import mit dem Client aus `../Studio`. Alternativ lässt sich über `BRAVE_PATH` eine lokale Browserdatei angeben.
+
 ## Entwicklung
 
 Mit Node.js 24 und npm im Projektordner ausführen.

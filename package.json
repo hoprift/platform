@@ -18,6 +18,7 @@
     "dev": "vite",
     "preview": "vite preview",
     "test:browser": "node browser.test.cjs",
+    "test:bridge": "node --test account-bridge.test.mjs",
     "test:landing": "node landing.test.cjs"
   },
   "type": "module",

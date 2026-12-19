@@ -2,8 +2,9 @@
 export { gameOrigins } from './vendor/hoprift-sdk/hosts.js'
 export const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('hoprift.account')
 export class UnauthorizedError extends Error {}
-async function send<T>(path: string, method = 'GET', data?: unknown, token?: string): Promise<T> {
-    const response = await fetch(path, {
+function request(path: string, method = 'GET', data?: unknown, token?: string, signal?: AbortSignal) {
+    return fetch(path, {
+        signal,
         method,
         cache: 'no-store',
         headers: {
@@ -12,6 +13,9 @@ async function send<T>(path: string, method = 'GET', data?: unknown, token?: str
         },
         body: JSON.stringify(data),
     })
+}
+async function send<T>(path: string, method = 'GET', data?: unknown, token?: string): Promise<T> {
+    const response = await request(path, method, data, token)
     if (!response.ok) {
         if (path === '/api/party') {
             if (response.status === 404) throw Error('This party has expired or ended.')
@@ -34,21 +38,46 @@ async function send<T>(path: string, method = 'GET', data?: unknown, token?: str
 export const auth = <T,>(path: string, data?: unknown) => send<T>('/api/auth/' + path, data ? 'POST' : 'GET', data)
 // The API checks the backing login on every request. Keep the five-minute
 // token in this document only, and invalidate it when accounts change.
-let credentials: Promise<{token:string}> | undefined
+type Credential = {token:string, verifiedCode?:string}
+let credentials: Promise<Credential> | undefined
 let renewAt = 0
 export function forgetToken() { credentials = undefined }
 channel?.addEventListener('message',forgetToken)
-export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
+async function authenticated<T>(run: (credential:Credential) => Promise<T>): Promise<T> {
     if (!credentials || Date.now() >= renewAt) {
         renewAt = Date.now() + 180000
-        credentials = auth<{ token:string }>('token')
+        credentials = auth<{ token:string }>('token').then(({token}) => ({token}))
     }
     const request = credentials
     try {
-        const {token} = await request
-        return await send<T>(path, method, data, token)
+        const credential = await request
+        if (!credential.token) throw new UnauthorizedError()
+        return await run(credential)
     } catch (error) {
         if (credentials === request) forgetToken()
         throw error
     }
+}
+export function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
+    return authenticated(({token}) => send<T>(path, method, data, token))
+}
+
+export function accountProfile<T extends {code:string}>() {
+    return authenticated(async credential => {
+        const profile = await send<T>('/api/me', 'GET', undefined, credential.token)
+        credential.verifiedCode = profile.code
+        return profile
+    })
+}
+
+// Pin each new credential to the profile shown in the embedding Studio.
+export function accountResponse(code:string, signal:AbortSignal, path:string, method:string, data?:unknown) {
+    return authenticated(async credential => {
+        if (!credential.verifiedCode) {
+            const profile = await send<{code:string}>('/api/me', 'GET', undefined, credential.token)
+            credential.verifiedCode = profile.code
+        }
+        if (credential.verifiedCode !== code) throw new UnauthorizedError()
+        return request(path, method, data, credential.token, signal)
+    })
 }
