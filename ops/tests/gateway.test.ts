@@ -87,6 +87,21 @@ test('connected mode starts empty, restricts ingestion and removes credentials b
     assert.equal((await fetch(c.url)).status, 401)
 })
 
+test('model settings survive ingestion without nested credentials or multiline keys', async (t) => {
+    const c = await connected(t)
+    const run = fixtures(Date.now()).generations[0]
+    run.config = JSON.stringify({ temperature: 0.4, provider: { apiKey: 'do-not-log', max_tokens: 800 } })
+    run.operations[0].model = 'Planner'
+    run.operations[0].config = 'private_key=-----BEGIN-----\ndo-not-log'
+    assert.equal((await c.post('/ingest', { generations: [run] })).status, 202)
+    c.login('moderator')
+    const [saved] = (await c.get()).generations
+    assert.deepEqual(JSON.parse(saved.config), { temperature: 0.4, provider: { max_tokens: 800 } })
+    assert.equal(saved.operations[0].model, 'Planner')
+    assert.equal(saved.operations[0].config, '[redacted]')
+    assert(!JSON.stringify(saved).includes('do-not-log'))
+})
+
 test('moderation survives producer updates and reopen without crossing environments', async (t) => {
     const c = await connected(t)
     const fixture = fixtures(Date.now())
@@ -222,4 +237,77 @@ test('producer clock skew cannot keep a resolved report open', async (t) => {
         200,
     )
     assert.equal((await c.get()).reports[0].status, 'resolved')
+})
+
+test('game restore respects catalog removal and the latest underlying Studio state', async (t) => {
+    const c = await connected(t)
+    const project = { id: 'studio', name: 'Studio', creatorId: 'player', deployments: [] }
+    async function ingest(status: string, deployed = false) {
+        const deployments = deployed ? [{ version: '1', at: 100 }] : []
+        assert.equal((await c.post('/ingest', { games: [{ ...project, status, deployments }] })).status, 202)
+    }
+    const current = async () => (await c.get()).games[0]
+    async function act(action: string, expected = 200) {
+        const targetRevision = (await current()).revision
+        const result = await c.post('/actions', {
+            targetType: 'game',
+            targetId: project.id,
+            targetRevision,
+            action,
+            reason: 'Reviewed Studio project',
+        })
+        assert.equal(result.status, expected)
+    }
+    await ingest('removed')
+    await act('restore', 403)
+    assert.equal((await current()).status, 'removed')
+    await ingest('draft')
+    await act('remove')
+    assert.equal((await current()).restoreStatus, 'draft')
+    await act('restore')
+    assert.equal((await current()).status, 'draft')
+    await ingest('published', true)
+    await act('disable')
+    await ingest('published')
+    await act('restore', 403)
+    await ingest('draft')
+    await act('restore')
+    assert.equal((await current()).status, 'draft')
+    await ingest('published', true)
+    await act('unpublish')
+    await act('remove')
+    const before = await current()
+    await ingest('removed', true)
+    const removed = await current()
+    assert.notEqual(removed.revision, before.revision)
+    assert.equal(removed.restoreStatus, undefined)
+    await act('restore', 403)
+    assert.equal((await current()).status, 'removed')
+})
+
+test('release events survive catalog refreshes and stale content cannot be moderated', async (t) => {
+    const c = await connected(t)
+    const game = { id: '世界 ? 🎲', name: 'Prototype', creatorId: 'user', status: 'published', deployments: [] }
+    const release = { gameId: game.id, version: 'v2', at: 10 }
+    c.store.ingest({ deployments: [release] })
+    c.store.ingest({ games: [game] })
+    const before = (await c.get()).games[0]
+    c.store.ingest({ deployments: [release], games: [{ ...game, plays: 20 }] })
+    assert.equal((await c.get()).games[0].revision, before.revision)
+    c.store.ingest({ games: [{ ...game, versions: [{ version: '3', at: 12 }] }] })
+    const current = (await c.get()).games[0]
+    assert.deepEqual(current.deployments, [{ version: 'v2', at: 10 }])
+    assert.notEqual(current.revision, before.revision)
+    assert.equal(
+        (
+            await c.post('/actions', {
+                targetType: 'game',
+                targetId: game.id,
+                targetRevision: before.revision,
+                action: 'disable',
+                reason: 'Review',
+            })
+        ).status,
+        409,
+    )
 })

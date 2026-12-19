@@ -96,6 +96,17 @@ export function monitor(games: Game[], start: number) {
     }
 }
 
+// Operation parameters and results can repeat the entire prompt and response.
+export function withoutGenerationDetails(run: Generation): Generation {
+    return {
+        ...run,
+        request: undefined,
+        prompt: undefined,
+        response: undefined,
+        operations: run.operations.map((op) => ({ ...op, input: '', output: '' })),
+    }
+}
+
 export function traceLogs(generations: Generation[]): LogEntry[] {
     return generations.flatMap(({ at, traceId, sessionId, playerId, gameId, operations }) =>
         operations.map(

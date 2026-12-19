@@ -40,7 +40,7 @@ export function gateway(
                     return reply(401, { error: 'Policy authorization required.' })
                 const player = route.searchParams.get('playerId')
                 const game = route.searchParams.get('gameId')
-                if (!player || player.length > 512 || game === '' || (game && game.length > 512))
+                if (!player || player.length > 512 || game === '' || (game && [...game].length > 512))
                     return reply(400, { error: 'Invalid policy target.' })
                 return reply(200, store.policy(player, game, clock()))
             }
@@ -103,9 +103,10 @@ export function gateway(
                 return streamLogs(req, res, async () => {
                     const staff = await identify(req)
                     if (!staff) return null
-                    const logs = store.logs()
+                    const { logs, logCursor } = store.logPage()
                     return {
                         ...staff,
+                        logCursor,
                         environment: store.environment,
                         logs:
                             staff.role === 'viewer'

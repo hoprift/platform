@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { withPreview } from './preview.ts'
 import { preview } from 'vite'
-import type { Action } from '../contracts.ts'
+import type { Action, Snapshot } from '../contracts.ts'
 
 test('Ops console against the local mock API', async (t) => {
     const page = await withPreview(t)
@@ -65,9 +65,17 @@ test('Ops console against the local mock API', async (t) => {
 
     await t.test('follow a generation through Forma and Kern to the correlated logs and back', async () => {
         await open('history')
-        await main.getByLabel('Search generations').fill('tr-84010')
+        const search = main.getByLabel('Search generations')
+        // Two prompts in the same game and session must retain their own operation totals.
+        await search.fill('tr-84004')
+        await main.getByRole('cell', { name: /^11,152\s*51 charged$/ }).waitFor()
+        await search.fill('tr-84010')
+        await main.getByRole('cell', { name: /^6,272\s*24 charged$/ }).waitFor()
         await main.getByRole('link', { name: /View trace/ }).click()
         assert.equal(await main.getByLabel('Generation trace').inputValue(), 'tr-84010')
+        await main.getByText('6,272 · 24 charged', { exact: true }).waitFor()
+        await main.getByText('Request Forma · 0 images', { exact: true }).waitFor()
+        await main.getByText('Response Simulation passed', { exact: true }).waitFor()
         await main.getByText('simulation.validate').waitFor()
         await main.getByText('scene.build', { exact: true }).first().click()
         await main.getByText('Asset request timed out').waitFor()
@@ -93,14 +101,20 @@ test('Ops console against the local mock API', async (t) => {
         await main.getByRole('columnheader', { name: 'Packet loss' }).waitFor()
         await open('tokens')
         await main.getByLabel('Group by').selectOption('Service')
-        await main.getByRole('cell', { name: 'Kern' }).waitFor()
+        await main.getByRole('cell', { name: 'Kern', exact: true }).waitFor()
         // AI totals include retries. Cached and reasoning counts are already included in input/output.
         await main.getByText('367,012', { exact: true }).waitFor()
         await main.getByText('1,251', { exact: true }).waitFor()
+        const failures = main.locator('.token-stat').filter({ hasText: 'AI tokens on failed runs' })
+        assert.equal(await failures.locator('strong').innerText(), '45,320')
+        assert.match(await failures.innerText(), /23,680 tokens on failed steps · 37,720 tokens on all retries/)
         const buckets = main.getByRole('img', { name: /input .*output/ })
         assert.equal(await buckets.count(), 7)
         await main.getByLabel('Usage period').selectOption('6')
         assert.equal(await buckets.count(), 6)
+        // The six-hour window includes a cancelled run and a successful run with a failed first attempt.
+        assert.equal(await failures.locator('strong').innerText(), '15,500')
+        assert.match(await failures.innerText(), /4,224 tokens on failed steps · 2,624 tokens on all retries/)
     })
 
     await t.test('inspect a health alert, change the activity period and open a trace from search', async () => {
@@ -157,6 +171,71 @@ test('Ops console against the local mock API', async (t) => {
         await bell.click()
         await page.getByRole('link', { name: /riptide-2 has unusual activity.*28 disconnects/ }).click()
         assert.equal(await main.getByLabel('Search servers').inputValue(), 'riptide-2')
+    })
+    await t.test('group usage by model, service and service-qualified operation', async (t) => {
+        await open('tokens')
+        await page.route('**/api/ops', async (route) => {
+            const response = await route.fetch()
+            const data: Snapshot = await response.json()
+            data.generations = data.generations.slice(0, 3)
+            // Studio and Forma both run scene.build, and Forma retries the first call.
+            Object.assign(data.generations[0].operations[0], {
+                name: 'scene.build',
+                model: 'Planner',
+                config: 'temperature 0.8',
+                costUsd: 0.00001,
+            })
+            data.generations[1].operations[1].costUsd = 1
+            // The final retry is exactly one quarter of this trace's cost.
+            const calls = data.generations[2].operations
+            calls[0].costUsd = 0.002
+            calls[1].costUsd = 0.025
+            calls[2].costUsd = 0.009
+            calls[2].retry = true
+            await route.fulfill({ response, json: data })
+        })
+        t.after(() => page.unroute('**/api/ops'))
+        await page.reload()
+        async function totals(group: string) {
+            await main.getByLabel('Group by').selectOption(group)
+            return main
+                .getByRole('table', { name: 'Cost breakdown' })
+                .locator('tbody tr')
+                .evaluateAll((rows) =>
+                    Object.fromEntries(
+                        rows.map((row) => {
+                            const cells = row.querySelectorAll('td')
+                            return [cells[0].textContent, cells[4].textContent]
+                        }),
+                    ),
+                )
+        }
+        assert.deepEqual(await totals('Model'), { 'Atlas 3': '20,460', 'Atlas 3 Mini': '7,216', Planner: '1,312' })
+        assert.equal((await totals('Configuration'))['temperature 0.8'], '1,312')
+        await main.getByText('<$0.0001', { exact: true }).waitFor()
+        assert.deepEqual(await totals('Service'), { Studio: '7,216', Forma: '15,456', Kern: '6,316' })
+        assert.deepEqual(await totals('Operation'), {
+            'Studio · scene.build': '1,312',
+            'Studio · plan.edit': '5,904',
+            'Forma · scene.build': '15,456',
+            'Kern · simulation.validate': '6,316',
+        })
+        const costs = main.getByRole('table', { name: 'Expensive operations' })
+        await costs.getByText('$0.0090 · High', { exact: true }).waitFor()
+        const outlier = costs.getByRole('row').filter({ hasText: 'tr-84009' })
+        assert.equal(await outlier.locator('.badge').innerText(), '$1.0000 · High')
+        const retries = costs.getByRole('row').filter({ hasText: 'tr-84010' })
+        assert.equal(await retries.locator('.badge').innerText(), '$0.0086 · High')
+        await retries.getByRole('link').click()
+        assert.equal(await main.getByLabel('Generation trace').inputValue(), 'tr-84010')
+        await main.locator('.ops-timeline summary').first().click()
+        await main.getByText('Model Planner · Configuration temperature 0.8').waitFor()
+        await open('history')
+        for (const term of ['planner', 'temperature 0.8']) {
+            await main.getByLabel('Search generations').fill(term)
+            assert.equal(await main.locator('tbody tr').count(), 1)
+            await main.getByText('Atlas 3, Planner').waitFor()
+        }
     })
     await t.test('server-selected roles restrict deep links and private fields', async () => {
         for (const role of ['viewer', 'moderator']) {

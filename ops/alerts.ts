@@ -38,8 +38,9 @@ export function serverAlerts(servers: Server[], rules: AlertRules) {
         const online = status !== 'offline'
         const outage = rules.outage && !online
         const degraded = online && rules.performance && status === 'degraded'
-        const highPing = online && rules.performance && pingMs >= rules.pingMs
-        const abnormal = online && rules.abnormalActivity && disconnects >= rules.disconnects
+        const highPing = online && rules.performance && pingMs !== undefined && pingMs >= rules.pingMs
+        const abnormal =
+            online && rules.abnormalActivity && disconnects !== undefined && disconnects >= rules.disconnects
         return outage || degraded || highPing || abnormal ? [{ server, outage, degraded, highPing, abnormal }] : []
     })
 }

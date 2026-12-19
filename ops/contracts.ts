@@ -43,6 +43,10 @@ export interface Player {
     plan: string
     subscription: string
     balance: number
+    consumed?: number
+    transactionCount?: number
+    matchCount?: number
+    friendCount?: number
     transactions: { at: number; amount: number; description: string }[]
     friends: string[]
     matches: { gameId: string; at: number; result: string; minutes: number | null }[]
@@ -55,6 +59,7 @@ export interface Game {
     creatorId?: string
     createdAt?: number
     status: 'draft' | 'published' | 'unpublished' | 'disabled' | 'removed'
+    restoreStatus?: Game['status']
     deployments: { version: string; at: number }[]
     versions?: { version: string; at: number }[]
     plays?: number
@@ -70,14 +75,14 @@ export interface Server {
     players: number
     matches: number
     sessions: number
-    cpu: number
-    memory: number
-    networkMbps: number
-    fps: number
-    tickRate: number
-    pingMs: number
-    lossPct: number
-    disconnects: number
+    cpu?: number
+    memory?: number
+    networkMbps?: number
+    fps?: number
+    tickRate?: number
+    pingMs?: number
+    lossPct?: number
+    disconnects?: number
 }
 
 export interface Sample {
@@ -135,6 +140,9 @@ export interface AuditEntry {
 export interface Operation {
     service: 'Forma' | 'Kern' | 'Studio'
     name: string
+    // Omitted settings inherit the generation defaults independently.
+    model?: string
+    config?: string
     startMs: number
     durationMs: number
     status: 'success' | 'failed' | 'cancelled'
@@ -155,6 +163,8 @@ export interface Generation {
     gameId: string
     playerId: string
     at: number
+    request?: { kind: 'studio' | 'forma'; imageCount?: number }
+    detailsExpired?: boolean
     prompt?: string
     response?: string
     model: string

@@ -11,7 +11,7 @@ const periods = new Map([
     [168, 'Last 7 days'],
 ])
 const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 })
-const usd = (cost: number) => '$' + cost.toFixed(4)
+const usd = (cost: number) => (cost > 0 && cost < 0.00005 ? '<$0.0001' : '$' + cost.toFixed(4))
 const duration = (ms: number) => (ms >= 1000 ? (ms / 1000).toFixed(2) + ' s' : Math.round(ms) + ' ms')
 const tokens = (op: Operation) => op.inputTokens + op.outputTokens
 
@@ -20,21 +20,38 @@ function usage(operations: Operation[]) {
         (total, op) => {
             total.actual += tokens(op)
             total.cost += op.costUsd
+            if (op.status === 'failed') total.failedSteps += tokens(op)
             if (op.retry) total.retried += tokens(op)
             return total
         },
-        { actual: 0, cost: 0, retried: 0 },
+        { actual: 0, cost: 0, failedSteps: 0, retried: 0 },
     )
 }
 
 const groups = ['Game', 'Player', 'Session', 'Model', 'Configuration', 'Service', 'Operation'] as const
 type Group = (typeof groups)[number]
 
+function byCall(group: Group) {
+    return group === 'Service' || group === 'Operation' || group === 'Model' || group === 'Configuration'
+}
+
 function breakdown(runs: Generation[], group: Group) {
     // Charges belong to generations. Assigning them to individual calls would count them more than once.
-    if (group === 'Service' || group === 'Operation') {
-        const operations = runs.flatMap((run) => run.operations)
-        const rows = Map.groupBy(operations, (op) => (group === 'Service' ? op.service : op.service + ' · ' + op.name))
+    if (byCall(group)) {
+        const rows = new Map<string, Operation[]>()
+        for (const run of runs) {
+            for (const op of run.operations) {
+                const key = {
+                    Service: op.service,
+                    Operation: op.service + ' · ' + op.name,
+                    Model: op.model ?? run.model,
+                    Configuration: op.config ?? run.config,
+                }[group]
+                const items = rows.get(key)
+                if (items) items.push(op)
+                else rows.set(key, [op])
+            }
+        }
         return Array.from(rows, ([id, items]) => ({ id, items, charged: null, ...usage(items) }))
     }
     const rows = Map.groupBy(
@@ -44,8 +61,6 @@ function breakdown(runs: Generation[], group: Group) {
                 Game: run.gameId,
                 Player: run.playerId,
                 Session: run.sessionId,
-                Model: run.model,
-                Configuration: run.config,
             })[group],
     )
     return Array.from(rows, ([id, items]) => ({
@@ -68,7 +83,10 @@ function Status({ value }: { value: Generation['status'] }) {
     )
 }
 
-function name(data: Snapshot, id: string) {
+function name(data: Snapshot, id: string, group?: string | null) {
+    if (group === 'Session') return id
+    if (group === 'Game') return data.games.find((g) => g.id === id)?.name ?? id
+    if (group === 'Player') return data.players.find((p) => p.id === id)?.name ?? id
     return data.games.find((g) => g.id === id)?.name ?? data.players.find((p) => p.id === id)?.name ?? id
 }
 
@@ -101,7 +119,7 @@ function Timeline({ run }: { run: Generation }) {
                         </span>
                         <span>{duration(op.durationMs)}</span>
                         <span>
-                            {number(tokens(op))} tokens<small>{usd(op.costUsd)}</small>
+                            {number(tokens(op))} tokens<small>Est. {usd(op.costUsd)}</small>
                         </span>
                         <Status value={op.status} />
                     </summary>
@@ -109,6 +127,9 @@ function Timeline({ run }: { run: Generation }) {
                         <p>
                             Input <b>{number(op.inputTokens)}</b> ({number(op.cachedTokens)} cached) · Output{' '}
                             <b>{number(op.outputTokens)}</b> ({number(op.reasoningTokens)} reasoning)
+                        </p>
+                        <p>
+                            <b>Model</b> {op.model ?? run.model} · <b>Configuration</b> {op.config ?? run.config}
                         </p>
                         {op.input && (
                             <p>
@@ -126,6 +147,10 @@ function Timeline({ run }: { run: Generation }) {
             {!run.operations.length && <p>No operations recorded.</p>}
         </section>
     )
+}
+
+function inPeriod(at: number, now: number, hours: number) {
+    return at >= now - hours * hour && at <= now
 }
 
 function ConsumptionChart({ runs, now, hours }: { runs: Generation[]; now: number; hours: number }) {
@@ -165,14 +190,126 @@ function ConsumptionChart({ runs, now, hours }: { runs: Generation[]; now: numbe
     )
 }
 
+function ExpensiveOperations({ runs }: { runs: Generation[] }) {
+    const rows = runs.flatMap((run) => {
+        const runCost = usage(run.operations).cost
+        const groups = Map.groupBy(run.operations, (op) => op.service + ' · ' + op.name)
+        return Array.from(groups, ([operation, calls]) => ({
+            operation,
+            models: [...new Set(calls.map((op) => op.model ?? run.model))].join(', '),
+            run,
+            cost: usage(calls).cost,
+            retryCost: usage(calls.filter((op) => op.retry)).cost,
+            runCost,
+        }))
+    })
+    const comparisons = Array.from(Map.groupBy(rows, (row) => row.operation).values()).flatMap((peers) => {
+        peers.sort((a, b) => a.cost - b.cost)
+        const mid = Math.floor(peers.length / 2)
+        const median = peers.length % 2 ? peers[mid].cost : (peers[mid - 1].cost + peers[mid].cost) / 2
+        return peers
+            .filter((row) => row.cost > 0)
+            .map((row) => ({
+                ...row,
+                median,
+                expensive: peers.length >= 3 && row.cost >= 2 * median,
+                // The same decimal costs can round differently when summed across all calls.
+                costlyRetries:
+                    row.retryCost > 0 &&
+                    row.runCost - 4 * row.retryCost <= Number.EPSILON * row.runCost * row.run.operations.length,
+            }))
+    })
+    const flagged = comparisons.filter((row) => row.expensive || row.costlyRetries)
+    const ranked = (flagged.length ? flagged : comparisons).sort((a, b) => b.cost - a.cost)
+    return (
+        <section className="panel">
+            <div className="panel-head">
+                <h2>Expensive operations</h2>
+                <small>
+                    {flagged.length
+                        ? `${number(flagged.length)} flagged · highest costs first`
+                        : 'No flags · highest costs first'}
+                </small>
+            </div>
+            {ranked.length ? (
+                <>
+                    <div className="table-wrap">
+                        <table aria-label="Expensive operations">
+                            <thead>
+                                <tr>
+                                    <th>Operation per trace</th>
+                                    <th>Trace</th>
+                                    <th>Model</th>
+                                    <th>Est. cost</th>
+                                    <th>Median</th>
+                                    <th>Retry cost</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {ranked
+                                    .slice(0, 5)
+                                    .map(
+                                        ({
+                                            operation,
+                                            models,
+                                            run,
+                                            cost,
+                                            median,
+                                            retryCost,
+                                            expensive,
+                                            costlyRetries,
+                                        }) => (
+                                            <tr key={JSON.stringify([run.traceId, operation])}>
+                                                <td>{operation}</td>
+                                                <td>
+                                                    <a href={'#traces/' + encodeURIComponent(run.traceId)}>
+                                                        {run.traceId}
+                                                    </a>
+                                                </td>
+                                                <td>{models}</td>
+                                                <td>
+                                                    {expensive ? (
+                                                        <Badge tone="amber">{usd(cost)} · High</Badge>
+                                                    ) : (
+                                                        usd(cost)
+                                                    )}
+                                                </td>
+                                                <td>{usd(median)}</td>
+                                                <td>
+                                                    {costlyRetries ? (
+                                                        <Badge tone="amber">{usd(retryCost)} · High</Badge>
+                                                    ) : (
+                                                        usd(retryCost)
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        ),
+                                    )}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div className="panel-head">
+                        <small>
+                            Up to 5 results. We flag costs at least twice the median for the same service and operation
+                            across 3 or more traces, or retries costing at least 25% of the trace total.
+                        </small>
+                    </div>
+                </>
+            ) : (
+                <p className="empty">No positive operation costs in this period.</p>
+            )}
+        </section>
+    )
+}
+
 function Tokens({ data }: { data: Snapshot }) {
     const [hours, setHours] = useState(168)
     const [group, setGroup] = useState<Group>('Game')
-    const runs = data.generations.filter((run) => run.at >= data.now - hours * hour)
+    const runs = data.generations.filter((run) => inPeriod(run.at, data.now, hours))
     const totals = usage(runs.flatMap((r) => r.operations))
     const failed = usage(runs.filter((r) => r.status === 'failed').flatMap((r) => r.operations))
     const rows = breakdown(runs, group).sort((a, b) => b.cost - a.cost)
-    const byStep = group === 'Service' || group === 'Operation'
+    const byStep = byCall(group)
     return (
         <>
             <div className="metrics">
@@ -188,7 +325,8 @@ function Tokens({ data }: { data: Snapshot }) {
                 </section>
                 <section className="panel padded token-stat">
                     AI tokens on failed runs<strong>{number(failed.actual)}</strong>
-                    {number(totals.retried)} tokens on all retries
+                    Across all runs · {number(totals.failedSteps)} tokens on failed steps · {number(totals.retried)}{' '}
+                    tokens on all retries
                 </section>
             </div>
             <section className="panel">
@@ -229,7 +367,7 @@ function Tokens({ data }: { data: Snapshot }) {
                     </label>
                 </div>
                 <div className="table-wrap">
-                    <table>
+                    <table aria-label="Cost breakdown">
                         <thead>
                             <tr>
                                 <th>{group}</th>
@@ -249,11 +387,20 @@ function Tokens({ data }: { data: Snapshot }) {
                                 return (
                                     <tr key={row.id}>
                                         <td>
-                                            {byStep || group === 'Model' || group === 'Configuration' ? (
+                                            {byStep ? (
                                                 row.id
                                             ) : (
-                                                <a href={'#history/' + row.id + '?hours=' + hours}>
-                                                    {name(data, row.id)}
+                                                <a
+                                                    href={
+                                                        '#history/' +
+                                                        encodeURIComponent(row.id) +
+                                                        '?hours=' +
+                                                        hours +
+                                                        '&group=' +
+                                                        group
+                                                    }
+                                                >
+                                                    {name(data, row.id, group)}
                                                 </a>
                                             )}
                                         </td>
@@ -282,18 +429,45 @@ function Tokens({ data }: { data: Snapshot }) {
                 </div>
                 {!rows.length && <p className="empty">No costs in this period.</p>}
             </section>
+            <ExpensiveOperations runs={runs} />
         </>
     )
 }
 
-function History({ data, id, runs, hours }: { data: Snapshot; id?: string; runs: Generation[]; hours: number }) {
+function matchesGroup(run: Generation, group: string | null, id: string) {
+    if (group === 'Session') return run.sessionId === id
+    if (group === 'Player') return run.playerId === id
+    if (group === 'Game') return run.gameId === id
+    return [run.playerId, run.gameId, run.sessionId].includes(id)
+}
+
+const historyTime = new Intl.DateTimeFormat('en-US', {
+    dateStyle: 'medium',
+    timeStyle: 'medium',
+    hourCycle: 'h23',
+})
+
+function History({
+    data,
+    id,
+    runs,
+    hours,
+    group,
+}: {
+    data: Snapshot
+    id?: string
+    runs: Generation[]
+    hours: number
+    group: string | null
+}) {
     const [search, setSearch] = useState('')
     const [status, setStatus] = useState('')
+    const [order, setOrder] = useState('newest')
     const period = periods.get(hours)
-    const filters = [id && name(data, id), period].filter(Boolean).join(' · ')
+    const filters = [id && name(data, id, group), period].filter(Boolean).join(' · ')
     const rows = runs.filter((r) => {
-        if (id && ![r.playerId, r.gameId, r.sessionId].includes(id)) return false
-        if (period && r.at < data.now - hours * hour) return false
+        if (id && !matchesGroup(r, group, id)) return false
+        if (period && !inPeriod(r.at, data.now, hours)) return false
         if (status && r.status !== status) return false
         const fields = [
             r.prompt,
@@ -306,16 +480,17 @@ function History({ data, id, runs, hours }: { data: Snapshot; id?: string; runs:
             r.version,
             name(data, r.playerId),
             name(data, r.gameId),
-            ...r.operations.map((op) => op.name),
+            ...r.operations.flatMap((op) => [op.name, op.model, op.config]),
         ]
         return fields.join(' ').toLowerCase().includes(search.trim().toLowerCase())
     })
+    if (order === 'oldest') rows.sort((a, b) => a.at - b.at)
     return (
         <section className="panel">
             <div className="toolbar padded">
                 <TextSearch
                     label="Search generations"
-                    placeholder="Search games, players, sessions or traces"
+                    placeholder="Search games, traces, models or settings"
                     value={search}
                     set={setSearch}
                 />
@@ -324,6 +499,10 @@ function History({ data, id, runs, hours }: { data: Snapshot; id?: string; runs:
                     <option value="success">Success</option>
                     <option value="failed">Failed</option>
                     <option value="cancelled">Cancelled</option>
+                </select>
+                <select aria-label="Generation order" value={order} onChange={(e) => setOrder(e.target.value)}>
+                    <option value="newest">Newest first</option>
+                    <option value="oldest">Oldest first</option>
                 </select>
                 {filters && (
                     <a className="button" href="#history">
@@ -352,7 +531,9 @@ function History({ data, id, runs, hours }: { data: Snapshot; id?: string; runs:
                                         <div className="creation-game">
                                             <GameIcon id={run.gameId} />
                                             <span>
-                                                <a href={'#games/' + run.gameId}>{name(data, run.gameId)}</a>
+                                                <a href={'#games/' + encodeURIComponent(run.gameId)}>
+                                                    {name(data, run.gameId)}
+                                                </a>
                                                 <small>
                                                     <a href={'#players/' + run.playerId}>{name(data, run.playerId)}</a>
                                                 </small>
@@ -364,14 +545,19 @@ function History({ data, id, runs, hours }: { data: Snapshot; id?: string; runs:
                                             {run.prompt ?? run.traceId}
                                         </a>
                                         <small>
-                                            {dateTime(run.at)} · {run.version ?? 'No version'}
+                                            {historyTime.format(run.at)} · {run.version ?? 'No version'}
                                         </small>
                                     </td>
                                     <td>
                                         <Status value={run.status} />
                                     </td>
                                     <td>
-                                        {run.model}
+                                        {[
+                                            ...new Set([
+                                                run.model,
+                                                ...run.operations.map((op) => op.model ?? run.model),
+                                            ]),
+                                        ].join(', ')}
                                         <small>{duration(run.durationMs)}</small>
                                     </td>
                                     <td>
@@ -422,16 +608,30 @@ function Trace({ data, run, runs }: { data: Snapshot; run: Generation; runs: Gen
                 <div className="toolbar">
                     <GameIcon id={run.gameId} />
                     <h2>
-                        <a href={'#games/' + run.gameId}>{name(data, run.gameId)}</a> {run.version}
+                        <a href={'#games/' + encodeURIComponent(run.gameId)}>{name(data, run.gameId)}</a> {run.version}
                     </h2>
                     <Status value={run.status} />
                 </div>
-                {run.prompt ? (
-                    <p>{run.prompt}</p>
-                ) : (
+                {data.role !== 'admin' ? (
                     <p className="muted">Prompt and operation details are restricted.</p>
+                ) : run.detailsExpired ? (
+                    <p className="muted">Request and response expired after 7 days.</p>
+                ) : (
+                    <>
+                        <p>
+                            <b>Request</b>{' '}
+                            {run.request ? (run.request.kind === 'forma' ? 'Forma' : 'Studio') : 'Details unavailable'}
+                            {run.request?.imageCount !== undefined &&
+                                ` · ${number(run.request.imageCount)} ${run.request.imageCount === 1 ? 'image' : 'images'}`}
+                        </p>
+                        <p>
+                            <b>Prompt</b> {run.prompt || 'Unavailable'}
+                        </p>
+                        <p className="muted">
+                            <b>Response</b> {run.response || 'Unavailable'}
+                        </p>
+                    </>
                 )}
-                {run.response && <p className="muted">{run.response}</p>}
                 <dl>
                     <div>
                         <dt>Creator</dt>
@@ -442,12 +642,16 @@ function Trace({ data, run, runs }: { data: Snapshot; run: Generation; runs: Gen
                     <div>
                         <dt>Session</dt>
                         <dd>
-                            <a href={'#history/' + run.sessionId}>{run.sessionId}</a>
+                            <a href={'#history/' + encodeURIComponent(run.sessionId) + '?group=Session'}>
+                                {run.sessionId}
+                            </a>
                         </dd>
                     </div>
                     <div>
-                        <dt>{run.model}</dt>
-                        <dd>{run.config}</dd>
+                        <dt>Model · Configuration</dt>
+                        <dd>
+                            {run.model} · {run.config || 'Unavailable'}
+                        </dd>
                     </div>
                     <div>
                         <dt>AI tokens</dt>
@@ -471,16 +675,18 @@ export function Creation({
     id,
     data,
     hours,
+    group,
 }: {
     page: 'tokens' | 'history' | 'traces'
     id?: string
     data: Snapshot
     hours: number
+    group: string | null
 }) {
     if (data.role === 'viewer') return <div className="panel empty">Creation data requires moderator access.</div>
     if (page === 'tokens') return <Tokens data={data} />
     const runs = data.generations.toSorted((a, b) => b.at - a.at)
-    if (page === 'history') return <History data={data} id={id} runs={runs} hours={hours} />
+    if (page === 'history') return <History data={data} id={id} runs={runs} hours={hours} group={group} />
     const run = id ? runs.find((r) => r.traceId === id) : runs[0]
     return run ? (
         <Trace data={data} run={run} runs={runs} />

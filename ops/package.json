@@ -10,7 +10,8 @@
     "test": "node --test --test-concurrency=3 tests/*.test.ts",
     "format": "oxfmt --check .",
     "lint": "oxlint --deny-warnings .",
-    "pretest": "npm run build"
+    "pretest": "npm run build",
+    "start": "node server/start.ts"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",

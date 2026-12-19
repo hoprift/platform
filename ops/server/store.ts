@@ -3,8 +3,14 @@ import { randomUUID } from 'node:crypto'
 import type { Snapshot, Game, Player, Report, LogEntry, Server, Generation, Sample, AuditEntry } from '../contracts.ts'
 import { defaultRules, type AlertRules } from '../alerts.ts'
 import { batchSchema } from './schema.ts'
+import { withoutGenerationDetails } from './telemetry.ts'
 
 const day = 86_400_000
+
+function applyRetention(run: Generation, now: number): Generation {
+    if (run.detailsExpired || run.at >= now - 7 * day) return run
+    return { ...withoutGenerationDetails(run), detailsExpired: true }
+}
 
 // One writer owns the console database. All read-modify-write cycles run synchronously
 // inside a transaction, including receipt of the audit record for each decision.
@@ -19,6 +25,9 @@ export function openStore(filename: string, environment: Exclude<Snapshot['envir
             PRIMARY KEY (kind,id)
         );
         CREATE INDEX IF NOT EXISTS records_at ON records (kind,at DESC);
+        CREATE TABLE IF NOT EXISTS releases (
+            game TEXT NOT NULL, version TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(game,at,version)
+        );
         CREATE TABLE IF NOT EXISTS audit (id TEXT PRIMARY KEY, at INTEGER NOT NULL, payload TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS audit_at ON audit (at DESC);
         CREATE INDEX IF NOT EXISTS policy_warnings ON audit (json_extract(payload,'$.targetId'),at DESC)
@@ -61,6 +70,16 @@ export function openStore(filename: string, environment: Exclude<Snapshot['envir
         db.close()
         throw Error('A separate Ops database is required for each environment.')
     }
+    const publish = db.prepare('INSERT OR IGNORE INTO releases VALUES (?,?,?)')
+    const releases = db.prepare('SELECT version, at FROM releases WHERE game=? ORDER BY at DESC LIMIT 1000')
+    // Release jobs may finish before their corresponding catalog record arrives.
+    function withReleases(game: Pick<Game, 'id' | 'deployments'>) {
+        const events = releases.all(game.id).map(({ version, at }) => ({ version: String(version), at: Number(at) }))
+        const versions = new Map(
+            [...events, ...game.deployments].map((item) => [JSON.stringify([item.at, item.version]), item]),
+        )
+        return [...versions.values()].sort((a, b) => b.at - a.at).slice(0, 1000)
+    }
     function ingest(input: unknown, now = Date.now()) {
         const batch = batchSchema.parse(input)
         return transaction(() => {
@@ -74,23 +93,50 @@ export function openStore(filename: string, environment: Exclude<Snapshot['envir
                     suspendedUntil: prior?.suspendedUntil,
                 })
             }
+            for (const release of batch.deployments ?? []) {
+                if (!publish.run(release.gameId, release.version, release.at).changes) continue
+                const game = one<Game>('game', release.gameId)
+                if (game)
+                    save('game', game.id, now, { ...game, deployments: withReleases(game), revision: randomUUID() })
+            }
             for (const game of batch.games ?? []) {
+                game.deployments = withReleases(game)
                 const prior = one<Game>('game', game.id)
                 // Catalog updates must never undo a sanction or transfer ownership.
                 if (prior && prior.creatorId !== game.creatorId) throw Error('Game creator changed')
-                const stack = one<string[]>('previous', game.id)
+                const stack = one<Game['status'][]>('previous', game.id)
+                // A local sanction overlays the latest catalog state. A source removal supersedes it.
+                const changed = stack?.length && (game.status === 'removed' || stack[0] !== game.status)
+                if (stack && changed) {
+                    if (game.status === 'removed') stack.length = 0
+                    else stack[0] = game.status
+                    save('previous', game.id, now, stack)
+                }
                 const status = stack?.length && prior ? prior.status : game.status
-                const revision = prior && prior.status === status ? prior.revision : randomUUID()
+                const sameContent =
+                    prior &&
+                    prior.name === game.name &&
+                    JSON.stringify(prior.versions) === JSON.stringify(game.versions) &&
+                    JSON.stringify(prior.deployments) === JSON.stringify(game.deployments)
+                const revision =
+                    prior && sameContent && prior.status === status && !changed ? prior.revision : randomUUID()
                 save('game', game.id, now, { ...game, status, revision })
             }
             for (const report of batch.reports ?? []) {
                 if (!one('report', report.id)) save('report', report.id, now, { ...report, status: 'open' })
             }
             for (const server of batch.servers ?? []) save('server', server.id, now, server)
+            if (batch.api) {
+                const current = serverWindow(now)
+                const players = current.reduce((n, s) => n + s.players, 0)
+                const matches = current.reduce((n, s) => n + s.matches, 0)
+                save('sample', String(batch.api.at), batch.api.at, { ...batch.api, players, matches })
+            }
             for (const sample of batch.history ?? []) save('sample', String(sample.at), sample.at, sample)
             for (const log of batch.logs ?? [])
                 save('log', log.spanId ? log.traceId + '/' + log.spanId + '/' + log.at : randomUUID(), log.at, log)
-            for (const run of batch.generations ?? []) save('generation', run.traceId, run.at, run)
+            for (const run of batch.generations ?? [])
+                if (run.at >= now - 30 * day) save('generation', run.traceId, run.at, applyRetention(run, now))
         })
     }
     function expire(now = Date.now()) {
@@ -98,9 +144,15 @@ export function openStore(filename: string, environment: Exclude<Snapshot['envir
             prune.run('log', now - 14 * day)
             prune.run('sample', now - 14 * day)
             prune.run('generation', now - 30 * day)
-            db.prepare(
-                "UPDATE records SET payload=json_remove(payload,'$.prompt','$.response') WHERE kind='generation' AND at<? AND (json_type(payload,'$.prompt') IS NOT NULL OR json_type(payload,'$.response') IS NOT NULL)",
-            ).run(now - 7 * day)
+            const expired = db
+                .prepare(
+                    "SELECT payload FROM records WHERE kind='generation' AND at<? AND json_extract(payload,'$.detailsExpired') IS NULL",
+                )
+                .all(now - 7 * day)
+            for (const row of expired) {
+                const run = JSON.parse(String(row.payload)) as Generation
+                save('generation', run.traceId, run.at, applyRetention(run, now))
+            }
             db.prepare("DELETE FROM audit WHERE at<? AND json_extract(payload,'$.targetType')='console'").run(
                 Math.min(now, Date.now() - 1000) - 365 * day,
             )
@@ -135,6 +187,17 @@ export function openStore(filename: string, environment: Exclude<Snapshot['envir
             logCursor: more ? Number(rows.at(-1)!.rowid) : undefined,
         }
     }
+    function serverWindow(now: number): Server[] {
+        return db
+            .prepare("SELECT at,payload FROM records WHERE kind='server'")
+            .all()
+            .map((row) => {
+                const server: Server = JSON.parse(String(row.payload))
+                if (now - Number(row.at) > 30_000 || server.status === 'offline')
+                    return { ...server, status: 'offline', players: 0, matches: 0, sessions: 0 }
+                return server
+            })
+    }
     function load(now: number) {
         const games = all<Game>('game')
         const previous = new Map<string, Game['status'][]>()
@@ -145,21 +208,15 @@ export function openStore(filename: string, environment: Exclude<Snapshot['envir
         const history = all<Sample>('sample', 17281)
             .reverse()
             .filter((sample) => sample.at >= now - day && sample.at <= now)
-        const servers: Server[] = db
-            .prepare("SELECT at,payload FROM records WHERE kind='server'")
-            .all()
-            .map((row) => {
-                const server: Server = JSON.parse(String(row.payload))
-                if (now - Number(row.at) > 30_000 || server.status === 'offline')
-                    return { ...server, status: 'offline', players: 0, matches: 0, sessions: 0 }
-                return server
-            })
+        const servers = serverWindow(now)
         return {
             games,
             previous,
             players: all<Player>('player'),
             reports: all<Report>('report'),
-            generations: all<Generation>('generation'),
+            generations: all<Generation>('generation')
+                .filter((run) => run.at >= now - 30 * day)
+                .map((run) => applyRetention(run, now)),
             ...logPage(),
             servers,
             history,

@@ -162,7 +162,9 @@ export function Alerts({
                                     : ' has unusual activity'}
                             <small>
                                 {server.region}
-                                {(degraded || highPing) && ' · ' + server.pingMs + ' ms ping'}
+                                {(degraded || highPing) &&
+                                    server.pingMs !== undefined &&
+                                    ' · ' + server.pingMs + ' ms ping'}
                                 {abnormal &&
                                     ' · ' +
                                         server.disconnects +

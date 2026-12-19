@@ -3,7 +3,7 @@ import type { Snapshot } from '../contracts.ts'
 
 export function useLiveLogs(snapshot: Snapshot, live: boolean): Snapshot {
     const { actor, role, environment } = snapshot
-    const [frame, setFrame] = useState<Pick<Snapshot, 'logs' | 'now'>>()
+    const [frame, setFrame] = useState<Pick<Snapshot, 'logs' | 'now' | 'logCursor'>>()
     useEffect(() => {
         if (!live || typeof EventSource === 'undefined') return
         const stream = new EventSource('/api/ops/stream')
@@ -14,7 +14,7 @@ export function useLiveLogs(snapshot: Snapshot, live: boolean): Snapshot {
                 setFrame(undefined)
                 return
             }
-            setFrame({ logs: data.logs, now: Number(event.lastEventId) })
+            setFrame({ logs: data.logs, logCursor: data.logCursor, now: Number(event.lastEventId) })
         }
         stream.addEventListener('expired', () => {
             stream.close()

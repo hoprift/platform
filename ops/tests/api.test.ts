@@ -3,6 +3,7 @@ import { once } from 'node:events'
 import { createServer } from 'node:http'
 import test, { type TestContext } from 'node:test'
 import { actions, type ModerationRequest, type Role, type Snapshot } from '../contracts.ts'
+import { staleTargetMessage } from '../actions.ts'
 import { createApi } from '../server/api.ts'
 import { monitor } from '../server/telemetry.ts'
 
@@ -88,7 +89,7 @@ test('the server scopes sensitive fields and ignores forged role and actor field
     assert(
         data.generations.length &&
             data.generations.every(
-                (g) => !g.prompt && !g.response && g.operations.every((op) => !op.input && !op.output),
+                (g) => !g.request && !g.prompt && !g.response && g.operations.every((op) => !op.input && !op.output),
             ),
     )
     await mod.post({ ...reviewed(data, player), role: 'admin', action: 'ban' }, 403)
@@ -254,16 +255,34 @@ test('a stale restore cannot lift a newer ban or resolve an open report', async 
 
 test('only one restore can pop a removal from a disabled game', async (t) => {
     const client = await api(t)
-    await client.post({ ...reviewed(await client.get(), game), action: 'disable' })
-    await client.post({ ...reviewed(await client.get(), game), action: 'remove' })
-    const restore = { ...reviewed(await client.get(), game), action: 'restore' }
+    const initial = await client.get()
+    await client.post({ ...reviewed(initial, game), action: 'disable', reason: '  Pending review  ' })
+    await client.post({ ...reviewed(await client.get(), game), action: 'remove', reason: 'Confirmed violation' })
+    const restore = { ...reviewed(await client.get(), game), action: 'restore', reason: 'Appeal accepted' }
     await client.post(restore)
     await client.post(restore, 409)
     const disabled = await client.get()
     assert.equal(disabled.games.find((g) => g.id === game.targetId)?.status, 'disabled')
     assert(!disabled.servers.some((s) => s.gameId === game.targetId))
-    await client.post({ ...reviewed(disabled, game), action: 'restore' })
-    assert((await client.get()).servers.some((s) => s.gameId === game.targetId))
+    await client.post({ ...reviewed(disabled, game), action: 'restore', reason: 'Asset replaced' })
+    const final = await client.get()
+    assert(final.servers.some((s) => s.gameId === game.targetId))
+    const history = (data: Snapshot) =>
+        data.audit.filter((entry) => entry.targetType === 'game' && entry.targetId === game.targetId)
+    const entries = history(final)
+    assert.deepEqual(entries.slice(5), history(initial))
+    assert.deepEqual(
+        entries
+            .slice(0, 5)
+            .map(({ action, before, after, success, reason }) => [action, before, after, success, reason]),
+        [
+            ['restore', 'disabled', 'published', true, 'Asset replaced'],
+            ['restore', 'disabled', 'disabled', false, staleTargetMessage],
+            ['restore', 'removed', 'disabled', true, 'Appeal accepted'],
+            ['remove', 'disabled', 'removed', true, 'Confirmed violation'],
+            ['disable', 'published', 'disabled', true, 'Pending review'],
+        ],
+    )
 })
 
 test('only admins may change alert thresholds, and every attempt leaves a safe audit record', async (t) => {
@@ -292,4 +311,15 @@ test('only admins may change alert thresholds, and every attempt leaves a safe a
         assert.deepEqual(JSON.parse(current.audit[0].after), current.alertRules)
         assert(!JSON.stringify(current.audit).includes('do-not-log'))
     }
+})
+
+test('the mock unpublished game has a real deployment to restore', async (t) => {
+    const client = await api(t, 'moderator')
+    const initial = await client.get()
+    const forge = initial.games.find((item) => item.id === 'forge')!
+    assert.equal(forge.restoreStatus, 'published')
+    await client.post({ ...reviewed(initial, { ...game, targetId: forge.id }), action: 'restore' })
+    const restored = (await client.get()).games.find((item) => item.id === forge.id)!
+    assert.equal(restored.status, 'published')
+    assert.deepEqual(restored.deployments, forge.deployments)
 })

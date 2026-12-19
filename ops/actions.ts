@@ -24,9 +24,11 @@ export function allowedActions(role: Role, target: Player | Game): Action[] {
         if (!target.creatorId) return []
         if (target.status === 'published') actions.push('disable', 'unpublish')
         if (
-            target.status === 'disabled' ||
-            target.status === 'unpublished' ||
-            (target.status === 'removed' && role === 'admin')
+            target.restoreStatus &&
+            (target.restoreStatus !== 'published' || target.deployments.length > 0) &&
+            (target.status === 'disabled' ||
+                target.status === 'unpublished' ||
+                (target.status === 'removed' && role === 'admin'))
         )
             actions.push('restore')
         if (role === 'admin' && target.status !== 'removed') actions.push('remove')

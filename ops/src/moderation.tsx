@@ -160,7 +160,7 @@ function Status({ value }: { value: Subject['status'] | Report['status'] }) {
 
 function SubjectLink({ target }: { target: Subject }) {
     return (
-        <a className="ops-subject" href={'#' + kind(target) + 's/' + target.id}>
+        <a className="ops-subject" href={'#' + kind(target) + 's/' + encodeURIComponent(target.id)}>
             {'plan' in target ? <Avatar name={target.name} /> : <GameIcon id={target.id} />}
             <span>
                 {target.name}
@@ -374,7 +374,13 @@ const accountDateTime = new Intl.DateTimeFormat('en-US', {
 })
 
 function Account({ data, player }: { data: Snapshot; player: Player }) {
-    const consumed = player.transactions.reduce((total, tx) => total - Math.min(0, tx.amount), 0)
+    const consumed = player.consumed ?? player.transactions.reduce((total, tx) => total - Math.min(0, tx.amount), 0)
+    const runs = data.generations.filter((run) => run.playerId === player.id)
+    const aiTokens = runs.reduce(
+        (total, run) => run.operations.reduce((sum, op) => sum + op.inputTokens + op.outputTokens, total),
+        0,
+    )
+    const firstRun = runs.reduce((first, run) => Math.min(first, run.at), data.now)
     const friends = [...new Set(player.friends)]
     const profiles = new Map(data.players.map((p) => [p.id, p]))
     const games = data.games.filter((g) => g.creatorId === player.id)
@@ -405,9 +411,23 @@ function Account({ data, player }: { data: Snapshot; player: Player }) {
                 <dd>{number(player.balance)}</dd>
             </div>
             <div>
-                <dt>Tokens consumed</dt>
+                <dt>
+                    {player.consumed === undefined
+                        ? 'Tokens debited (listed transactions)'
+                        : 'Tokens consumed (lifetime charges)'}
+                </dt>
                 <dd>{number(consumed)}</dd>
             </div>
+            {data.role !== 'viewer' && (
+                <div>
+                    <dt>AI tokens (input + output)</dt>
+                    <dd>
+                        {runs.length
+                            ? `${number(aiTokens)} across ${number(runs.length)} recorded ${runs.length === 1 ? 'generation' : 'generations'} since ${accountDateTime.format(firstRun)}`
+                            : 'No recorded generations'}
+                    </dd>
+                </div>
+            )}
             {player.status === 'suspended' && player.suspendedUntil !== undefined && (
                 <div>
                     <dt>Suspended until</dt>
@@ -421,7 +441,12 @@ function Account({ data, player }: { data: Snapshot; player: Player }) {
                 </div>
             )}
             <div>
-                <dt>Friends</dt>
+                <dt>
+                    Friends
+                    {player.friendCount && player.friendCount > friends.length
+                        ? ` (first ${number(friends.length)} of ${number(player.friendCount)})`
+                        : ''}
+                </dt>
                 <dd>
                     {friends.length
                         ? friends.map((id) => {
@@ -442,7 +467,7 @@ function Account({ data, player }: { data: Snapshot; player: Player }) {
                 <dd>
                     {games.length
                         ? games.map((g) => (
-                              <a key={g.id} href={'#games/' + g.id}>
+                              <a key={g.id} href={'#games/' + encodeURIComponent(g.id)}>
                                   {g.name}
                               </a>
                           ))
@@ -455,6 +480,8 @@ function Account({ data, player }: { data: Snapshot; player: Player }) {
 
 function GameFacts({ data, game }: { data: Snapshot; game: Game }) {
     const servers = data.servers.filter((s) => s.gameId === game.id && s.status !== 'offline')
+    const runs = data.generations.filter((run) => run.gameId === game.id)
+    const tokens = runs.flatMap((run) => run.operations).reduce((sum, op) => sum + op.inputTokens + op.outputTokens, 0)
     return (
         <dl className="subject-facts">
             <div>
@@ -481,6 +508,18 @@ function GameFacts({ data, game }: { data: Snapshot; game: Game }) {
                 <dt>Active matches</dt>
                 <dd>{number(servers.reduce((n, s) => n + s.matches, 0))}</dd>
             </div>
+            {data.role !== 'viewer' && (
+                <>
+                    <div>
+                        <dt>Total AI tokens</dt>
+                        <dd>{number(tokens)}</dd>
+                    </div>
+                    <div>
+                        <dt>Tokens charged</dt>
+                        <dd>{number(runs.reduce((sum, run) => sum + run.charged, 0))}</dd>
+                    </div>
+                </>
+            )}
         </dl>
     )
 }
@@ -507,7 +546,12 @@ function Activity({ target, data }: { target: Subject; data: Snapshot }) {
                     />
                 )}
                 <Records
-                    title="Token transactions"
+                    title={
+                        'Token transactions' +
+                        (target.transactionCount && target.transactionCount > target.transactions.length
+                            ? ` (latest ${number(target.transactions.length)} of ${number(target.transactionCount)})`
+                            : '')
+                    }
                     fields={['Time', 'Description', 'Amount']}
                     rows={target.transactions
                         .toSorted((a, b) => b.at - a.at)
@@ -518,13 +562,18 @@ function Activity({ target, data }: { target: Subject; data: Snapshot }) {
                         ])}
                 />
                 <Records
-                    title="Match history"
+                    title={
+                        'Match history' +
+                        (target.matchCount && target.matchCount > target.matches.length
+                            ? ` (latest ${number(target.matches.length)} of ${number(target.matchCount)})`
+                            : '')
+                    }
                     fields={['Time', 'Game', 'Result', 'Playtime']}
                     rows={target.matches
                         .toSorted((a, b) => b.at - a.at)
                         .map((match) => [
                             accountDateTime.format(match.at),
-                            <a href={'#games/' + match.gameId}>
+                            <a href={'#games/' + encodeURIComponent(match.gameId)}>
                                 {data.games.find((g) => g.id === match.gameId)?.name ?? match.gameId}
                             </a>,
                             match.result,
@@ -543,11 +592,11 @@ function Activity({ target, data }: { target: Subject; data: Snapshot }) {
                     .map((s) => [
                         s.id,
                         number(s.players),
-                        s.fps,
-                        s.tickRate + ' Hz',
-                        s.pingMs + ' ms',
-                        s.lossPct + '%',
-                        s.disconnects,
+                        s.fps === undefined ? '—' : s.fps,
+                        s.tickRate === undefined ? '—' : s.tickRate + ' Hz',
+                        s.pingMs === undefined ? '—' : s.pingMs + ' ms',
+                        s.lossPct === undefined ? '—' : s.lossPct + '%',
+                        s.disconnects === undefined ? '—' : s.disconnects,
                     ])}
             />
             {target.versions && (
@@ -590,7 +639,7 @@ export function Moderation({ page, id, publishedOnly, data, submit }: Props) {
     const history = data.audit.filter(sameTarget)
     const creationLink = data.role !== 'viewer' &&
         ('plan' in target || target.creatorId || data.generations.some((run) => run.gameId === target.id)) && (
-            <a className="subject-back" href={'#history/' + target.id}>
+            <a className="subject-back" href={'#history/' + encodeURIComponent(target.id) + '?group=Game'}>
                 Creation history <ChevronRight size={16} />
             </a>
         )
@@ -613,7 +662,7 @@ export function Moderation({ page, id, publishedOnly, data, submit }: Props) {
                             </p>
                             <div className="toolbar">
                                 {creationLink}
-                                <a href={'#logs/' + target.id}>Search logs for {target.id}</a>
+                                <a href={'#logs/' + encodeURIComponent(target.id)}>Search logs for {target.id}</a>
                             </div>
                         </div>
                     )}

@@ -307,7 +307,7 @@ export function Logs({ data, id, live }: { data: Snapshot; id?: string; live: bo
                                         {request.length > 0 && <small>{request.join(' · ')}</small>}
                                         <div className="log-links">
                                             {log.gameId && (
-                                                <a href={'#games/' + log.gameId}>
+                                                <a href={'#games/' + encodeURIComponent(log.gameId)}>
                                                     {recordLabel(
                                                         log.gameId,
                                                         games.find((g) => g.id === log.gameId)?.name,
@@ -323,7 +323,9 @@ export function Logs({ data, id, live }: { data: Snapshot; id?: string; live: bo
                                                 </a>
                                             )}
                                             {data.role !== 'viewer' && log.sessionId && (
-                                                <a href={'#history/' + log.sessionId}>{log.sessionId}</a>
+                                                <a href={'#history/' + log.sessionId + '?group=Session'}>
+                                                    {log.sessionId}
+                                                </a>
                                             )}
                                         </div>
                                     </td>
@@ -419,7 +421,11 @@ export function Audit({ data }: { data: Snapshot }) {
                                         {entry.targetType === 'console' ? (
                                             entry.targetId
                                         ) : (
-                                            <a href={'#' + entry.targetType + 's/' + entry.targetId}>
+                                            <a
+                                                href={
+                                                    '#' + entry.targetType + 's/' + encodeURIComponent(entry.targetId)
+                                                }
+                                            >
                                                 {entry.targetId}
                                             </a>
                                         )}

@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Snapshot } from '../contracts.ts'
 
-type LogWindow = Pick<Snapshot, 'actor' | 'role' | 'environment' | 'logs'>
+type LogWindow = Pick<Snapshot, 'actor' | 'role' | 'environment' | 'logs' | 'logCursor'>
 
 // Each read must recheck access and return only logs visible to that operator.
 // Sending the complete current window lets a reconnect recover missed changes.
@@ -33,7 +33,7 @@ export function streamLogs(req: IncomingMessage, res: ServerResponse, read: () =
                 else res.writeHead(401).end()
                 return
             }
-            const { actor, role, environment, logs } = current
+            const { actor, role, environment, logs, logCursor } = current
             if (!res.headersSent) {
                 identity = key
                 res.writeHead(200, {
@@ -44,7 +44,7 @@ export function streamLogs(req: IncomingMessage, res: ServerResponse, read: () =
                 res.write('retry: 2000\n\n')
             }
             if (!res.writableNeedDrain) {
-                const payload = JSON.stringify({ actor, role, environment, logs })
+                const payload = JSON.stringify({ actor, role, environment, logs, logCursor })
                 if (payload !== previous) {
                     res.write(`id: ${now}\ndata: ${payload}\n\n`)
                     previous = payload

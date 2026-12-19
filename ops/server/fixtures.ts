@@ -97,6 +97,7 @@ function generation(game: Game, scene: string, index: number, at: number): Gener
         playerId: game.creatorId!,
         traceId: 'tr-' + (84010 - index),
         sessionId: 's-' + game.id + '-' + Math.floor(index / 12),
+        request: { kind: 'forma', imageCount: 0 },
         prompt,
         response,
         operations,

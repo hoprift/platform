@@ -42,7 +42,7 @@ test('paused logs survive ordinary polls but never cross actor, environment or r
     assert(affectedPlayer && affectedGame)
     const links = logs
         .locator('.log-links')
-        .filter({ has: page.locator(`a[href="#history/${entry.sessionId}"]`) })
+        .filter({ has: page.locator(`a[href="#history/${entry.sessionId}?group=Session"]`) })
         .first()
     assert.equal(
         await links.locator(`a[href="#players/${entry.playerId}"]`).innerText(),
@@ -52,7 +52,10 @@ test('paused logs survive ordinary polls but never cross actor, environment or r
         await links.locator(`a[href="#games/${entry.gameId}"]`).innerText(),
         `${affectedGame.name} (${entry.gameId})`,
     )
-    assert.equal(await links.locator(`a[href="#history/${entry.sessionId}"]`).innerText(), entry.sessionId)
+    assert.equal(
+        await links.locator(`a[href="#history/${entry.sessionId}?group=Session"]`).innerText(),
+        entry.sessionId,
+    )
     const controls = page.locator('.log-controls')
     await controls.getByLabel('Players').selectOption(entry.playerId)
     const byPlayer = admin.logs.filter((log) => log.playerId === entry.playerId)

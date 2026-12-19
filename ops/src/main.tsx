@@ -60,7 +60,7 @@ function SearchDialog({ data, close }: { data: Snapshot; close: () => void }) {
         ...visiblePages(data).flatMap(([group, entries]) =>
             entries.map((page) => ({ label: pages[page][0], id: page, group })),
         ),
-        ...data.games.map((g) => ({ label: g.name, id: 'games/' + g.id, group: 'Game' })),
+        ...data.games.map((g) => ({ label: g.name, id: 'games/' + encodeURIComponent(g.id), group: 'Game' })),
         ...data.players.map((p) => ({ label: p.name, id: 'players/' + p.id, group: 'Player' })),
         ...data.servers.map((s) => ({ label: s.id, id: 'servers/' + s.id, group: 'Server' })),
         ...data.generations.map((g) => ({ label: g.traceId, id: 'traces/' + g.traceId, group: 'Trace' })),
@@ -215,7 +215,13 @@ function App() {
         )
 
     const [path, query] = route.slice(1).split('?')
-    const [slug, id] = path.split('/')
+    const [slug, rawId] = path.split('/')
+    let id: string | undefined
+    try {
+        if (rawId) id = decodeURIComponent(rawId)
+    } catch {
+        // A malformed bookmark opens the section without selecting a record.
+    }
     const params = new URLSearchParams(query)
     const sections = visiblePages(data)
     const page = sections.flatMap(([, items]) => items).find((key) => key === slug) ?? 'overview'
@@ -310,7 +316,13 @@ function App() {
                         />
                     )}
                     {(page === 'tokens' || page === 'history' || page === 'traces') && (
-                        <Creation page={page} id={id} data={data} hours={Number(params.get('hours'))} />
+                        <Creation
+                            page={page}
+                            id={id}
+                            data={data}
+                            hours={Number(params.get('hours'))}
+                            group={params.get('group')}
+                        />
                     )}
                 </main>
             </div>

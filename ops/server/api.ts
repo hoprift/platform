@@ -6,7 +6,7 @@ import { actions } from '../contracts.ts'
 import type { AuditEntry, Game, ModerationRequest, Player, Role, Snapshot } from '../contracts.ts'
 import { streamLogs } from './stream.ts'
 import { fixtures } from './fixtures.ts'
-import { monitor, traceLogs } from './telemetry.ts'
+import { monitor, traceLogs, withoutGenerationDetails } from './telemetry.ts'
 
 const day = 86_400_000
 
@@ -60,6 +60,9 @@ export function operate(
     const { role, actor, environment } = identity
     const { games, players, generations, audit, reports, previous, metrics } = state
     const viewer = role === 'viewer'
+    function reviewedGame(game: Game): Game {
+        return { ...game, restoreStatus: previous.get(game.id)?.at(-1) }
+    }
     function snapshot(now: number): Snapshot {
         if (!viewer && !state.opened) {
             audit.unshift({
@@ -85,7 +88,9 @@ export function operate(
             now,
             servers,
             history,
-            games: viewer ? games.map((g) => ({ ...g, creatorId: g.creatorId && 'community' })) : games,
+            games: viewer
+                ? games.map((g) => ({ ...g, creatorId: g.creatorId && 'community' }))
+                : games.map(reviewedGame),
             logCursor,
             logs: viewer
                 ? logs.map((log) => ({
@@ -99,16 +104,7 @@ export function operate(
             players: viewer ? [] : role === 'admin' ? players : players.map((p) => ({ ...p, email: undefined })),
             audit: viewer ? [] : audit,
             reports: viewer ? [] : reports,
-            generations: viewer
-                ? []
-                : role === 'admin'
-                  ? generations
-                  : generations.map((run) => ({
-                        ...run,
-                        prompt: undefined,
-                        response: undefined,
-                        operations: run.operations.map((op) => ({ ...op, input: '', output: '' })),
-                    })),
+            generations: viewer ? [] : role === 'admin' ? generations : generations.map(withoutGenerationDetails),
         }
     }
 
@@ -149,7 +145,8 @@ export function operate(
         if (targetRevision !== target.revision) return reject(409, staleTargetMessage)
         if (reportId !== undefined && (!report || report.status !== 'open'))
             return reject(409, 'Report unavailable for this target.')
-        if (action === 'dismiss' ? !report : !allowedActions(role, target).includes(action))
+        const reviewed = 'restrictions' in target ? target : reviewedGame(target)
+        if (action === 'dismiss' ? !report : !allowedActions(role, reviewed).includes(action))
             return reject(403, 'Action unavailable for this role or target.')
 
         if ('restrictions' in target) {
@@ -169,7 +166,7 @@ export function operate(
             }
         } else {
             const stack = previous.get(target.id) ?? []
-            if (action === 'restore') target.status = stack.pop() ?? 'published'
+            if (action === 'restore') target.status = stack.pop()!
             if (action === 'disable' || action === 'unpublish' || action === 'remove') {
                 stack.push(target.status)
                 previous.set(target.id, stack)
@@ -249,7 +246,9 @@ export function createApi(role: Role, clock = Date.now) {
     const traces = traceLogs(seed.generations)
     const state: OpsState = {
         ...seed,
-        previous: new Map(),
+        previous: new Map(
+            seed.games.filter((game) => game.status === 'unpublished').map((game) => [game.id, ['published']]),
+        ),
         alertRules: defaultRules,
         opened: false,
         metrics(now) {

@@ -288,7 +288,7 @@ function DeployedGames({ data }: { data: Snapshot }) {
                             return (
                                 <tr key={game.id}>
                                     <td>
-                                        <a href={'#games/' + game.id}>
+                                        <a href={'#games/' + encodeURIComponent(game.id)}>
                                             <GameIcon id={game.id} />
                                             {game.name}
                                         </a>
@@ -507,7 +507,7 @@ export function Servers({ data, id, live }: { data: Snapshot; id?: string; live:
                             {rows.map((s) => (
                                 <tr key={s.id}>
                                     <td>
-                                        <a href={'#games/' + s.gameId}>{s.id}</a>
+                                        <a href={'#games/' + encodeURIComponent(s.gameId)}>{s.id}</a>
                                         <small>{s.region}</small>
                                     </td>
                                     <td>
