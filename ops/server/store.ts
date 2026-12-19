@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { randomUUID } from 'node:crypto'
 import type { Snapshot, Game, Player, Report, LogEntry, Server, Generation, Sample, AuditEntry } from '../contracts.ts'
 import { defaultRules, type AlertRules } from '../alerts.ts'
+import { spanReader } from './spans.ts'
 import { batchSchema } from './schema.ts'
 import { withoutGenerationDetails } from './telemetry.ts'
 
@@ -49,6 +50,7 @@ export function openStore(filename: string, environment: Exclude<Snapshot['envir
         CREATE TRIGGER IF NOT EXISTS retained BEFORE DELETE ON audit WHEN OLD.at > (unixepoch() - 365*86400)*1000
             BEGIN SELECT RAISE(ABORT,'audit retention'); END;
     `)
+    const withSpans = spanReader(db)
     const write = db.prepare(
         'INSERT INTO records VALUES (?,?,?,?) ON CONFLICT(kind,id) DO UPDATE SET at=excluded.at,payload=excluded.payload WHERE excluded.at>=records.at',
     )
@@ -267,9 +269,12 @@ export function openStore(filename: string, environment: Exclude<Snapshot['envir
             previous,
             players: all<Player>('player'),
             reports: all<Report>('report'),
-            generations: all<Generation>('generation')
-                .filter((run) => run.at >= now - 30 * day)
-                .map((run) => applyRetention(run, now)),
+            generations: withSpans(
+                all<Generation>('generation')
+                    .filter((run) => run.at >= now - 30 * day)
+                    .map((run) => applyRetention(run, now)),
+                now - 14 * day,
+            ),
             ...logPage(undefined, now),
             servers,
             history,

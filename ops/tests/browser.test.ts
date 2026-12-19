@@ -145,7 +145,7 @@ test('Ops console against the local mock API', async (t) => {
         await main.getByText('Execution timeline').waitFor()
     })
 
-    await t.test('all ten views fit desktop and mobile', async () => {
+    await t.test('all console views fit desktop and mobile', async () => {
         for (const width of [1440, 390]) {
             await page.setViewportSize({ width, height: 900 })
             for (const slug of [

@@ -63,3 +63,15 @@ npm test
 ```
 
 Tests build and typecheck the app, then run Node API and browser tests on temporary loopback ports. Set `BRAVE_PATH` to a Chromium executable or install the matching headless browser with `npx playwright-core install chromium --only-shell`. On macOS, the tests detect Brave in Applications.
+
+### Test with Kern and PostgreSQL
+
+The optional integration test runs Better Auth, Kern and Ops against new local databases. It signs up a test account, saves a Studio project, files a report and checks moderation enforcement, trace correlation and database latency. It needs ports 5190 and 5191 free. Run it as a non-root user with the PostgreSQL server tools on `PATH` or set `PG_BIN` to their directory.
+
+Use the Kern checkout containing the Ops integration. These commands assume that checkout is next to Ops.
+
+```sh
+npm ci --prefix ../kern/platform
+cargo build --locked --manifest-path ../kern/platform/api/Cargo.toml
+KERN_ROOT=../kern npm run test:connected
+```

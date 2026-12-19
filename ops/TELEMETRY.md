@@ -92,6 +92,12 @@ Use a stable event name in `message`. Propagate the request trace across service
 }
 ```
 
+### Tool spans in generation traces
+
+For Forma and Kern events named `http.*`, `function.*` or `mcp.*`, send the completion time in `at` and include `durationMs` and a distinct `spanId`. Ops adds these spans to generation timelines and operation rankings while the logs are retained (14 days). The trace must identify a single generation through `traceId` or `requestTraceId`. The calculated start must fall within that generation and any game, player or session IDs must agree. Untimed feature markers remain in logs.
+
+Use the same operation ID and span ID when reporting a call through both channels. The generation supplies billing and usage. Log spans supply timing and parent span IDs, which indicate nesting and may refer to a service outside the generation.
+
 ## Look up moderation policy
 
 Send `GET /api/ops/policy?playerId=p-7&gameId=arena` with `Authorization: Bearer <OPS_POLICY_TOKEN>`. URL-encode each ID. Only `playerId` is required. A `200` response includes `blocked` for bans or active suspensions, `restrictions` as a string array and `gameBlocked` for unpublished, disabled or removed games. Optional `warningAt` gives the latest successful warning time. Unknown records yield no corresponding blocks. Continue checking identity, ownership and access in the calling service.

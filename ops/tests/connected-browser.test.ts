@@ -30,6 +30,18 @@ test('connected navigation fetches scoped details and drops them when access cha
                 return game
             }),
             generations,
+            logs: [
+                {
+                    at: generations[0].at + 100,
+                    traceId: generations[0].traceId,
+                    spanId: 'render-1',
+                    parentSpanId: 'tool-1',
+                    durationMs: 42,
+                    message: 'function.render',
+                    service: 'Forma',
+                    level: 'info',
+                },
+            ],
         },
         now,
     )
@@ -106,6 +118,27 @@ test('connected navigation fetches scoped details and drops them when access cha
         ['tr-84010'],
     )
     await main.getByText('Response Simulation passed', { exact: true }).waitFor()
+    const tool = main.locator('.ops-timeline details').filter({ hasText: 'function.render' })
+    await tool.locator('summary').click()
+    assert.match(await tool.innerText(), /Parent span tool-1/)
+    assert.match(await tool.innerText(), /Not reported/)
+    await visit('insights', () => page.locator('nav a[href="#insights"]').click())
+    const call = main
+        .getByRole('table', { name: 'Forma and Kern operations' })
+        .getByRole('row')
+        .filter({ hasText: 'function.render' })
+    await call.waitFor()
+    assert.deepEqual(await call.locator('td').allTextContents(), [
+        'Forma',
+        'function.render',
+        '1',
+        '0',
+        '42 ms',
+        '42 ms',
+        '—',
+        '—',
+    ])
+    await visit('traces/tr-84010', () => page.goto(url + '/#traces/tr-84010'))
     await visit('traces/tr-84009', () => main.getByLabel('Generation trace').selectOption('tr-84009'))
     await main.getByText('Response Spawn intersects terrain', { exact: true }).waitFor()
     const bookmarked = await visit('traces/tr-84009', () => page.reload())

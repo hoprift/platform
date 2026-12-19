@@ -58,6 +58,7 @@ function breakdown(runs: Generation[], group: Group) {
         const rows = new Map<string, Operation[]>()
         for (const run of runs) {
             for (const op of run.operations) {
+                if (op.source === 'span') continue
                 const key = {
                     Service: op.service,
                     Operation: op.service + ' · ' + op.name,
@@ -156,13 +157,25 @@ function Timeline({ run }: { run: Generation }) {
                         </span>
                         <span>{duration(op.durationMs)}</span>
                         <span>
-                            {number(tokens(op))} tokens<small>Est. {usd(op.costUsd)}</small>
+                            {op.source === 'span' ? (
+                                'Not reported'
+                            ) : (
+                                <>
+                                    {number(tokens(op))} tokens<small>Est. {usd(op.costUsd)}</small>
+                                </>
+                            )}
                         </span>
                         <Status value={op.status} />
                     </summary>
                     <div className="ops-step">
                         <p>
                             <b>Step</b> {i + 1} of {run.operations.length} {op.id && <code>{op.id}</code>}
+                            {op.parentSpanId && (
+                                <>
+                                    {' '}
+                                    · <b>Parent span</b> <code>{op.parentSpanId}</code>
+                                </>
+                            )}
                             {' · '}
                             <b>Depends on</b>{' '}
                             {op.dependsOn?.map((id) => steps.get(id) ?? id).join(', ') ||
@@ -172,13 +185,20 @@ function Timeline({ run }: { run: Generation }) {
                             <b>Start</b> +{milliseconds.format(op.startMs)} ms · <b>Duration</b>{' '}
                             {milliseconds.format(op.durationMs)} ms
                         </p>
-                        <p>
-                            Input <b>{number(op.inputTokens)}</b> ({number(op.cachedTokens)} cached) · Output{' '}
-                            <b>{number(op.outputTokens)}</b> ({number(op.reasoningTokens)} reasoning)
-                        </p>
-                        <p>
-                            <b>Model</b> {op.model ?? run.model} · <b>Configuration</b> {op.config ?? run.config}
-                        </p>
+                        {op.source === 'span' ? (
+                            <p>Tool span · Model, configuration, tokens and cost were not reported.</p>
+                        ) : (
+                            <>
+                                <p>
+                                    Input <b>{number(op.inputTokens)}</b> ({number(op.cachedTokens)} cached) · Output{' '}
+                                    <b>{number(op.outputTokens)}</b> ({number(op.reasoningTokens)} reasoning)
+                                </p>
+                                <p>
+                                    <b>Model</b> {op.model ?? run.model} · <b>Configuration</b>{' '}
+                                    {op.config ?? run.config}
+                                </p>
+                            </>
+                        )}
                         {op.error && (
                             <p>
                                 <b>Error</b> {op.error.category} · <code>{op.error.code}</code>
@@ -267,7 +287,10 @@ function ConsumptionChart({ runs, now, hours }: { runs: Generation[]; now: numbe
 function ExpensiveOperations({ runs }: { runs: Generation[] }) {
     const rows = runs.flatMap((run) => {
         const runCost = usage(run.operations).cost
-        const groups = Map.groupBy(run.operations, (op) => op.service + ' · ' + op.name)
+        const groups = Map.groupBy(
+            run.operations.filter((op) => op.source !== 'span'),
+            (op) => op.service + ' · ' + op.name,
+        )
         return Array.from(groups, ([operation, calls]) => ({
             operation,
             models: [...new Set(calls.map((op) => op.model ?? run.model))].join(', '),

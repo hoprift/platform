@@ -138,6 +138,10 @@ export interface AuditEntry {
 }
 
 export interface Operation {
+    // Read-only tool spans carry timing but no model, token or cost measurements.
+    // A parent span can be external and does not imply a sequential dependency.
+    source?: 'span'
+    parentSpanId?: string
     // IDs are local to a generation. Omitted edges mean dependencies were not recorded.
     id?: string
     dependsOn?: string[]

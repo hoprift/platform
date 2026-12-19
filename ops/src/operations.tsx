@@ -23,7 +23,8 @@ function summarize(runs: Generation[]) {
         const { service, name } = items[0]
         const calls = items.length
         const times = items.map((op) => op.durationMs).sort((a, b) => a - b)
-        const cost = items.reduce((sum, op) => sum + op.costUsd, 0)
+        const priced = items.filter((op) => op.source !== 'span')
+        const cost = priced.length ? priced.reduce((sum, op) => sum + op.costUsd, 0) : null
         return {
             id,
             service,
@@ -33,7 +34,7 @@ function summarize(runs: Generation[]) {
             meanMs: times.reduce((sum, ms) => sum + ms, 0) / calls,
             p95Ms: times[Math.ceil(calls * 0.95) - 1],
             cost,
-            meanCost: cost / calls,
+            meanCost: cost === null ? null : cost / priced.length,
         }
     })
 }
@@ -41,7 +42,7 @@ function summarize(runs: Generation[]) {
 export function Operations({ runs }: { runs: Generation[] }) {
     const [rank, setRank] = useState<Ranking>('calls')
     const summary = useMemo(() => summarize(runs), [runs])
-    const rows = summary.toSorted((a, b) => b[rank] - a[rank] || a.id.localeCompare(b.id))
+    const rows = summary.toSorted((a, b) => (b[rank] ?? -1) - (a[rank] ?? -1) || a.id.localeCompare(b.id))
     return (
         <section className="panel">
             <div className="panel-head">
@@ -60,6 +61,12 @@ export function Operations({ runs }: { runs: Generation[] }) {
             {rows.length ? (
                 <div className="table-wrap">
                     <table aria-label="Forma and Kern operations">
+                        {runs.some((run) => run.operations.some((op) => op.source === 'span')) && (
+                            <caption>
+                                Costs include only calls that reported usage. Tool spans contribute to call counts and
+                                timing.
+                            </caption>
+                        )}
                         <thead>
                             <tr>
                                 <th>Service</th>
@@ -81,8 +88,8 @@ export function Operations({ runs }: { runs: Generation[] }) {
                                     <td>{number(row.retries)}</td>
                                     <td>{time(row.meanMs)}</td>
                                     <td>{time(row.p95Ms)}</td>
-                                    <td>{usd(row.cost)}</td>
-                                    <td>{usd(row.meanCost)}</td>
+                                    <td>{row.cost === null ? '—' : usd(row.cost)}</td>
+                                    <td>{row.meanCost === null ? '—' : usd(row.meanCost)}</td>
                                 </tr>
                             ))}
                         </tbody>
