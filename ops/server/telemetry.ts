@@ -3,23 +3,28 @@ import type { Game, Generation, LogEntry, Sample, Server } from '../contracts.ts
 const interval = 5000
 const regions = ['Frankfurt', 'Virginia', 'Singapore', 'London', 'Tokyo', 'Oregon']
 
-function instances(games: Game[], now: number): Server[] {
+function instances(games: Game[], now: number, previous?: ReadonlyMap<string, number>) {
     const tick = Math.floor(now / interval)
-    return games.flatMap((game, i) => {
+    const starts = new Map<string, number>()
+    const servers = games.flatMap((game, i) => {
         if (game.status !== 'published') return []
         return Array.from({ length: i < 2 ? 3 : 2 }, (_, shard) => {
+            const id = game.id + '-' + (shard + 1)
+            // Only instances already running at startup inherit a deployment time.
+            const startedAt = (previous ? previous.get(id) : game.deployments[0]?.at) ?? now
+            starts.set(id, startedAt)
             const n = i * 3 + shard
             const degraded = n === 4
             const wave = Math.sin(tick / 6 + n * 2)
             const players = Math.max(0, Math.round(1900 * 0.81 ** i + wave * 52 + 8 * Math.sin(tick + n)))
             return {
-                id: game.id + '-' + (shard + 1),
+                id,
                 gameId: game.id,
                 region: regions[n % regions.length],
                 status: degraded ? 'degraded' : 'healthy',
                 players,
                 sessions: players + 5 + n,
-                uptimeSeconds: Math.max(0, Math.floor((now - (game.deployments[0]?.at ?? now)) / 1000)),
+                uptimeSeconds: Math.max(0, Math.floor((now - startedAt) / 1000)),
                 matches: Math.floor((players * 0.88) / (3 + (n % 3))),
                 cpu: Math.round((degraded ? 91 : 32 + (n % 5) * 7) + wave * 5),
                 memory: Math.round((degraded ? 84 : 46 + (n % 6) * 5) + wave * 3),
@@ -32,6 +37,7 @@ function instances(games: Game[], now: number): Server[] {
             } satisfies Server
         })
     })
+    return { servers, starts }
 }
 
 function sample(at: number, players: number, matches: number): Sample {
@@ -50,6 +56,7 @@ function sample(at: number, players: number, matches: number): Sample {
 // Seed five-minute buckets once, so moderating a game never rewrites past traffic.
 export function monitor(games: Game[], start: number) {
     const initial = instances(games, start)
+    let activeStarts = initial.starts
     const series: Sample[] = []
     const live: LogEntry[] = []
     function measure(at: number, servers: Server[], factor = 1) {
@@ -66,16 +73,17 @@ export function monitor(games: Game[], start: number) {
             0.08 * Math.sin(i / 13) -
             0.05 * Math.sin(i / 3) -
             0.026 * Math.sin(i * 1.7)
-        series.push(measure(start - i * bucket, initial, volume))
+        series.push(measure(start - i * bucket, initial.servers, volume))
     }
     return (now: number) => {
-        const servers = instances(games, now)
+        const { servers, starts } = instances(games, now, activeStarts)
+        activeStarts = starts
         const current = measure(now, servers)
         const last = series.at(-1)!.at
         const elapsed = Math.ceil((now - last) / bucket) - 1
         for (let i = Math.max(1, elapsed - 287); i <= elapsed; i++) {
             const at = last + i * bucket
-            series.push(measure(at, instances(games, at)))
+            series.push(measure(at, instances(games, at, activeStarts).servers))
         }
         series.splice(0, Math.max(0, series.length - 288))
         const tick = Math.floor(now / interval)
