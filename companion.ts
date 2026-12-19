@@ -1,31 +1,20 @@
 import './companion.css'
-import { sound } from './sound.js'
+import { sound } from './sound.ts'
 
-const buddy = document.createElement('div')
-buddy.className = 'hop-buddy'
-buddy.hidden = true
-buddy.innerHTML = `
-    <button type="button" class="buddy-pet" aria-label="Say hi to Hop">
-        <img alt="" draggable="false">
-        <svg aria-hidden="true"><use href="#spark"/></svg>
-    </button>
-    <div class="buddy-note" hidden>
-        <span role="status"></span>
-        <button type="button" aria-label="Hide Hop until you return to the top" title="Hide Hop until you return to the top">×</button>
-    </div>`
-const pet = buddy.querySelector('.buddy-pet')
-const art = pet.querySelector('img')
-art.src = document.querySelector('.mascot img').src
-const note = buddy.querySelector('.buddy-note')
-const line = note.querySelector('span')
-const hide = note.querySelector('button')
+const buddy = document.querySelector<HTMLElement>('.hop-buddy')!
+const pet = buddy.querySelector<HTMLElement>('.buddy-pet')!
+const art = pet.querySelector('img')!
+art.src = document.querySelector<HTMLImageElement>('.mascot img')!.src
+const note = buddy.querySelector<HTMLElement>('.buddy-note')!
+const line = note.querySelector('span')!
+const hide = note.querySelector('button')!
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-const home = document.querySelector('nav a[href="#start"]')
-document.body.append(buddy)
+const home = document.querySelector('nav a[href="/"]')!
 
-let timer
+
+let timer: number
 let resting = false
-let jump
+let jump: Animation | undefined
 function quiet() {
     clearTimeout(timer)
     note.hidden = true
@@ -43,13 +32,13 @@ const observer = new IntersectionObserver(entries => {
     buddy.hidden = resting || visible.size > 0
     if (buddy.hidden) quiet()
 })
-document.querySelectorAll('.hero, .creator .companion, .race-hop').forEach(el => observer.observe(el))
+document.querySelectorAll<HTMLElement>('.hero, .creator .companion, .race-hop').forEach(el => observer.observe(el))
 hide.onclick = () => {
     resting = buddy.hidden = true
     quiet()
 }
 
-function react(message, spin) {
+function react(message: string, spin: boolean) {
     if (buddy.hidden || !home.hasAttribute('aria-current')) return
     clearTimeout(timer)
     note.hidden = false
@@ -84,17 +73,18 @@ pet.onclick = () => {
     sound(taps === 3 ? 'spin' : 'hop')
     react([tip || 'Got room for a co-pilot?', 'One more tap for a flip!', 'Ten out of ten. Stuck the landing!'][taps - 1], taps === 3)
 }
-const reactions = {
+const reactions: Record<string, string> = {
     sunset: 'Hot paws! Who packed the sunscreen?',
     island: 'I’ll bring the coconut power-ups!',
     space: 'I can jump SO high out here!',
     ice: 'No brakes. Just vibes and ice.',
 }
 document.addEventListener('hoprift:shuffle', event => {
+    if (!(event instanceof CustomEvent)) return
     react(reactions[event.detail.world] || 'I call player two!', true)
 })
 document.addEventListener('pointerdown', event => {
-    if (!note.hidden && !buddy.contains(event.target)) quiet()
+    if (!note.hidden && event.target instanceof Node && !buddy.contains(event.target)) quiet()
 })
 buddy.onkeydown = event => {
     if (event.key === 'Escape') {

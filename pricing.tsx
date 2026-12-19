@@ -1,4 +1,3 @@
-import { createRoot } from 'react-dom/client'
 import './pricing.css'
 
 const plans = [
@@ -40,7 +39,7 @@ function TokenPacks() {
     </section>
 }
 
-function Pricing() {
+export function Pricing() {
     return <>
         <h1>Pricing</h1>
         <h2 className="overview-title">Creator plans</h2>
@@ -50,14 +49,13 @@ function Pricing() {
         <div className="plan-grid">
             {plans.map(plan => <PlanCard key={plan.name} plan={plan} />)}
         </div>
-        <a className="cta" href="#pricing">View plans &amp; extra tokens <span aria-hidden="true">&rarr;</span></a>
+        <a className="cta" href="/pricing">View plans &amp; extra tokens <span aria-hidden="true">&rarr;</span></a>
         <TokenPacks />
     </>
 }
 
-createRoot(document.getElementById('plans')!).render(<Pricing />)
-for (const slot of document.querySelectorAll('[data-balance]')) {
-    createRoot(slot).render(<a className="balance" href="#pricing" aria-label={`Demo balance: ${demoBalance} tokens. View pricing`}>
+export function Balance() {
+    return <a className="balance" href="/pricing" aria-label={`Demo balance: ${demoBalance} tokens. View pricing`}>
         <Tokens amount={demoBalance} /><small>Demo</small><b aria-hidden="true">+</b>
-    </a>)
+    </a>
 }

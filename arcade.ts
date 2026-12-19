@@ -1,25 +1,25 @@
-import { sound } from './sound.js'
+import { sound } from './sound.ts'
 
-const machine = document.querySelector('.machine')
-const signal = machine.querySelector('.signal')
-const controls = machine.querySelector('#controls')
+const machine = document.querySelector<HTMLElement>('.machine')!
+const signal = machine.querySelector<HTMLElement>('.signal')!
+const controls = machine.querySelector<HTMLElement>('#controls')!
 const hint = controls.textContent
-const record = document.querySelector('.record strong')
+const record = document.querySelector<HTMLElement>('.record strong')!
 const bestKey = 'hoprift.blitz.best'
 let best = Infinity
-let timer
-let startTime
-let frame
-let due
-let pausedAt
-let previous
+let timer: number
+let startTime: number
+let frame = 0
+let due: number
+let pausedAt: number
+let previous: string | undefined
 try {
     const saved = Number(localStorage.getItem(bestKey))
     if (saved > 0 && Number.isFinite(saved)) best = saved
 } catch { /* Private browsing can block storage. */ }
 if (best < Infinity) record.textContent = best + ' ms'
 
-function phase(name, text) {
+function phase(name: 'idle' | 'paused' | 'waiting' | 'go' | 'early' | 'result', text: string) {
     if (name !== 'idle' && name !== 'paused') sound(name === 'waiting' ? 'tap' : name)
     machine.dataset.phase = name
     signal.textContent = text
@@ -32,7 +32,7 @@ export function resetRound() {
     phase('idle', 'Start')
 }
 
-function waitForGo(delay) {
+function waitForGo(delay: number) {
     due = performance.now() + delay
     phase('waiting', 'Wait…')
     timer = setTimeout(() => {
@@ -44,7 +44,7 @@ function waitForGo(delay) {
 }
 
 function pauseRound() {
-    if (!['waiting', 'go'].includes(machine.dataset.phase)) return
+    if (!['waiting', 'go'].includes(machine.dataset.phase ?? '')) return
     previous = machine.dataset.phase
     pausedAt = performance.now()
     clearTimeout(timer)
@@ -112,7 +112,7 @@ document.addEventListener('keydown', event => {
 })
 
 function cancelActiveRound() {
-    if (['waiting', 'go'].includes(machine.dataset.phase)) resetRound()
+    if (['waiting', 'go'].includes(machine.dataset.phase ?? '')) resetRound()
 }
 document.addEventListener('visibilitychange', cancelActiveRound)
 machine.addEventListener('blur', cancelActiveRound)

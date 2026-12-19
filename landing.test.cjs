@@ -72,7 +72,7 @@ async function testLanding() {
         await page.waitForSelector('.idea textarea:focus')
         await page.click('.lobby button')
         await page.waitForSelector('.lobby.inviting')
-        await page.click('nav a[href="#start"]')
+        await page.click('nav a[href="/"]')
         assert.equal(await page.innerText('.account-button'), 'Sign in')
         assert.equal(await page.getAttribute('.audio-toggle', 'aria-pressed'), 'false')
         await page.tap('.audio-toggle')
@@ -103,7 +103,7 @@ async function testLanding() {
         await page.click('.world-controls button:last-child')
         await page.waitForFunction(() => document.querySelector('.world-strip').scrollLeft > 100)
         assert(await page.isHidden('.workshop'))
-        await page.click('footer a[href="#technology"]')
+        await page.click('footer a[href="/technology"]')
         await page.waitForSelector('.workshop')
         assert(await generator.isHidden())
         assert(await page.isHidden('.hop-buddy'))
@@ -118,7 +118,7 @@ async function testLanding() {
         assert(await page.isVisible('.build-stages img:first-child'))
         await page.click('.build-stages [role=group] button:last-child')
         assert(await page.isVisible('.build-stages img:last-child'))
-        await page.click('a[href="#worlds"]')
+        await page.click('a[href="/worlds"]')
         const pins = page.locator('.world-pin')
         await pins.nth(1).click()
         assert.equal(await pins.nth(1).getAttribute('aria-pressed'), 'true')
@@ -187,7 +187,7 @@ async function testLanding() {
         await page.click('.question:nth-child(2) button')
         await page.waitForSelector('#answer-1[inert]')
         await page.emulateMedia({ reducedMotion: 'reduce' })
-        await page.click('nav a[href="#about"]')
+        await page.click('nav a[href="/about"]')
         await page.waitForSelector('.principles')
         for (const width of [1440, 981, 768, 390, 320]) {
             await page.setViewportSize({ width, height: 900 })
@@ -226,22 +226,22 @@ async function testLanding() {
         await page.waitForSelector('[data-phase=go]')
         await page.tap('.machine')
         await page.waitForSelector('[data-phase=result]')
-        await page.click('nav a[href="#start"]')
+        await page.click('nav a[href="/"]')
         await page.waitForSelector('#plans .overview-title')
         assert.equal(await page.locator('.plan:visible').count(), 3)
         assert(await page.isHidden('.packs'))
         await page.click('#heading .balance')
-        await page.waitForSelector('nav [aria-current][href="#pricing"]')
+        await page.waitForSelector('nav [aria-current][href="/pricing"]')
         assert.equal(await page.locator('.packs .tokens:visible').count(), 3)
         assert(await page.isHidden('.catalog'))
-        for (const hash of ['pricing', 'how-it-works', 'games']) {
-            await page.click('nav a[href="#' + hash + '"]')
-            await page.waitForSelector(hash === 'pricing' ? '.packs' : hash === 'games' ? '.game-browser .balance' : '.steps')
+        for (const path of ['pricing', 'how-it-works', 'games']) {
+            await page.click('nav a[href="/' + path + '"]')
+            await page.waitForSelector(path === 'pricing' ? '.packs' : path === 'games' ? '.game-browser .balance' : '.steps')
             for (const width of [1440, 1024, 981, 768, 641, 390, 320]) {
                 await page.setViewportSize({ width, height: 900 })
-                assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), hash + ' overflow ' + width)
+                assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path + ' overflow ' + width)
                 if (process.env.LANDING_SHOTS && [1440, 320].includes(width)) {
-                    await page.screenshot({path: process.env.LANDING_SHOTS + '/' + hash + '-' + width + '.png',fullPage:true})
+                    await page.screenshot({path: process.env.LANDING_SHOTS + '/' + path + '-' + width + '.png',fullPage:true})
                 }
             }
             await page.click('footer [data-account]')
@@ -262,8 +262,32 @@ async function testLanding() {
         assert(await page.isHidden('#apex'))
         await page.keyboard.press('Escape')
         await page.keyboard.press('Escape')
-        await page.click('nav a[href="#start"]')
+        await page.click('nav a[href="/"]')
         await page.waitForSelector('.hero')
+        const home = server.resolvedUrls.local[0]
+        assert.equal(page.url(), home)
+        assert.equal(await page.locator('a[href*="#"]').count(), 0)
+        const paths = {
+            games: '.game-browser', pricing: '.packs', 'how-it-works': '.steps',
+            technology: '.workshop', about: '.principles', profile: '.guest-player',
+            create: '.idea textarea:focus', reflex: '.machine:focus', worlds: '.worlds', faq: '.faq',
+        }
+        for (const [path, selector] of Object.entries(paths)) {
+            await page.goto(home + path)
+            await page.waitForSelector(selector)
+            assert.equal(page.url(), home + path)
+        }
+        await page.goto(home + '#games')
+        await page.waitForSelector('.game-browser')
+        assert.equal(page.url(), home + 'games')
+        await page.click('nav a[href="/pricing"]')
+        await page.waitForSelector('.packs')
+        await page.goBack()
+        await page.waitForSelector('.game-browser')
+        assert.equal(page.url(), home + 'games')
+        await page.goForward()
+        await page.waitForSelector('.packs')
+        assert.equal(page.url(), home + 'pricing')
         assert.deepEqual(errors, [])
         console.log('Landing page passed')
     } finally {

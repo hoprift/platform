@@ -27,13 +27,13 @@ body:not(.player-view) #player-page,
 .player-id button { margin-left:auto; background:white; align-self:flex-start }
 .dashboard .player-id button:hover { background:var(--yellow) }
 .player-links { display:flex; gap:14px; margin-block:clamp(30px,3vw,54px); border-bottom:2px solid; padding-bottom:28px }
-.player-links a { background:white }
+.player-links button { background:white; transition:none }
 .player-links { flex-wrap:wrap }
 .player-links .studio-link { margin-left:auto; background:var(--yellow); gap:8px }
 @media(max-width:600px) {
     .player-links .studio-link { width:100% }
 }
-.player-links a[aria-current] { color:white; background:var(--ink); box-shadow:none; translate:2px 3px }
+.player-links button[aria-pressed=true] { color:white; background:var(--ink); box-shadow:none; translate:2px 3px }
 .dashboard h2 { font-size:clamp(36px,4vw,64px); margin:0 0 .65em }
 .dashboard h3 { font:900 clamp(24px,2.1vw,36px)/1 var(--display); letter-spacing:-.06em; margin:0 }
 .score-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(26px,3vw,52px); align-items:start }
@@ -76,17 +76,13 @@ body:not(.player-view) #player-page,
 .friend-row .player-avatar { margin-right:10px }
 .feedback { background:#90f4c0; padding:14px; border:2px solid; border-radius:14px }
 .feedback[role=alert] { background:#ff98b3 }
-@media(prefers-reduced-motion:no-preference) {
-    .track div { animation:fill-rate .55s ease-out }
-    @keyframes fill-rate { from { scale:0 1 } }
-}
 @media(max-width:760px) {
     .score-grid { grid-template-columns:minmax(0,1fr) }
     .player-id { flex-wrap:wrap; padding:20px; gap:14px }
     .player-id .player-avatar { width:84px }
     .player-id > div { order:3; width:100% }
     .player-links { gap:8px }
-    .player-links a { font-size:14px; padding:10px clamp(10px,3vw,21px) }
+    .player-links :is(a,button) { font-size:14px; padding:10px clamp(10px,3vw,21px) }
     .game-art { aspect-ratio:2.5 }
     .numbers dl { gap:6px }
     .reflex-best { padding:18px; gap:12px }

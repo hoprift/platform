@@ -16,7 +16,8 @@
   "include": [
     "account-bridge.ts",
     "lobby.ts",
-    "play.ts",
+    "games.ts",
+    "play.tsx",
     "embed.tsx",
     "vite.config.ts"
   ]

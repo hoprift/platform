@@ -1,16 +1,16 @@
-import { sound } from './sound.js'
+import { sound } from './sound.ts'
 
-const strip = document.querySelector('.world-strip')
-const [prev, next] = document.querySelectorAll('.world-controls button')
+const strip = document.querySelector<HTMLElement>('.world-strip')!
+const [prev, next] = document.querySelectorAll<HTMLButtonElement>('.world-controls button')
 function updateArrows() {
     prev.disabled = strip.scrollLeft < 2
     next.disabled = strip.scrollLeft >= strip.scrollWidth - strip.clientWidth - 2
 }
 let current = 0
 function stride() {
-    return strip.children[1].offsetLeft - strip.children[0].offsetLeft
+    return (strip.children[1] as HTMLElement).offsetLeft - (strip.children[0] as HTMLElement).offsetLeft
 }
-function step(direction) {
+function step(direction: number) {
     const position = strip.scrollLeft / stride()
     const index = direction > 0 ? Math.floor(position + .01) + 1 : Math.ceil(position - .01) - 1
     strip.scrollTo({ left: index * stride() })
@@ -33,8 +33,8 @@ new ResizeObserver(() => {
     updateArrows()
 }).observe(strip)
 
-function switchViews(group, views) {
-    const controls = document.querySelectorAll(group + ' button')
+function switchViews(group: string, views: NodeListOf<HTMLElement>) {
+    const controls = document.querySelectorAll<HTMLButtonElement>(group + ' button')
     controls.forEach((button, index) => {
         button.onclick = () => {
             controls.forEach((control, i) => {
@@ -45,20 +45,20 @@ function switchViews(group, views) {
         }
     })
 }
-switchViews('.studio-controls', document.querySelectorAll('.studio-view'))
-switchViews('.build-stages [role=group]', document.querySelectorAll('.build-stages img'))
+switchViews('.studio-controls', document.querySelectorAll<HTMLElement>('.studio-view'))
+switchViews('.build-stages [role=group]', document.querySelectorAll<HTMLElement>('.build-stages img'))
 
-const viewer = document.querySelector('.viewer')
-const enlarged = viewer.querySelector('img')
-for (const button of document.querySelectorAll('.zoom')) {
+const viewer = document.querySelector<HTMLDialogElement>('.viewer')!
+const enlarged = viewer.querySelector('img')!
+for (const button of document.querySelectorAll<HTMLElement>('.zoom')) {
     button.onclick = () => {
-        const image = button.querySelector('img:not([hidden])')
+        const image = button.querySelector<HTMLImageElement>('img:not([hidden])')!
         enlarged.src = image.src
         enlarged.alt = image.alt
         viewer.showModal()
     }
 }
-viewer.querySelector('button').onclick = () => viewer.close()
+viewer.querySelector('button')!.onclick = () => viewer.close()
 viewer.onclick = event => {
     if (event.target === viewer) viewer.close()
 }

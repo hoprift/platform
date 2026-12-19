@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react'
-import { createRoot } from 'react-dom/client'
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { navigate, profileTab, showProfile, subscribeNavigation } from './navigation.ts'
 import { createPortal } from 'react-dom'
 import { launchGame } from './launch.ts'
 import { PlayerPage, type Profile } from './profile.tsx'
@@ -13,7 +13,7 @@ import { group, Social } from './social.tsx'
 const play = new URLSearchParams(location.search).get('play')
 const target = play === 'apex' || play === 'riptide' ? play : null
 import { UnauthorizedError, api, auth, channel, forgetToken } from './client.ts'
-function Account({ launchFailed = false }) {
+export function Account({ launchFailed = false }) {
     const dialog = useRef<HTMLDialogElement>(null)
     const restoring = useRef(true)
     const [visible, setVisible] = useState(false)
@@ -22,13 +22,8 @@ function Account({ launchFailed = false }) {
     const [error, setError] = useState('')
     const [busy, setBusy] = useState(false)
     const [providers, setProviders] = useState<string[]>([])
-    const [page, setPage] = useState(location.hash)
+    const section = useSyncExternalStore(subscribeNavigation, profileTab)
     const [loading, setLoading] = useState(true)
-    useEffect(() => {
-        const sync = () => setPage(location.hash)
-        window.addEventListener('hashchange', sync)
-        return () => window.removeEventListener('hashchange', sync)
-    }, [])
     const [pending, setPending] = useState<typeof target>(null)
     const [launchError, setLaunchError] = useState('')
     const launching = useRef(false)
@@ -76,7 +71,7 @@ function Account({ launchFailed = false }) {
     }, [])
     const playerCode = user?.code
     useEffect(() => {
-        if (page !== '#profile' || !playerCode) return
+        if (section !== 'stats' || !playerCode) return
         let active = true
         const updateStats = async () => {
             try {
@@ -92,11 +87,10 @@ function Account({ launchFailed = false }) {
             active = false
             window.removeEventListener('focus', updateStats)
         }
-    }, [page, playerCode])
+    }, [section, playerCode])
     function openProfile() {
         if (!user) return show('Sign in')
-        if (location.hash === '#profile') window.dispatchEvent(new Event('open-profile'))
-        else location.hash = 'profile'
+        showProfile('stats')
     }
     function show(next: string) {
         restoring.current = false
@@ -215,7 +209,7 @@ function Account({ launchFailed = false }) {
                     setVisible(false)
                     dialog.current?.querySelector('form')?.reset()
                     setPending(null)
-                    if (target) location.replace('./#games')
+                    if (target) location.replace('/games')
                 }}
             >
                 <div className="account-head">
@@ -297,12 +291,12 @@ function Account({ launchFailed = false }) {
                 {error && <p role="alert">{error}</p>}
             </dialog>
             {!target && createPortal(<Rankings key={user?.code ?? 'guest'} signedIn={!!user} auth={auth} />, document.getElementById('rankings')!)}
-            {!target && ['#profile', '#settings', '#friends'].includes(page) && createPortal(
+            {!target && section && createPortal(
                 user ? (
                     <PlayerPage
                         key={user.code}
                         user={user}
-                        page={page}
+                        section={section}
                         api={api}
                         refresh={async () => {
                             await refresh()
@@ -314,7 +308,7 @@ function Account({ launchFailed = false }) {
                             forgetToken()
                             setUser(null)
                             channel?.postMessage('sync')
-                            location.hash = 'start'
+                            navigate('/')
                         }}
                     />
                 ) : (
@@ -327,7 +321,4 @@ function Account({ launchFailed = false }) {
             )}
         </>
     )
-}
-export function mountAccount(launchFailed = false) {
-    createRoot(document.getElementById('account')!).render(<Account launchFailed={launchFailed} />)
 }

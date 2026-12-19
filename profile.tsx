@@ -1,3 +1,4 @@
+import { profileTabs, showProfile, type ProfileTab } from './navigation.ts'
 import { useEffect, useState, type FormEvent } from 'react'
 import { hopriftGame, type GameId, type Progress, type Stats } from './hoprift.ts'
 import { PlayerTag, accountValues } from './player-tag.tsx'
@@ -18,7 +19,7 @@ export type Profile = {
 type Friend = { name: string; code: string; incoming: boolean; accepted: boolean }
 type Props = {
     user: Profile
-    page: string
+    section: ProfileTab
     api: Parameters<typeof hopriftGame>[1]
     refresh: () => Promise<void>
     changePassword: (data: Record<string, FormDataEntryValue>) => Promise<unknown>
@@ -26,7 +27,6 @@ type Props = {
 }
 
 const games: Record<GameId, string> = { apex: 'Apex Rush', riptide: 'Riptide' }
-const links = { '#profile': 'My stats', '#friends': 'Friends', '#settings': 'Settings' }
 const count = new Intl.NumberFormat('en-US')
 
 function GameStats({ game, api }: { game: Game; api: Props['api'] }) {
@@ -53,7 +53,7 @@ function GameStats({ game, api }: { game: Game; api: Props['api'] }) {
         <section className={'scorecard ' + id}>
             <div className="game-art">
                 <h3>{title}</h3>
-                <a href={'?play=' + id} aria-label={'Play ' + title}>
+                <a href={'/?play=' + id} aria-label={'Play ' + title}>
                     <svg aria-hidden="true"><use href="#play" /></svg>
                 </a>
             </div>
@@ -98,11 +98,11 @@ function ReflexBest() {
         <svg aria-hidden="true"><use href="#bunny" /></svg>
         <div><h3>Reflex Rush</h3>Best time in this browser</div>
         <strong>{best > 0 ? best + ' ms' : '—'}</strong>
-        <a href="#reflex">Play now ↗</a>
+        <a href="/reflex">Play now ↗</a>
     </div>
 }
 
-export function PlayerPage({ user, page, api, refresh, changePassword, signOut }: Props) {
+export function PlayerPage({ user, section, api, refresh, changePassword, signOut }: Props) {
     const [friends, setFriends] = useState<Friend[]>()
     const [message, setMessage] = useState('')
     const [error, setError] = useState('')
@@ -110,7 +110,7 @@ export function PlayerPage({ user, page, api, refresh, changePassword, signOut }
     useEffect(() => {
         setMessage('')
         setError('')
-        if (page !== '#friends') return
+        if (section !== 'friends') return
         let active = true
         setFriends(undefined)
         const reload = () => api<Friend[]>('/api/friends').then(list => { if (active) setFriends(list) })
@@ -118,7 +118,7 @@ export function PlayerPage({ user, page, api, refresh, changePassword, signOut }
         void reload()
         window.addEventListener('friends-changed', reload)
         return () => { active = false; window.removeEventListener('friends-changed', reload) }
-    }, [page, api])
+    }, [section, api])
 
     async function run(action: () => Promise<void>) {
         if (busy) return
@@ -155,14 +155,16 @@ export function PlayerPage({ user, page, api, refresh, changePassword, signOut }
                 <button disabled={busy} onClick={() => run(signOut)}>Sign out</button>
             </div>
             <div className="player-links">
-                {Object.entries(links).map(([hash, label]) =>
-                    <a key={hash} href={hash} aria-current={page === hash ? 'page' : undefined}>{label}</a>
+                {profileTabs.map(({ id, label }) =>
+                    <button key={id} type="button" aria-pressed={section === id} onClick={() => showProfile(id)}>
+                        {label}
+                    </button>
                 )}
                 <a className="studio-link" href={studioOrigin + '/'}>Go to Studio <span aria-hidden="true">↗</span></a>
             </div>
             {error && <p className="feedback" role="alert">{error}</p>}
             {message && <p className="feedback" role="status">{message}</p>}
-            {page === '#profile' && <>
+            {section === 'stats' && <>
                 <h2>Game stats</h2>
                 <div className="score-grid">
                     {(Object.keys(games) as GameId[]).map(id => {
@@ -174,7 +176,7 @@ export function PlayerPage({ user, page, api, refresh, changePassword, signOut }
                 </div>
                 <ReflexBest />
             </>}
-            {page === '#settings' && <>
+            {section === 'settings' && <>
                 <h2>Settings</h2>
                 <div className="score-grid">
                     <form className="panel" key={user.name + ':' + user.avatar} onSubmit={submit(async data => {
@@ -202,7 +204,7 @@ export function PlayerPage({ user, page, api, refresh, changePassword, signOut }
                     </form>
                 </div>
             </>}
-            {page === '#friends' && <>
+            {section === 'friends' && <>
                 <h2>Friends</h2>
                 <div className="score-grid">
                     <div className="panel">

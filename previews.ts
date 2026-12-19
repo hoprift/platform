@@ -1,11 +1,12 @@
+export {}
 const hover = matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)')
-const previews = document.querySelectorAll('.catalog article')
-let current
+const previews = document.querySelectorAll<HTMLElement>('.catalog article')
+let current: (() => void) | undefined
 
 for (const card of previews) {
-    const video = card.querySelector('video')
-    const button = card.querySelector('.preview')
-    let timer
+    const video = card.querySelector('video')!
+    const button = card.querySelector<HTMLElement>('.preview')!
+    let timer: number
     function stop() {
         clearTimeout(timer)
         if (current !== stop) return
@@ -36,7 +37,7 @@ for (const card of previews) {
     video.onended = stop
     video.onerror = stop
     card.onpointerenter = event => {
-        if (event.pointerType === 'mouse' && hover.matches && !navigator.connection?.saveData) {
+        if (event.pointerType === 'mouse' && hover.matches && !(navigator as Navigator & { connection?: { saveData: boolean } }).connection?.saveData) {
             timer = setTimeout(play, 280)
         }
     }

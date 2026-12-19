@@ -86,7 +86,7 @@
                     adapter.socialReady?.(() => { if (!playing) post({type:'open'}) })
                 }
             }
-            if (m.type === 'lobby') void navigate(origin+'/#games')
+            if (m.type === 'lobby') void navigate(origin+'/games')
             if (m.type === 'switch' && ['apex','riptide'].includes(m.game))
                 void navigate(origin + '/?play=' + m.game,m.launch)
             if (m.type === 'retry' && !active && last===m.launch) last=null

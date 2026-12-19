@@ -84,7 +84,7 @@ try {
         await menu(a.page).getByText('Switch party to Riptide').click()
     }else{
         await menu(a.page).getByText('Return party to lobby').click()
-        await Promise.all(pages.map(p=>p.waitForURL(home+'/#games')))
+        await Promise.all(pages.map(p=>p.waitForURL(home+'/games')))
         await a.page.click('.social-trigger')
         await a.page.locator('.group-card label select').selectOption('riptide')
         await a.page.getByRole('button',{name:'Play together',exact:true}).click()
@@ -112,7 +112,7 @@ try {
     }))
     console.log('F4 in Riptide pause menu OK')
     await menu(a.page).getByText('Return party to lobby').click()
-    await Promise.all(pages.map(p=>p.waitForURL(home+'/#games')))
+    await Promise.all(pages.map(p=>p.waitForURL(home+'/games')))
     assert.equal((await a.party()).members.length,pages.length)
     console.log('Group returned to lobby')
     await b.party({action:'leave',party})

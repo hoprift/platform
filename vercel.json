@@ -20,6 +20,16 @@
     { "source": "/studio/:path*", "destination": "https://studio.hoprift.ahsmus.com/", "permanent": false }
   ],
   "rewrites": [
+    { "source": "/profile", "destination": "/index.html" },
+    { "source": "/games", "destination": "/index.html" },
+    { "source": "/pricing", "destination": "/index.html" },
+    { "source": "/technology", "destination": "/index.html" },
+    { "source": "/about", "destination": "/index.html" },
+    { "source": "/how-it-works", "destination": "/index.html" },
+    { "source": "/create", "destination": "/index.html" },
+    { "source": "/reflex", "destination": "/index.html" },
+    { "source": "/worlds", "destination": "/index.html" },
+    { "source": "/faq", "destination": "/index.html" },
     {
       "source": "/",
       "has": [{ "type": "query", "key": "play", "value": "^(apex|riptide)$" }],
