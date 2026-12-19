@@ -114,12 +114,28 @@
     margin: 4px 0 0;
     font-weight: 500;
 }
+.ops-scale,
 .ops-timeline summary {
     display: grid;
     grid-template-columns: 16px minmax(140px, 1fr) minmax(100px, 2fr) 80px 110px 100px;
     gap: 12px;
     padding: 16px 20px;
     align-items: center;
+    font-variant-numeric: tabular-nums;
+}
+.ops-scale {
+    color: var(--muted);
+    font-size: 12px;
+    padding-block: 0 8px;
+}
+.ops-scale > :first-child {
+    grid-column: 2;
+}
+.ops-axis {
+    display: flex;
+    justify-content: space-between;
+}
+.ops-timeline summary {
     cursor: pointer;
     border-top: 1px solid var(--line);
 }
@@ -138,7 +154,7 @@
 }
 .ops-span {
     position: relative;
-    background: var(--bg);
+    background: var(--field);
     height: 12px;
     border-radius: 4px;
     overflow: hidden;
@@ -167,8 +183,15 @@
     margin-top: 10px;
 }
 @media (max-width: 1000px) {
+    .ops-scale,
     .ops-timeline summary {
-        grid-template-columns: 16px 1fr auto;
+        grid-template-columns: 16px minmax(0, 1fr) auto;
+    }
+    .ops-scale > :not(.ops-axis) {
+        display: none;
+    }
+    .ops-axis {
+        grid-column: 2 / -1;
     }
     .ops-timeline summary > :last-child {
         grid-column: 3;

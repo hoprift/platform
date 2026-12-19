@@ -63,7 +63,7 @@ test('Ops navigation keeps filters separate from record IDs', async (t) => {
             assert.equal(await rows.filter({ hasText: 'Neon Drift' }).count(), 4)
             const prompt = 'Add a checkpoint to a city circuit with neon tunnels.'
             await main.getByRole('link', { name: prompt }).click()
-            await main.getByText(prompt, { exact: true }).first().waitFor()
+            await main.locator('.trace-summary').getByText(prompt, { exact: true }).waitFor()
             assert.equal(await main.getByLabel('Generation trace').inputValue(), 'tr-84010')
         } finally {
             await page.unroute('**/api/ops')

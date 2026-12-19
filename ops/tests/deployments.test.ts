@@ -41,6 +41,11 @@ test('overview lists every published game with its source, even without a server
         },
         { ...game, id: 'old-game', name: 'Old Game', status: 'unpublished' },
     ]
+    const run = data.generations.find((run) => run.status === 'success')!
+    data.generations = [
+        { ...run, gameId: 'new-game', version: 'save-2' },
+        { ...run, traceId: 'other-game', gameId: game.id, version: 'save-1' },
+    ]
     await page.route('**/api/ops', (route) => route.fulfill({ json: data }))
     await page.reload()
     const main = page.getByRole('main')
@@ -56,6 +61,8 @@ test('overview lists every published game with its source, even without a server
     const saves = main.locator('section').filter({ has: page.getByRole('heading', { name: 'Studio versions' }) })
     await saves.getByText('Saved at').waitFor()
     assert.deepEqual(await saves.locator('tbody td:first-child').allTextContents(), ['save-2', 'save-1'])
+    assert.equal(await saves.getByRole('link').count(), 1)
+    assert.equal(await saves.getByRole('link', { name: 'save-2' }).getAttribute('href'), '#traces/' + run.traceId)
     const releases = main.locator('section').filter({ has: page.getByRole('heading', { name: 'Deployment history' }) })
     assert.deepEqual(await releases.locator('tbody td:first-child').allTextContents(), ['release-1'])
     assert.equal(await main.locator('.subject-facts').getByText('—', { exact: true }).count(), 3)

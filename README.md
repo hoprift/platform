@@ -105,6 +105,12 @@ Responses use `{type: 'hoprift.studio.response', requestId, status, data}`. Reus
 
 The bridge ignores unknown senders, message types and malformed UUIDs. It discards pending responses on sign-out or account changes. Studio should clear the corresponding requests as well.
 
+## Operations
+
+[Hoprift Ops](ops/README.md) runs separately from the lobby. Run `npm ci` and `npm run dev` in `ops/` for the synthetic console. The public Vercel build excludes the staff API and its server configuration.
+
+Lobby requests carry W3C `traceparent` headers for correlation in Kern. The profile displays the date of the latest moderation warning when `GET /api/me` returns `moderationWarningAt` in Unix milliseconds. Staff notes and reasons stay in Ops.
+
 ## Deployment
 
 Use the repository root as the Vercel project directory, select Vite, build with `npm run build` and serve `dist`. [Production rewrites](vercel.json) route `/api/auth/*` to Better Auth on Render before routing the rest of `/api/*` to the Hoprift API. After deploying, check that `/api/auth/providers` returns a JSON array and signed-out requests to `/api/me` return HTTP 401.

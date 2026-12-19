@@ -43,7 +43,10 @@ function validReason(reason: unknown): reason is string {
 }
 
 export type Identity = Pick<Snapshot, 'role' | 'actor' | 'environment'>
-export type OpsState = Pick<Snapshot, 'games' | 'players' | 'generations' | 'audit' | 'reports' | 'alertRules'> & {
+export type OpsState = Pick<
+    Snapshot,
+    'games' | 'players' | 'generations' | 'audit' | 'auditCursor' | 'reports' | 'alertRules'
+> & {
     previous: Map<string, Game['status'][]>
     metrics: (now: number) => Pick<Snapshot, 'servers' | 'history' | 'logs' | 'logCursor'>
     opened: boolean
@@ -103,6 +106,7 @@ export function operate(
                 : logs,
             players: viewer ? [] : role === 'admin' ? players : players.map((p) => ({ ...p, email: undefined })),
             audit: viewer ? [] : audit,
+            auditCursor: viewer ? undefined : state.auditCursor,
             reports: viewer ? [] : reports,
             generations: viewer ? [] : role === 'admin' ? generations : generations.map(withoutGenerationDetails),
         }

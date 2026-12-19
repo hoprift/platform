@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
+    ChartNoAxesCombined,
     Blocks,
     BookOpenText,
     Coins,
@@ -25,6 +26,7 @@ import { Alerts } from './alerts.tsx'
 import { Overview, Servers } from './monitoring.tsx'
 import { Logs, Audit } from './records.tsx'
 import { Moderation } from './moderation.tsx'
+import { Insights } from './insights.tsx'
 import { Creation } from './creation.tsx'
 
 const pages = {
@@ -37,6 +39,7 @@ const pages = {
     tokens: ['Token usage', Coins],
     history: ['Creation history', History],
     traces: ['Execution traces', Blocks],
+    insights: ['Insights', ChartNoAxesCombined],
     audit: ['Audit log', BookOpenText],
 } satisfies Record<string, [string, LucideIcon]>
 type Page = keyof typeof pages
@@ -44,7 +47,7 @@ type Page = keyof typeof pages
 const groups: [string, Page[]][] = [
     ['Platform', ['overview', 'games', 'servers', 'logs']],
     ['Community', ['players', 'reports']],
-    ['Creation', ['tokens', 'history', 'traces']],
+    ['Creation', ['tokens', 'history', 'traces', 'insights']],
     ['Security', ['audit']],
 ]
 
@@ -105,13 +108,18 @@ function SearchDialog({ data, close }: { data: Snapshot; close: () => void }) {
 class ConflictError extends Error {}
 class AccessError extends Error {}
 
+let viewId = crypto.randomUUID()
 async function request(action?: ModerationRequest): Promise<Snapshot> {
     const response = await fetch('/api/ops' + (action ? '/actions' : ''), {
         signal: AbortSignal.timeout(10000),
         cache: 'no-store',
+        headers: {
+            'X-Ops-Scope': location.hash.slice(1).split('?')[0] || 'overview',
+            'X-Ops-View': viewId,
+            ...(action && { 'Content-Type': 'application/json' }),
+        },
         ...(action && {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(action),
         }),
     })
@@ -188,6 +196,8 @@ function App() {
     const [toggle, setToggle] = useState(false)
     useEffect(() => {
         function navigate() {
+            viewId = crypto.randomUUID()
+            void refresh(undefined, true)
             setRoute(location.hash)
             setToggle(false)
             setSearch(false)
@@ -305,6 +315,7 @@ function App() {
                     {/* Selecting the same alert again does not fire hashchange. */}
                     {page === 'servers' && <Servers key={serverSelection} data={data} id={id} live={!error} />}
                     {page === 'logs' && <Logs data={data} id={id} live={!error} />}
+                    {page === 'insights' && <Insights data={data} />}
                     {page === 'audit' && <Audit data={data} />}
                     {(page === 'players' || page === 'games' || page === 'reports') && (
                         <Moderation
@@ -316,13 +327,7 @@ function App() {
                         />
                     )}
                     {(page === 'tokens' || page === 'history' || page === 'traces') && (
-                        <Creation
-                            page={page}
-                            id={id}
-                            data={data}
-                            hours={Number(params.get('hours'))}
-                            group={params.get('group')}
-                        />
+                        <Creation page={page} id={id} data={data} params={params} />
                     )}
                 </main>
             </div>

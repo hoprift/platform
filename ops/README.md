@@ -1,60 +1,58 @@
 # Hoprift Ops
 
-Run the internal console from this directory with Node.js 24 and npm.
+Run this package independently of the public lobby. Use Node.js 24 and npm.
+
+## Explore the mock console
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open [Hoprift Ops](http://127.0.0.1:5195/). The **Mock data** badge identifies the synthetic environment. The console uses its own Vite server and build. It needs no credentials, lobby, database or external services. Keep it on loopback. All tabs share one simulated staff identity and one in-memory dataset. Restarting the process resets moderation decisions and audit records.
+Open [Hoprift Ops](http://127.0.0.1:5195/). Vite development and preview always serve synthetic data and display **Mock data**. Keep the server on loopback. All tabs share one simulated staff identity. Restarting clears decisions, alerts and history. Set `OPS_ROLE` to `viewer`, `moderator` or `admin` before starting. The default is `admin`.
 
-- Open [Reports](http://127.0.0.1:5195/#reports), review the evidence and submit an action with a reason. Find that reason in **Audit log**. Open the target to reverse a sanction.
-- Open [trace tr-84010](http://127.0.0.1:5195/#traces/tr-84010), expand the failed Forma call, then follow **View logs** to the stack trace. In **Token usage**, group by operation to see how much the retry consumed.
-- Use the bell to investigate a degraded server. Switch between traffic, resource and gameplay readings. Overview trends compare the current value with the first reading in the selected window.
+- Review [report evidence](http://127.0.0.1:5195/#reports), submit a reason and find the decision in [Audit log](http://127.0.0.1:5195/#audit).
+- Expand the failed Forma call in [trace tr-84010](http://127.0.0.1:5195/#traces/tr-84010). Follow **View logs** to the exception or compare retries across models in [Insights](http://127.0.0.1:5195/#insights).
+- Open the bell to inspect an incident or configure outage, degradation, ping and disconnect thresholds. Alerts appear in the console.
 
-## Access and decisions
+## Connect a Hoprift environment
 
-The server selects a mock identity at startup. Run `OPS_ROLE=viewer npm run dev` or `OPS_ROLE=moderator npm run dev` to change it. The default is `admin`. Other role names fail at startup.
+Run `npm ci` and `npm run build`. Supply the following settings to `npm start` through the server environment. The Node process serves both the build and its API. It binds to `127.0.0.1` on `PORT` (default 5196).
 
-| Role      | Access                                                                                                                                                                                                                |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Viewer    | Overview, games, servers and redacted logs. Cannot read player profiles, reports, audit records or generations.                                                                                                       |
-| Moderator | Also reviews reports, profiles, usage, trace metadata and audit history. Can warn, suspend for 24 hours, restrict creation or publishing, add notes, disable or unpublish community games, and restore those actions. |
-| Admin     | Also sees mock email addresses, prompts, responses and operation parameters and results. Can ban players, remove games and reverse those decisions.                                                                   |
+| Setting                                | Value                                                                                                                  |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `OPS_ENVIRONMENT`                      | `staging` or `production`. Each uses a separate database.                                                              |
+| `OPS_ORIGIN`                           | Exact staff-facing HTTPS origin without a trailing slash. Local staging also accepts loopback HTTP.                    |
+| `OPS_AUTH_ORIGIN`                      | Trusted HTTPS or loopback origin serving Hoprift Better Auth at `/api/auth/get-session`.                               |
+| `OPS_STAFF`                            | JSON map of Hoprift account IDs to roles, for example `{"staff-example":"viewer"}`. Restart after changing grants.     |
+| `OPS_STORE`                            | Absolute SQLite path outside the served build in an existing, private directory on persistent storage. Use one writer. |
+| `OPS_INGEST_TOKEN`, `OPS_POLICY_TOKEN` | Two distinct server-only credentials of at least 32 characters each. Use a secret manager.                             |
 
-Warnings and notes are recorded in history. Player restoration clears all account and capability restrictions. Game restoration returns to the preceding state, including draft or disabled. First-party deployments are read-only. Report resolution and its moderation action happen together. Use synthetic reasons only. The API rejects common credential assignments and email addresses, but cannot recognize every kind of sensitive text.
+Put the console behind an internal proxy. Sign staff in with Hoprift on a host that receives its session cookie. A separate hostname does not receive a host-only cookie. Preserve the browser origin, forward the session cookie and disable buffering for `/api/ops/stream`. Keep ingestion and policy routes private to the services that need them. Do not expose service credentials to the browser or use a `VITE_` prefix for them.
 
-## API and telemetry
+The server checks session expiry, account ID and staff role on requests and rechecks access during streaming. Connected environments start empty. Follow the [telemetry contract](TELEMETRY.md) to connect Kern, Studio, Forma, game servers and release jobs. Configure the consumers of moderation policy before relying on enforcement. A missing measurement stays unavailable. Producers with bounded queues can lose events during outages.
 
-[contracts.ts](contracts.ts) defines the JSON messages, identifiers and units. Routes are relative to the Ops origin. Both Vite development and preview serve the API. A static copy of `dist` alone has no API.
+## Staff permissions
 
-| Request                 | Contract                                                                                                                                                                                                                                                    |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/ops`          | Returns a role-filtered `Snapshot`. The client polls every five seconds. The mock keeps 24 hours of five-minute aggregate samples plus a live reading, the latest 30 service events and the seeded generation spans.                                        |
-| `POST /api/ops/actions` | Accepts JSON `ModerationRequest` with `targetType`, `targetId`, `targetRevision`, `action`, a 1–300 character `reason` and optional `reportId`. Returns the updated snapshot. The server checks [permitted actions](actions.ts) against the current target. |
-| Errors                  | JSON `{ "error": "…" }`. Invalid input returns 400, denied actions 403, unknown resources 404 and stale revisions or unavailable reports 409.                                                                                                               |
+| Role      | Access                                                                                                                                                                                                                 |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Viewer    | Overview, games, servers and redacted logs.                                                                                                                                                                            |
+| Moderator | Also reviews profiles, reports, usage, trace metadata and audit history. Can warn, suspend for 24 hours, restrict creation or publishing, add notes, disable or unpublish community games and reverse those decisions. |
+| Admin     | Also sees email addresses, prompts, responses and operation inputs and outputs. Can configure alerts, ban players, remove games and reverse those decisions.                                                           |
 
-When the operator selects an action, capture the player’s or game’s `revision` and send it as `targetRevision` on submission. Decisions and suspension expirations change that revision. After a 409, review the updated record and select an action again.
+Warnings and notes stay in history. Restore a player’s account or a specific capability independently, or lift all restrictions together. Restoring a moderated game returns it to its preceding state. First-party deployments are read-only.
 
-The mock audit is append-only for the process lifetime. It records the first privileged snapshot read for the mock session, each successful or rejected moderation request and suspension expirations. Failed entries use a safe rejection message. Times are Unix milliseconds, rendered in the browser's time zone. IDs are opaque, URL-safe strings. New games come from the API and use a generic icon by default.
+## API and storage
 
-AI usage sums input and output tokens across every attempt. Cached tokens are a subset of input and reasoning tokens a subset of output. Estimates use illustrative prices per million tokens of $2 for uncached input, $0.50 for cached input and $8 for output. Player charges belong to a generation and are never divided among services. Failed attempts can cost money even when a player pays nothing.
+[contracts.ts](contracts.ts) defines the staff API. Times are Unix milliseconds, displayed in the browser’s time zone. The browser refreshes `GET /api/ops` every five seconds. It sends the route in `X-Ops-Scope` and a view UUID in `X-Ops-View` to limit details and group refreshes into a single audit entry for up to five minutes. Omitting both headers requests a role-filtered bulk snapshot. The server audits each privileged bulk read.
 
-## Live integration work
+- `POST /api/ops/actions` accepts a `ModerationRequest`. Send the revision captured when the operator selected the action. On 409, review the updated target before resubmitting. The server checks [permitted actions](actions.ts) and commits the decision, report resolution and audit entry together.
+- `PUT /api/ops/alerts` saves admin alert rules. Both writes require a reason of 1–300 characters. Keep credentials and personal information out of reasons and diagnostic data.
+- `GET /api/ops/stream` streams logs. In connected mode, follow the returned cursor with `/api/ops/logs?before=…` for older events or `/api/ops/audit?before=…` for older console entries. Search covers loaded pages.
 
-Keep the mock server out of live deployments. Use a separate internal origin and have the authenticated API supply the environment label (`staging` or `production`). The following work belongs in the service repositories.
+The connected store keeps operational logs and aggregate samples for 14 days. The dashboard shows the latest 24 hours. Generation inputs and results expire after seven days and sanitized traces after 30 days. Console audit entries expire after 365 days. Player and game decision history is append-only and retained indefinitely. Account, catalog and report records persist until managed by the operator. Apply the same retention requirements to backups.
 
-| Owner                                         | Required change                                                                                                                                                                                                                                                                                                |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| hoprift/kern · platform/auth and platform/api | Verify the existing Better Auth session and short-lived token server-side. Resolve staff permissions for every request. Scope sensitive reads by resource, paginate large collections, enforce sanctions in the API and commit each decision and its audit event atomically. Store denied attempts separately. |
-| hoprift/platform and hoprift/studio           | Propagate trace context on API and creation requests. Attach game, player, session, generation and resulting version IDs. Record actual model usage separately from the player's ledger entry.                                                                                                                 |
-| hoprift/forma and hoprift/kern                | Emit child spans for each call and retry with parent ID, timings, status, model settings, allowlisted parameters and result summaries. Record asset changes and validation failures.                                                                                                                           |
-| Game servers and hoprift/game-sdk             | Export instance, version, uptime, player and match counts, resource use, client frame rate, tick rate and transport quality. Join game sessions to traces without logging tickets or credentials.                                                                                                              |
-
-Use W3C trace context across services. Capture sanitized structured logs at the source. Keep raw prompts and generation results out of operational logs. Send only authorized detail records to the console. Use server-side alert rules and notification delivery for production incidents. Admins can configure the server bell for outages, degraded health, high ping and abnormal disconnect counts. Each rule change requires a reason and is audited.
-
-Proposed retention for live storage is 14 days for operational logs, 7 days for restricted prompts and responses, 30 days for sanitized traces, and 365 days for append-only audit records. Enforce expiry in the storage layer and audit sensitive reads and writes with actor, target, time, reason, outcome, request ID and relevant changes.
+Token usage counts input and output across attempts, including retries. Cached and reasoning tokens are subsets of input and output respectively. Operation costs come from the producer. Player charges belong to the generation. See [usage normalization](integrations/usage.ts) for provider-specific fields and cost calculation.
 
 ## Checks
 
@@ -64,4 +62,4 @@ npm run lint
 npm test
 ```
 
-Tests build and typecheck the app, then run Node API and Playwright browser tests on temporary loopback ports. Set `BRAVE_PATH` to a Chromium executable or install the matching headless browser with `npx playwright-core install chromium --only-shell`. On macOS, the tests detect Brave in Applications.
+Tests build and typecheck the app, then run Node API and browser tests on temporary loopback ports. Set `BRAVE_PATH` to a Chromium executable or install the matching headless browser with `npx playwright-core install chromium --only-shell`. On macOS, the tests detect Brave in Applications.

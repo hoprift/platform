@@ -54,6 +54,7 @@ function generation(game: Game, scene: string, index: number, at: number): Gener
     const status = index % 11 === 3 ? 'cancelled' : index % 7 === 1 ? 'failed' : 'success'
     const retry = index % 5 === 0
     const scale = 8 + ((index * 17) % 31)
+    const release = index < 12 ? 'Studio 2.7' : 'Studio 2.6'
     const prompt =
         ['Add a checkpoint to ', 'Rebalance collisions in ', 'Change lighting in ', 'Build '][Math.floor(index / 6)] +
         scene +
@@ -70,11 +71,19 @@ function generation(game: Game, scene: string, index: number, at: number): Gener
         weight: number,
         retried = false,
     ) {
-        operations.push(operation(service, name, durationMs, ms, input, output, result, weight, retried))
+        const previous = operations.at(-1)?.id
+        operations.push({
+            ...operation(service, name, durationMs, ms, input, output, result, weight, retried),
+            id: 'step-' + (operations.length + 1),
+            dependsOn: previous ? [previous] : [],
+        })
         durationMs += ms
     }
     step('Studio', 'plan.edit', prompt, 'Scene plan prepared', 410 + 83 * scale, 'success', scale)
-    if (retry) step('Forma', 'scene.build', scene, 'Asset request timed out', 5000, 'failed', scale)
+    if (retry) {
+        step('Forma', 'scene.build', scene, 'Asset request timed out', 5000, 'failed', scale)
+        operations.at(-1)!.error = { category: 'timeout', code: 'ASSET_TIMEOUT' }
+    }
     step(
         'Forma',
         'scene.build',
@@ -85,12 +94,25 @@ function generation(game: Game, scene: string, index: number, at: number): Gener
         scale * 2,
         retry,
     )
+    if (status === 'success') {
+        operations.at(-1)!.changes = [
+            { kind: 'asset', id: 'terrain.mesh', action: 'modified' },
+            { kind: 'asset', id: 'terrain.old-material', action: 'removed' },
+            { kind: 'component', id: 'checkpoint', action: 'created' },
+        ]
+    }
+    if (retry && index % 2 === 0) {
+        operations.at(-1)!.fallback = { strategy: 'secondary_provider', reason: 'ASSET_TIMEOUT' }
+    }
     const response = {
         success: 'Simulation passed',
         failed: 'Spawn intersects terrain',
         cancelled: 'Cancelled by creator',
     }[status]
     step('Kern', 'simulation.validate', 'Validate spawn and collisions', response, 340 + 47 * scale, status, scale)
+    if (status === 'failed') {
+        operations.at(-1)!.error = { category: 'validation', code: 'SPAWN_INTERSECTS_TERRAIN' }
+    }
     return {
         at,
         gameId: game.id,
@@ -105,7 +127,8 @@ function generation(game: Game, scene: string, index: number, at: number): Gener
         status,
         version: status === 'success' ? 'v' + (24 - index) : undefined,
         model: index % 4 < 2 ? 'Atlas 3' : 'Atlas 3 Mini',
-        config: 'temperature 0.4 · Studio ' + (index < 12 ? '2.7' : '2.6'),
+        release,
+        config: 'temperature 0.4 · ' + release,
         charged: status === 'success' ? scale * 3 : 0,
     }
 }

@@ -5,7 +5,9 @@ import test, { type TestContext } from 'node:test'
 import { actions, type ModerationRequest, type Role, type Snapshot } from '../contracts.ts'
 import { staleTargetMessage } from '../actions.ts'
 import { createApi } from '../server/api.ts'
-import { monitor } from '../server/telemetry.ts'
+import { fixtures } from '../server/fixtures.ts'
+import { generationSchema, logSchema } from '../server/schema.ts'
+import { monitor, withoutGenerationDetails } from '../server/telemetry.ts'
 
 async function api(t: TestContext, role: Role = 'admin') {
     let now = Date.UTC(2026, 11, 19, 12)
@@ -322,4 +324,69 @@ test('the mock unpublished game has a real deployment to restore', async (t) => 
     const restored = (await client.get()).games.find((item) => item.id === forge.id)!
     assert.equal(restored.status, 'published')
     assert.deepEqual(restored.deployments, forge.deployments)
+})
+
+test('operation dependencies resolve within one generation and form an acyclic graph', () => {
+    const run = generationSchema.parse(fixtures(Date.now()).generations[0])
+    assert.deepEqual(run.operations[1].dependsOn, ['step-1'])
+    const { id, dependsOn, ...legacy } = run.operations[0]
+    assert.equal(id, 'step-1')
+    assert.deepEqual(dependsOn, [])
+    const valid = (...operations: Partial<(typeof run.operations)[number]>[]) =>
+        generationSchema.safeParse({ ...run, operations: operations.map((op) => ({ ...legacy, ...op })) }).success
+    assert(valid({}, {}))
+    assert(valid({ id: 'join', dependsOn: ['a', 'b'] }, { id: 'a' }, { id: 'b', dependsOn: ['a'] }))
+    assert(!valid({ id: 'a' }, { id: 'a' }))
+    assert(!valid({ dependsOn: ['missing'] }))
+    assert(!valid({ id: 'a', dependsOn: ['a'] }))
+    assert(!valid({ id: 'a', dependsOn: ['b'] }, { id: 'b', dependsOn: ['a'] }))
+    assert(!valid({ id: 'a' }, { id: 'b', dependsOn: ['a', 'a'] }))
+})
+
+test('operation changes carry only bounded asset and component identifiers', () => {
+    const run = generationSchema.parse(fixtures(Date.now()).generations[0])
+    const step = run.operations[2]
+    assert.deepEqual(
+        step.changes?.map((change) => change.action),
+        ['modified', 'removed', 'created'],
+    )
+    const valid = (changes: unknown[]) =>
+        generationSchema.safeParse({ ...run, operations: [{ ...step, dependsOn: [], changes }] }).success
+    const asset = step.changes![0]
+    assert(valid([]))
+    assert(!valid(Array(513).fill(asset)))
+    assert(!valid([{ ...asset, contents: 'private' }]))
+    for (const id of ['../file', 'token-secret', 'sk-123', 'data:image/png', 'a'.repeat(65)]) {
+        assert(!valid([{ ...asset, id }]))
+    }
+})
+
+test('generation diagnostics and logs keep credential-shaped values out of role-visible metadata', () => {
+    const run = fixtures(Date.now()).generations[0]
+    const first = { ...run.operations[0], id: 'task-1', dependsOn: [] }
+    const next = { ...run.operations[1], id: 'task-2', dependsOn: ['task-1'] }
+    const base = { ...run, requestTraceId: 'request~42', release: 'studio-2026.12', operations: [first, next] }
+    assert.equal(generationSchema.parse(base).release, base.release)
+    const log = { at: run.at, traceId: run.traceId, service: 'Kern', level: 'error', message: 'task-failed' }
+    for (const value of ['ghp_SYNTHETIC', 'sk-SYNTHETIC', 'github_pat_SYNTHETIC', 'AKIASYNTHETIC', 'eyJSYNTHETIC']) {
+        for (const fields of [
+            { requestTraceId: value },
+            {
+                operations: [
+                    { ...first, id: value },
+                    { ...next, dependsOn: [value] },
+                ],
+            },
+            { operations: [{ ...first, error: { category: 'provider', code: value } }] },
+            { operations: [{ ...first, fallback: { strategy: value, reason: 'TIMEOUT' } }] },
+            { operations: [{ ...first, fallback: { strategy: 'cache', reason: value } }] },
+        ])
+            assert(!generationSchema.safeParse({ ...base, ...fields }).success)
+        const saved = generationSchema.parse({ ...base, release: 'build ' + value, model: value })
+        const visible = withoutGenerationDetails(saved)
+        assert.equal(visible.release, '[redacted]')
+        assert(!JSON.stringify(visible).includes(value))
+        assert(!logSchema.safeParse({ ...log, message: value }).success)
+        assert.equal(logSchema.parse({ ...log, details: value }).details, '[redacted]')
+    }
 })

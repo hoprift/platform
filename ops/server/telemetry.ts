@@ -120,14 +120,14 @@ export function traceLogs(generations: Generation[]): LogEntry[] {
                     service: op.service,
                     durationMs: op.durationMs,
                     retry: op.retry,
-                    timeout: op.status === 'failed' && op.output === 'Asset request timed out',
+                    timeout: op.error?.category === 'timeout',
                     level: op.status === 'failed' ? 'error' : op.status === 'cancelled' ? 'warn' : 'info',
                     message: op.name + (op.retry ? ' retry' : '') + ' ' + op.status + ' in ' + op.durationMs + ' ms',
                     exception:
                         op.status === 'failed'
                             ? {
                                   type: 'OperationError',
-                                  code: 'OPERATION_FAILED',
+                                  code: op.error?.code ?? 'OPERATION_FAILED',
                                   message: `${op.service} failed to complete ${op.name}`,
                               }
                             : undefined,

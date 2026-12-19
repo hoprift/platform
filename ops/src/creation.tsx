@@ -9,10 +9,15 @@ const periods = new Map([
     [6, 'Last 6 hours'],
     [24, 'Last 24 hours'],
     [168, 'Last 7 days'],
+    [720, 'Last 30 days'],
 ])
 const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 })
 const usd = (cost: number) => (cost > 0 && cost < 0.00005 ? '<$0.0001' : '$' + cost.toFixed(4))
-const duration = (ms: number) => (ms >= 1000 ? (ms / 1000).toFixed(2) + ' s' : Math.round(ms) + ' ms')
+const duration = (ms: number) => {
+    if (ms > 0 && ms < 1) return '<1 ms'
+    return ms >= 1000 ? (ms / 1000).toFixed(2) + ' s' : Math.round(ms) + ' ms'
+}
+const milliseconds = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 })
 const tokens = (op: Operation) => op.inputTokens + op.outputTokens
 
 function usage(operations: Operation[]) {
@@ -33,6 +38,18 @@ type Group = (typeof groups)[number]
 
 function byCall(group: Group) {
     return group === 'Service' || group === 'Operation' || group === 'Model' || group === 'Configuration'
+}
+
+export function sessionHistory(
+    sessionId: string,
+    { playerId, gameId }: { playerId?: string; gameId?: string },
+    hours?: number,
+) {
+    const params = new URLSearchParams({ group: 'Session' })
+    if (playerId) params.set('player', playerId)
+    if (gameId) params.set('game', gameId)
+    if (hours) params.set('hours', String(hours))
+    return '#history/' + encodeURIComponent(sessionId) + '?' + params
 }
 
 function breakdown(runs: Generation[], group: Group) {
@@ -60,12 +77,13 @@ function breakdown(runs: Generation[], group: Group) {
             ({
                 Game: run.gameId,
                 Player: run.playerId,
-                Session: run.sessionId,
+                Session: JSON.stringify([run.gameId, run.playerId, run.sessionId]),
             })[group],
     )
     return Array.from(rows, ([id, items]) => ({
         id,
         items,
+        session: group === 'Session' ? items[0] : undefined,
         charged: charges(items),
         ...usage(items.flatMap((r) => r.operations)),
     }))
@@ -91,19 +109,38 @@ function name(data: Snapshot, id: string, group?: string | null) {
 }
 
 function Timeline({ run }: { run: Generation }) {
-    const axis = Math.max(run.durationMs, 1)
+    const steps = new Map(run.operations.map((op, i) => [op.id, `#${i + 1} ${op.name}`]))
+    // Calls can overlap or finish after the reported generation duration.
+    const end = run.operations.reduce((latest, op) => Math.max(latest, op.startMs + op.durationMs), run.durationMs)
+    const axis = end || 1
     return (
         <section className="panel ops-timeline">
             <div className="panel-head">
                 <h2>Execution timeline</h2>
-                <span>{duration(run.durationMs)}</span>
+                <span>Generation · {duration(run.durationMs)}</span>
             </div>
+            {run.operations.length > 0 && (
+                <div className="ops-scale">
+                    <span>Operation</span>
+                    <span className="ops-axis">
+                        <span>0 ms</span>
+                        <span>{duration(end)}</span>
+                    </span>
+                    <span>Duration</span>
+                    <span>Usage</span>
+                    <span>Status</span>
+                </div>
+            )}
             {run.operations.map((op, i) => (
                 <details key={i}>
                     <summary>
                         <ChevronRight size={16} />
                         <span>
-                            <b>{op.name}</b> {op.retry && '· Retry'}
+                            <span className="muted">#{i + 1}</span> <b>{op.name}</b> {op.retry && '· Retry'}{' '}
+                            {op.fallback && '· Fallback'}
+                            {!!op.changes?.length &&
+                                ` · ${op.changes.length} change${op.changes.length === 1 ? '' : 's'}`}
+                            {op.error?.category === 'validation' && ' · Validation failed'}
                             <small>
                                 {op.service} · +{duration(op.startMs)}
                             </small>
@@ -112,7 +149,7 @@ function Timeline({ run }: { run: Generation }) {
                             <i
                                 data-service={op.service}
                                 style={{
-                                    left: (op.startMs / axis) * 100 + '%',
+                                    left: `min(${(op.startMs / axis) * 100}%, 100% - 2px)`,
                                     width: (op.durationMs / axis) * 100 + '%',
                                 }}
                             />
@@ -125,12 +162,45 @@ function Timeline({ run }: { run: Generation }) {
                     </summary>
                     <div className="ops-step">
                         <p>
+                            <b>Step</b> {i + 1} of {run.operations.length} {op.id && <code>{op.id}</code>}
+                            {' · '}
+                            <b>Depends on</b>{' '}
+                            {op.dependsOn?.map((id) => steps.get(id) ?? id).join(', ') ||
+                                (op.dependsOn ? 'None' : 'Not recorded')}
+                        </p>
+                        <p>
+                            <b>Start</b> +{milliseconds.format(op.startMs)} ms · <b>Duration</b>{' '}
+                            {milliseconds.format(op.durationMs)} ms
+                        </p>
+                        <p>
                             Input <b>{number(op.inputTokens)}</b> ({number(op.cachedTokens)} cached) · Output{' '}
                             <b>{number(op.outputTokens)}</b> ({number(op.reasoningTokens)} reasoning)
                         </p>
                         <p>
                             <b>Model</b> {op.model ?? run.model} · <b>Configuration</b> {op.config ?? run.config}
                         </p>
+                        {op.error && (
+                            <p>
+                                <b>Error</b> {op.error.category} · <code>{op.error.code}</code>
+                            </p>
+                        )}
+                        {op.fallback && (
+                            <p>
+                                <b>Fallback</b> {op.fallback.strategy} · <b>Reason</b> {op.fallback.reason}
+                            </p>
+                        )}
+                        {op.changes && (
+                            <div>
+                                <b>Asset and component changes</b>
+                                {op.changes.length === 0 && ' · None'}
+                                {op.changes.map((change, index) => (
+                                    <p key={index}>
+                                        {change.kind === 'asset' ? 'Asset' : 'Component'} {change.action} ·{' '}
+                                        <code>{change.id}</code>
+                                    </p>
+                                ))}
+                            </div>
+                        )}
                         {op.input && (
                             <p>
                                 <b>Parameters</b> <code>{op.input}</code>
@@ -154,12 +224,16 @@ function inPeriod(at: number, now: number, hours: number) {
 }
 
 function ConsumptionChart({ runs, now, hours }: { runs: Generation[]; now: number; hours: number }) {
-    const slots = hours === 168 ? 7 : hours === 24 ? 12 : 6
+    const slots = hours === 720 ? 10 : hours === 168 ? 7 : hours === 24 ? 12 : 6
     const width = (hours * hour) / slots
     const start = now - hours * hour
     const ticks = new Intl.DateTimeFormat(
         'en-GB',
-        hours === 168 ? { weekday: 'short' } : { hour: '2-digit', minute: '2-digit' },
+        hours === 720
+            ? { day: '2-digit', month: 'short' }
+            : hours === 168
+              ? { weekday: 'short' }
+              : { hour: '2-digit', minute: '2-digit' },
     )
     const buckets = Array.from({ length: slots }, (_, i) => {
         const at = start + i * width
@@ -389,6 +463,14 @@ function Tokens({ data }: { data: Snapshot }) {
                                         <td>
                                             {byStep ? (
                                                 row.id
+                                            ) : 'session' in row && row.session ? (
+                                                <a href={sessionHistory(row.session.sessionId, row.session, hours)}>
+                                                    {row.session.sessionId}
+                                                    <small>
+                                                        {name(data, row.session.gameId, 'Game')} ·{' '}
+                                                        {name(data, row.session.playerId, 'Player')}
+                                                    </small>
+                                                </a>
                                             ) : (
                                                 <a
                                                     href={
@@ -434,8 +516,13 @@ function Tokens({ data }: { data: Snapshot }) {
     )
 }
 
-function matchesGroup(run: Generation, group: string | null, id: string) {
-    if (group === 'Session') return run.sessionId === id
+function matchesGroup(run: Generation, group: string | null, id: string, params: URLSearchParams) {
+    if (group === 'Session')
+        return (
+            run.sessionId === id &&
+            (!params.has('player') || params.get('player') === run.playerId) &&
+            (!params.has('game') || params.get('game') === run.gameId)
+        )
     if (group === 'Player') return run.playerId === id
     if (group === 'Game') return run.gameId === id
     return [run.playerId, run.gameId, run.sessionId].includes(id)
@@ -451,22 +538,22 @@ function History({
     data,
     id,
     runs,
-    hours,
-    group,
+    params,
 }: {
     data: Snapshot
     id?: string
     runs: Generation[]
-    hours: number
-    group: string | null
+    params: URLSearchParams
 }) {
     const [search, setSearch] = useState('')
     const [status, setStatus] = useState('')
     const [order, setOrder] = useState('newest')
+    const hours = Number(params.get('hours'))
+    const group = params.get('group')
     const period = periods.get(hours)
     const filters = [id && name(data, id, group), period].filter(Boolean).join(' · ')
     const rows = runs.filter((r) => {
-        if (id && !matchesGroup(r, group, id)) return false
+        if (id && !matchesGroup(r, group, id, params)) return false
         if (period && !inPeriod(r.at, data.now, hours)) return false
         if (status && r.status !== status) return false
         const fields = [
@@ -600,7 +687,7 @@ function Trace({ data, run, runs }: { data: Snapshot; run: Generation; runs: Gen
                         </option>
                     ))}
                 </select>
-                <a className="button" href={'#logs/' + run.traceId}>
+                <a className="button" href={'#logs/' + (run.requestTraceId ?? run.traceId)}>
                     View logs <ArrowUpRight size={15} />
                 </a>
             </div>
@@ -625,7 +712,7 @@ function Trace({ data, run, runs }: { data: Snapshot; run: Generation; runs: Gen
                                 ` · ${number(run.request.imageCount)} ${run.request.imageCount === 1 ? 'image' : 'images'}`}
                         </p>
                         <p>
-                            <b>Prompt</b> {run.prompt || 'Unavailable'}
+                            <b>Prompt</b> <span>{run.prompt || 'Unavailable'}</span>
                         </p>
                         <p className="muted">
                             <b>Response</b> {run.response || 'Unavailable'}
@@ -642,9 +729,7 @@ function Trace({ data, run, runs }: { data: Snapshot; run: Generation; runs: Gen
                     <div>
                         <dt>Session</dt>
                         <dd>
-                            <a href={'#history/' + encodeURIComponent(run.sessionId) + '?group=Session'}>
-                                {run.sessionId}
-                            </a>
+                            <a href={sessionHistory(run.sessionId, run)}>{run.sessionId}</a>
                         </dd>
                     </div>
                     <div>
@@ -674,19 +759,17 @@ export function Creation({
     page,
     id,
     data,
-    hours,
-    group,
+    params,
 }: {
     page: 'tokens' | 'history' | 'traces'
     id?: string
     data: Snapshot
-    hours: number
-    group: string | null
+    params: URLSearchParams
 }) {
     if (data.role === 'viewer') return <div className="panel empty">Creation data requires moderator access.</div>
     if (page === 'tokens') return <Tokens data={data} />
     const runs = data.generations.toSorted((a, b) => b.at - a.at)
-    if (page === 'history') return <History data={data} id={id} runs={runs} hours={hours} group={group} />
+    if (page === 'history') return <History data={data} id={id} runs={runs} params={params} />
     const run = id ? runs.find((r) => r.traceId === id) : runs[0]
     return run ? (
         <Trace data={data} run={run} runs={runs} />

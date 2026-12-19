@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Pause, Play } from 'lucide-react'
-import type { LogEntry, Snapshot } from '../contracts.ts'
+import type { Generation, LogEntry, Snapshot } from '../contracts.ts'
+import { sessionHistory } from './creation.tsx'
 import { useLiveLogs } from './live-logs.ts'
 import { Badge, dateTime, time, TextSearch } from './ui.tsx'
 
@@ -46,10 +47,45 @@ function requestOutcomes(log: LogEntry) {
     return outcomes
 }
 
+// HTTP request logs may cover multiple generations. Only infer shared identifiers.
+function correlateLogs({ logs, generations, role }: Snapshot) {
+    const byTrace = new Map<string, Generation[]>()
+    if (role !== 'viewer') {
+        for (const run of generations) {
+            for (const id of new Set([run.traceId, run.requestTraceId])) {
+                if (!id) continue
+                const matches = byTrace.get(id) ?? []
+                matches.push(run)
+                byTrace.set(id, matches)
+            }
+        }
+    }
+    return logs.map((log) => {
+        const matches = (byTrace.get(log.traceId) ?? []).filter(
+            (run) =>
+                (!log.gameId || log.gameId === run.gameId) &&
+                (!log.playerId || log.playerId === run.playerId) &&
+                (!log.sessionId || log.sessionId === run.sessionId),
+        )
+        function shared(key: 'gameId' | 'playerId' | 'sessionId') {
+            const first = matches[0]?.[key]
+            return matches.every((run) => run[key] === first) ? first : undefined
+        }
+        return {
+            ...log,
+            gameId: log.gameId ?? shared('gameId'),
+            playerId: log.playerId ?? shared('playerId'),
+            sessionId: log.sessionId ?? shared('sessionId'),
+            generationIds: matches.map((run) => run.traceId),
+        }
+    })
+}
+
 export function Logs({ data, id, live }: { data: Snapshot; id?: string; live: boolean }) {
     data = useLiveLogs(data, live)
     const [paused, setPaused] = useState<Snapshot>()
-    const { logs, games, players, generations, now } = paused ?? data
+    const { games, players, now } = paused ?? data
+    const logs = correlateLogs(paused ?? data)
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState('')
     async function older() {
@@ -261,7 +297,6 @@ export function Logs({ data, id, live }: { data: Snapshot; id?: string; live: bo
                     </thead>
                     <tbody>
                         {rows.map((log) => {
-                            const trace = generations.find((g) => g.traceId === log.traceId)
                             const request = requestOutcomes(log)
                             if (log.statusCode !== undefined) request.push(`HTTP ${log.statusCode}`)
                             if (log.durationMs !== undefined) request.push(`${log.durationMs} ms`)
@@ -315,7 +350,7 @@ export function Logs({ data, id, live }: { data: Snapshot; id?: string; live: bo
                                                 </a>
                                             )}
                                             {data.role !== 'viewer' && log.playerId && (
-                                                <a href={'#players/' + log.playerId}>
+                                                <a href={'#players/' + encodeURIComponent(log.playerId)}>
                                                     {recordLabel(
                                                         log.playerId,
                                                         players.find((p) => p.id === log.playerId)?.name,
@@ -323,9 +358,7 @@ export function Logs({ data, id, live }: { data: Snapshot; id?: string; live: bo
                                                 </a>
                                             )}
                                             {data.role !== 'viewer' && log.sessionId && (
-                                                <a href={'#history/' + log.sessionId + '?group=Session'}>
-                                                    {log.sessionId}
-                                                </a>
+                                                <a href={sessionHistory(log.sessionId, log)}>{log.sessionId}</a>
                                             )}
                                         </div>
                                     </td>
@@ -342,11 +375,15 @@ export function Logs({ data, id, live }: { data: Snapshot; id?: string; live: bo
                                         )}
                                         {log.spanId && <small>Span {log.spanId}</small>}
                                         {log.parentSpanId && <small>Parent span {log.parentSpanId}</small>}
-                                        {data.role !== 'viewer' && trace && (
-                                            <small>
-                                                <a href={'#traces/' + trace.traceId}>View generation</a>
+                                        {log.generationIds.map((id) => (
+                                            <small key={id}>
+                                                <a href={'#traces/' + encodeURIComponent(id)}>
+                                                    {log.generationIds.length === 1
+                                                        ? 'View generation'
+                                                        : 'Generation ' + id}
+                                                </a>
                                             </small>
-                                        )}
+                                        ))}
                                     </td>
                                 </tr>
                             )
@@ -363,7 +400,34 @@ export function Audit({ data }: { data: Snapshot }) {
     const [query, setQuery] = useState('')
     const [action, setAction] = useState('')
     const [outcome, setOutcome] = useState('')
-    const rows = data.audit.filter(
+    const [archive, setArchive] = useState<Pick<Snapshot, 'audit' | 'auditCursor'>>()
+    const [loading, setLoading] = useState(false)
+    const [error, setError] = useState('')
+    const { audit, auditCursor } = archive ?? data
+    async function older() {
+        if (!auditCursor || loading || data.role === 'viewer') return
+        setLoading(true)
+        setError('')
+        try {
+            const response = await fetch('/api/ops/audit?before=' + auditCursor, {
+                cache: 'no-store',
+                signal: AbortSignal.timeout(10000),
+            })
+            if (response.status === 401 || response.status === 403)
+                return window.dispatchEvent(new Event('ops-session-expired'))
+            if (!response.ok) throw Error()
+            const page: Pick<Snapshot, 'audit' | 'auditCursor' | 'actor' | 'role' | 'environment'> =
+                await response.json()
+            if (page.actor !== data.actor || page.role !== data.role || page.environment !== data.environment)
+                return window.dispatchEvent(new Event('ops-session-expired'))
+            setArchive({ auditCursor: page.auditCursor, audit: [...audit, ...page.audit].sort((a, b) => b.at - a.at) })
+        } catch {
+            setError('Could not load earlier records. Try again.')
+        } finally {
+            setLoading(false)
+        }
+    }
+    const rows = audit.filter(
         (entry) =>
             (!action || entry.action === action) &&
             (!outcome || entry.success === (outcome === 'Success')) &&
@@ -390,14 +454,33 @@ export function Audit({ data }: { data: Snapshot }) {
                     set={setQuery}
                     placeholder="Actor, target, reason or request ID"
                 />
-                <Filter
-                    label="Actions"
-                    value={action}
-                    set={setAction}
-                    options={data.audit.map((entry) => entry.action)}
-                />
+                <Filter label="Actions" value={action} set={setAction} options={audit.map((entry) => entry.action)} />
                 <Filter label="Outcomes" value={outcome} set={setOutcome} options={['Success', 'Failure']} />
             </div>
+            {(auditCursor || archive || error) && (
+                <div className="panel-head">
+                    <span className="muted">
+                        {rows.length} matches in {audit.length} loaded records
+                    </span>
+                    {error && <span role="alert">{error}</span>}
+                    {auditCursor && (
+                        <button disabled={loading} onClick={older}>
+                            {loading ? 'Loading…' : archive ? 'Load earlier records' : 'Pause and load earlier records'}
+                        </button>
+                    )}
+                    {archive && (
+                        <button
+                            disabled={loading}
+                            onClick={() => {
+                                setArchive(undefined)
+                                setError('')
+                            }}
+                        >
+                            Resume latest
+                        </button>
+                    )}
+                </div>
+            )}
             <div className="table-wrap">
                 <table className="audit">
                     <thead>

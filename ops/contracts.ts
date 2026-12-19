@@ -138,6 +138,11 @@ export interface AuditEntry {
 }
 
 export interface Operation {
+    // IDs are local to a generation. Omitted edges mean dependencies were not recorded.
+    id?: string
+    dependsOn?: string[]
+    // Omitted if the producer cannot report a diff. Never include file contents.
+    changes?: { kind: 'asset' | 'component'; action: 'created' | 'modified' | 'removed'; id: string }[]
     service: 'Forma' | 'Kern' | 'Studio'
     name: string
     // Omitted settings inherit the generation defaults independently.
@@ -149,6 +154,9 @@ export interface Operation {
     input: string
     output: string
     retry: boolean
+    // Stable identifiers only. Human-readable diagnostics belong in the restricted output.
+    error?: { category: 'validation' | 'timeout' | 'provider' | 'internal' | 'other'; code: string }
+    fallback?: { strategy: string; reason: string }
     // Cached and reasoning counts are subsets of input and output respectively.
     inputTokens: number
     outputTokens: number
@@ -158,6 +166,7 @@ export interface Operation {
 }
 
 export interface Generation {
+    requestTraceId?: string
     traceId: string
     sessionId: string
     gameId: string
@@ -169,6 +178,8 @@ export interface Generation {
     response?: string
     model: string
     config: string
+    // Service release that processed the attempt, independent of the resulting game version.
+    release?: string
     version?: string
     durationMs: number
     status: Operation['status']
@@ -189,6 +200,7 @@ export interface Snapshot {
     logs: LogEntry[]
     players: Player[]
     reports: Report[]
+    auditCursor?: number
     audit: AuditEntry[]
     generations: Generation[]
 }

@@ -61,6 +61,17 @@ test('Ops console against the local mock API', async (t) => {
         await main.getByLabel('Search audit log').fill('Assets cleared')
         await main.getByRole('row').filter({ hasText: 'Assets cleared' }).getByText('disabled → published').waitFor()
         assert.equal(await main.getByText('Asset review pending').count(), 0)
+        const search = main.getByLabel('Search audit log')
+        for (const query of [' RILEY CHEN ', 'p-1001', 'req-9300', 'active']) {
+            await search.fill(query)
+            await main.getByText('Repeated personal attacks in chat.').waitFor()
+        }
+        await search.fill('req-9300')
+        await main.getByLabel('Actions', { exact: true }).selectOption('warn')
+        await main.getByLabel('Outcomes').selectOption('Failure')
+        await main.getByText('No audit records match these filters.').waitFor()
+        await main.getByLabel('Outcomes').selectOption('Success')
+        assert.equal(await main.locator('tbody tr').count(), 1)
     })
 
     await t.test('follow a generation through Forma and Kern to the correlated logs and back', async () => {
@@ -79,6 +90,9 @@ test('Ops console against the local mock API', async (t) => {
         await main.getByText('simulation.validate').waitFor()
         await main.getByText('scene.build', { exact: true }).first().click()
         await main.getByText('Asset request timed out').waitFor()
+        await main.getByText('Error timeout · ASSET_TIMEOUT', { exact: true }).waitFor()
+        await main.getByText('scene.build', { exact: true }).last().click()
+        await main.getByText('Fallback secondary_provider · Reason ASSET_TIMEOUT', { exact: true }).waitFor()
         await main.getByRole('link', { name: 'View logs' }).click()
         assert.equal(await main.getByLabel('Search logs').inputValue(), 'tr-84010')
         await main.getByLabel('Levels').selectOption('error')
@@ -144,6 +158,7 @@ test('Ops console against the local mock API', async (t) => {
                 'tokens',
                 'history',
                 'traces',
+                'insights',
                 'audit',
             ]) {
                 await open(slug)
@@ -230,12 +245,56 @@ test('Ops console against the local mock API', async (t) => {
         assert.equal(await main.getByLabel('Generation trace').inputValue(), 'tr-84010')
         await main.locator('.ops-timeline summary').first().click()
         await main.getByText('Model Planner · Configuration temperature 0.8').waitFor()
+        const build = main.locator('.ops-timeline details').nth(2)
+        await build.locator('summary').click()
+        assert.match(await build.innerText(), /Asset modified · terrain\.mesh/)
+        assert.match(await build.innerText(), /Asset removed · terrain\.old-material/)
+        assert.match(await build.innerText(), /Component created · checkpoint/)
         await open('history')
         for (const term of ['planner', 'temperature 0.8']) {
             await main.getByLabel('Search generations').fill(term)
             assert.equal(await main.locator('tbody tr').count(), 1)
             await main.getByText('Atlas 3, Planner').waitFor()
         }
+    })
+    await t.test('server environment stays distinct on narrow screens', async (t) => {
+        const viewport = page.viewportSize()!
+        t.after(() => page.setViewportSize(viewport))
+        await page.setViewportSize({ width: 320, height: 640 })
+        const colors = new Set<string>()
+        for (const [environment, label] of [
+            ['mock', 'Mock data'],
+            ['staging', 'Staging'],
+            ['production', 'Production'],
+        ] as const) {
+            if (environment !== 'mock') {
+                await page.route(
+                    '**/api/ops',
+                    async (route) => {
+                        const response = await route.fetch()
+                        await route.fulfill({ response, json: { ...(await response.json()), environment } })
+                    },
+                    { times: 1 },
+                )
+                await page.reload()
+            } else {
+                await page.goto(new URL('/?environment=production#overview', page.url()).href)
+            }
+            const badge = page.locator('.environment.' + environment)
+            await badge.waitFor()
+            assert.equal(await badge.innerText(), label)
+            await page.evaluate(() => document.fonts.ready)
+            colors.add(
+                await badge.evaluate((element) => {
+                    const rect = element.getBoundingClientRect()
+                    if (rect.left < 0 || rect.right > innerWidth || element.scrollWidth > element.clientWidth) {
+                        throw Error('Environment label clipped')
+                    }
+                    return getComputedStyle(element).backgroundColor
+                }),
+            )
+        }
+        assert.equal(colors.size, 3)
     })
     await t.test('server-selected roles restrict deep links and private fields', async () => {
         for (const role of ['viewer', 'moderator']) {

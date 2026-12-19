@@ -1,7 +1,10 @@
 import { z } from 'zod'
 import type { Authenticate } from './gateway.ts'
 
-const staffList = z.record(z.string().regex(/^[A-Za-z0-9._~-]{1,160}$/), z.enum(['viewer', 'moderator', 'admin']))
+const accountId = z.string().regex(/^[A-Za-z0-9._~-]{1,160}$/)
+const staffRole = z.enum(['viewer', 'moderator', 'admin'])
+const staffList = z.record(accountId, staffRole)
+export const staffIdentity = z.object({ actor: accountId, role: staffRole })
 const sessionResult = z.object({
     user: z.object({ id: z.string() }),
     session: z.object({ userId: z.string(), expiresAt: z.iso.datetime({ offset: true }) }),

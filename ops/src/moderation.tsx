@@ -582,6 +582,13 @@ function Activity({ target, data }: { target: Subject; data: Snapshot }) {
                 />
             </>
         )
+    const traces = new Map<string, string>()
+    if (target.versions && data.role !== 'viewer') {
+        for (const run of data.generations) {
+            if (run.gameId === target.id && run.status === 'success' && run.version)
+                traces.set(run.version, run.traceId)
+        }
+    }
     return (
         <>
             <Records
@@ -605,7 +612,17 @@ function Activity({ target, data }: { target: Subject; data: Snapshot }) {
                     fields={['Version', 'Saved at']}
                     rows={target.versions
                         .toSorted((a, b) => b.at - a.at)
-                        .map((save) => [save.version, dateTime(save.at)])}
+                        .map((save) => {
+                            const trace = traces.get(save.version)
+                            return [
+                                trace ? (
+                                    <a href={'#traces/' + encodeURIComponent(trace)}>{save.version}</a>
+                                ) : (
+                                    save.version
+                                ),
+                                dateTime(save.at),
+                            ]
+                        })}
                 />
             )}
             <Records
