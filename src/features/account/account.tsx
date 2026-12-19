@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { navigate, profileTab, showProfile, subscribeNavigation } from '../../app/navigation.ts'
 import { createPortal } from 'react-dom'
+import { playingSolo } from '../games/party.ts'
+import { available, titles } from '../games/registry.ts'
 import { launchGame } from '../games/launch.ts'
 import { PlayerPage, type Profile } from './profile.tsx'
 import { PlayerTag, accountValues } from './player-tag.tsx'
@@ -11,8 +13,8 @@ import { Rankings } from './rankings.tsx'
 import { group, Social } from '../../../vendor/hoprift-sdk/social.tsx'
 
 const play = new URLSearchParams(location.search).get('play')
-const target = play === 'apex' || play === 'riptide' ? play : null
-import { UnauthorizedError, api, auth, channel, forgetToken } from '../../lib/client.ts'
+const target = available(play) ? play : null
+import { UnauthorizedError, api, socialApi, auth, channel, forgetToken } from '../../lib/client.ts'
 export function Account({ launchFailed = false }) {
     const dialog = useRef<HTMLDialogElement>(null)
     const restoring = useRef(true)
@@ -49,13 +51,13 @@ export function Account({ launchFailed = false }) {
             const button = event.target.closest<HTMLButtonElement>('button[data-play]')
             if (button) {
                 const id = button.dataset.play
-                if (id === 'apex' || id === 'riptide') void playGame(id)
+                if (available(id)) void playGame(id)
                 return
             }
             const link = event.target.closest<HTMLAnchorElement>('a[href]')
             if (!link || link.origin !== location.origin || link.pathname !== '/') return
             const id = new URLSearchParams(link.search).get('play')
-            if (id !== 'apex' && id !== 'riptide') return
+            if (!available(id)) return
             event.preventDefault()
             void playGame(id)
         }
@@ -188,7 +190,9 @@ export function Account({ launchFailed = false }) {
     }
     return (
         <>
-            {user && !target && <Social onLaunch={playGame} key={user.code} code={user.code} api={api} />}
+            {user && !target && <Social onLaunch={id => {
+                if (!playingSolo()) void playGame(id)
+            }} key={user.code} code={user.code} api={socialApi} />}
             <button
                 className="account-button"
                 aria-haspopup={user ? undefined : 'dialog'}
@@ -235,7 +239,7 @@ export function Account({ launchFailed = false }) {
                         <p>
                             {game
                                 ? 'Sign in to play ' +
-                                  (game === 'apex' ? 'Apex Rush' : 'Riptide') +
+                                  titles[game] +
                                   '.'
                                 : signup ? 'Save your progress and find friends.' : 'Sign in with your Hoprift account.'}
                         </p>

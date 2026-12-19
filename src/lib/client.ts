@@ -1,4 +1,6 @@
 
+import { playingSolo, socialClient } from '../features/games/party.ts'
+export const socialApi = socialClient(api, playingSolo)
 export { gameOrigins } from '../../vendor/hoprift-sdk/hosts.ts'
 export const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('hoprift.account')
 export class UnauthorizedError extends Error {}

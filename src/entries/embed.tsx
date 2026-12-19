@@ -1,6 +1,6 @@
-import { localOrigins } from '../../vendor/hoprift-sdk/hosts.ts'
+import { available, trustedGameOrigin } from '../features/games/registry.ts'
 import { createRoot } from 'react-dom/client'
-import { api, gameOrigins, channel } from '../lib/client.ts'
+import { api, socialApi, channel } from '../lib/client.ts'
 import { Social } from '../../vendor/hoprift-sdk/social.tsx'
 import type { GameId } from '../../vendor/hoprift-sdk/hoprift.ts'
 
@@ -9,9 +9,7 @@ let connected = false
 window.addEventListener('message', async event => {
     if (connected || event.source !== parent || parent === window || event.data?.channel !== 'hoprift' || event.data.type !== 'init') return
     const game: GameId = event.data.game
-    if (game !== 'apex' && game !== 'riptide') return
-    const local = localOrigins[game]
-    if (event.origin !== gameOrigins[game] && !(import.meta.env.DEV && event.origin === local)) return
+    if (!available(game) || !trustedGameOrigin(game, event.origin, location.origin, import.meta.env.DEV)) return
     connected = true
     try {
         const {code,name,avatar} = await api<{code:string;name:string;avatar:string}>('/api/me')
@@ -23,7 +21,7 @@ window.addEventListener('message', async event => {
             root.unmount()
             parent.postMessage({channel:'hoprift',type:'lobby'},event.origin)
         })
-        root.render(<Social code={code} api={api} embedded={{game,origin:event.origin}}/>)
+        root.render(<Social code={code} api={socialApi} embedded={{game,origin:event.origin,playerMode:event.data.playerMode,maxPlayers:event.data.maxPlayers}}/>)
     } catch {
         root.render(<a className="social-trigger" href="/" target="_blank" rel="noopener">Sign in</a>)
     }

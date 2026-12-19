@@ -4,8 +4,8 @@ import './rankings.css'
 
 type Entry = { name: string; score: number }
 type Board = { rows?: Entry[]; state: 'loading' | 'current' | 'offline' | 'private' }
-const titles = { apex: 'Apex Rush', riptide: 'Riptide' }
-const ids = Object.keys(titles) as GameId[]
+import { available, titles } from '../games/registry.ts'
+const ids = Object.keys(titles).filter(id => available(id))
 const format = new Intl.NumberFormat('en-US')
 
 export function Rankings({ signedIn, auth }: {
@@ -13,7 +13,7 @@ export function Rankings({ signedIn, auth }: {
     auth: <T>(path: string) => Promise<T>
 }) {
     const [boards, setBoards] = useState<Record<GameId, Board>>({
-        apex: { state: 'loading' }, riptide: { state: 'loading' },
+        apex: { state: 'loading' }, riptide: { state: 'loading' }, castaway: { state: 'loading' },
     })
     const [retry, setRetry] = useState(0)
     const [pending, setPending] = useState(false)

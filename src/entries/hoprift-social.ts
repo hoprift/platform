@@ -14,8 +14,8 @@
     }
     type SocialMessage =
         | { type: 'panel', open: boolean, members: number }
-        | { type: 'lobby' | 'leave' }
-        | { type: 'switch', game: GameId, launch: string }
+        | { type: 'lobby' | 'leave', manual?: boolean }
+        | { type: 'switch', game: GameId, launch: string, size: number }
         | { type: 'retry', launch: string }
         | { type: 'profile', name: string, avatar: string }
         | ({ type: 'match', game: GameId, launch: string } & Pick<Match, 'name' | 'host' | 'size' | 'room'>)
@@ -32,7 +32,13 @@
         hopriftGame?: { player: { name: string, avatar: string } }
     }
     const origin = new URL((document.currentScript as HTMLScriptElement).src).origin
-    function mount(game: GameId, adapter: GameAdapter) {
+    function mount(game: GameId, adapter: GameAdapter, options?: {playerMode:string, maxPlayers:number}) {
+        const local = ['http://127.0.0.1:5189','http://localhost:5189'].includes(origin)
+        const limit = (id: GameId) => id === 'apex' ? 6 : id === 'riptide' ? 4 : id === 'castaway' && local ? 6 : 0
+        const capacity = limit(game)
+        const multiplayer = capacity > 0 && (options === undefined ||
+            (options?.playerMode === 'multiplayer' && options.maxPlayers === capacity))
+        const fits = (id: GameId, size: number) => Number.isSafeInteger(size) && size > 0 && size <= limit(id)
         if (document.getElementById('hoprift-social')) return
         const frame = document.createElement('iframe')
         frame.id = 'hoprift-social'
@@ -78,7 +84,7 @@
             }
             if (frame.showPopover && !frame.matches(':popover-open')) frame.showPopover()
         }
-        const post = (data: {type: string, game?: GameId, launch?: string, room?: string}) => frame.contentWindow?.postMessage({channel:'hoprift', ...data}, origin)
+        const post = (data: {type: string, game?: GameId, playerMode?:string, maxPlayers?:number, launch?: string, room?: string}) => frame.contentWindow?.postMessage({channel:'hoprift', ...data}, origin)
         let active: Match | null = null
         let last: string | null = null
         let published: string | null = null
@@ -109,7 +115,8 @@
             adapter.leave()
             location.assign(url)
         }
-        frame.onload = () => post({type:'init',game})
+        frame.onload = () => post({type:'init',game,
+            playerMode:multiplayer?'multiplayer':'singleplayer', maxPlayers:multiplayer?capacity:1})
         window.addEventListener('message', e => {
             if (e.source !== frame.contentWindow || e.origin !== origin || e.data?.channel !== 'hoprift') return
             const m: SocialMessage = e.data
@@ -121,19 +128,20 @@
                     adapter.socialReady?.(() => { if (!playing) post({type:'open'}) })
                 }
             }
-            if (m.type === 'lobby') void navigate(origin+'/games')
-            if (m.type === 'switch' && ['apex','riptide'].includes(m.game))
+            if (m.type === 'lobby' && (multiplayer || m.manual)) void navigate(origin+'/games')
+            if (multiplayer && m.type === 'switch' && m.launch && fits(m.game,m.size))
                 void navigate(origin + '/?play=' + m.game,m.launch)
             if (m.type === 'retry' && !active && last===m.launch) last=null
             if (m.type === 'profile' && host.hopriftGame)
                 host.hopriftGame.player=Object.freeze({name:m.name,avatar:m.avatar})
+            if (!multiplayer) return
             if (m.type === 'leave') {
                 last = null
                 if (!active) return
                 active = null
                 adapter.leave()
             }
-            if (m.type !== 'match' || m.game !== game) return
+            if (m.type !== 'match' || m.game !== game || !m.launch || !fits(game,m.size)) return
             if (last === m.launch) {
                 if (active && active.size !== m.size) {
                     active.size = m.size

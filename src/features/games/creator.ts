@@ -97,7 +97,7 @@ for (const button of creator.querySelectorAll<HTMLElement>('[data-idea]')) {
     button.addEventListener('click', () => {
         const options = surprises.filter(prompt => prompt !== field.value)
         field.value = prompts[button.dataset.idea ?? ''] ?? options[Math.floor(Math.random() * options.length)]
-        edit()
+        field.dispatchEvent(new Event('input', { bubbles: true }))
         field.focus({ preventScroll: true })
         field.setSelectionRange(field.value.length, field.value.length)
     })

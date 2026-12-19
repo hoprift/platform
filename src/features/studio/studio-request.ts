@@ -47,6 +47,8 @@ function turns(value:unknown) {
 }
 function isProject(p:unknown): p is Project {
     return record(p) && identifier(p.id) && typeof p.title === 'string' &&
+        (p.playerMode === undefined || p.playerMode === 'singleplayer' || p.playerMode === 'multiplayer') &&
+        (p.maxPlayers === undefined || (p.playerMode !== 'multiplayer' && p.maxPlayers === 1)) &&
         (p.mode === 'collect' || p.mode === 'dodge') &&
         (p.theme === 'Sunset' || p.theme === 'Ocean' || p.theme === 'Forest') &&
         (p.difficulty === 'Easy' || p.difficulty === 'Normal' || p.difficulty === 'Hard') &&
@@ -73,8 +75,8 @@ export function studioRequest(value:unknown) {
 function route(requestId:string, action:unknown, p:Fields): Operation | undefined {
     const {id, project, baseVersion, newId} = p
     if (action === 'list' && only(p)) return {method:'GET', path:root}
-    if (action === 'create' && only(p,'project') && isProject(project))
-        return {method:'POST', path:root, body:{requestId, project}}
+    if (action === 'create' && only(p,'project') && isProject(project) && project.playerMode !== undefined)
+        return {method:'POST', path:root, body:{requestId, project:project.playerMode === 'singleplayer' ? {...project,maxPlayers:1} : project}}
     if (!identifier(id)) return
     const path = root + '/' + encodeURIComponent(id)
     if (action === 'island' && only(p,'id','hash') && typeof p.hash === 'string' && /^[a-f0-9]{64}$/.test(p.hash))

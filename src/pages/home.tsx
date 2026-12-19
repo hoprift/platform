@@ -1,3 +1,4 @@
+import { studioOrigin } from '../features/studio/studio-origin.ts'
 import { useState } from 'react'
 import '../styles/world-effects.css'
 
@@ -45,6 +46,9 @@ export function Hero() {
 }
 
 export function Creator() {
+    const [idea, setIdea] = useState('')
+    const studio = new URL('/', studioOrigin)
+    if (idea) studio.searchParams.set('prompt', idea)
     return (
         <section className="wrap creator" aria-labelledby="create-title">
           <h2 id="create-title"><svg aria-hidden="true"><use href="#spark"/></svg>Get Started<svg aria-hidden="true"><use href="#spark"/></svg></h2>
@@ -57,7 +61,7 @@ export function Creator() {
             <p>What game would you love to play?</p>
           </div>
           <form className="idea">
-            <textarea rows={2} maxLength={500} aria-label="Your game idea" aria-describedby="demo-info" placeholder="Describe your game…"></textarea>
+            <textarea onInput={event => setIdea(event.currentTarget.value.trim())} rows={2} maxLength={500} aria-label="Your game idea" aria-describedby="demo-info" placeholder="Describe your game…"></textarea>
             <button className="cta" type="submit">Start <svg aria-hidden="true"><use href="#arrow"/></svg></button>
           </form>
           <div className="suggestions" role="group" aria-label="Try a game idea">
@@ -67,7 +71,7 @@ export function Creator() {
             <button type="button" data-idea="arena">⚔️ PvP Arena</button>
             <button type="button" data-idea="random">🎲 Surprise me</button>
           </div>
-          <p id="demo-info">Interactive demo · Your idea changes the scenery in Star Dash. Full game generation is coming soon.</p>
+          <p id="demo-info">Solo demo · Your idea changes the scenery in Star Dash. <a href={studio.href}>Continue in Studio</a> to choose singleplayer or multiplayer.</p>
           <div className="star-dash" data-phase="idle" data-world="space">
             <svg className="skyline" aria-hidden="true" viewBox="0 0 960 300" preserveAspectRatio="none">
               <path fill="var(--ridge)" d="M0 180L110 70 170 150 220 118 360 245 540 170 650 222 770 85 848 164 960 90V300H0Z"/>

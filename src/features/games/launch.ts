@@ -1,11 +1,12 @@
 import { hopriftGame, type GameId } from '../../../vendor/hoprift-sdk/hoprift.ts'
-import { api, gameOrigins } from '../../lib/client.ts'
+import { available, trustedGameOrigin } from './registry.ts'
+import { api } from '../../lib/client.ts'
 
 export async function launchGame(target: GameId) {
+    if (!available(target)) throw Error('Game unavailable.')
     const { url, ticket } = await hopriftGame(target, api).launch()
     const origin = new URL(url).origin
-    const local = target === 'apex' ? 'http://127.0.0.1:5192' : 'http://127.0.0.1:5193'
-    if (origin !== gameOrigins[target] && !(import.meta.env.DEV && origin === local))
+    if (!trustedGameOrigin(target, origin, location.origin, import.meta.env.DEV))
         throw Error('Unknown game address.')
     const form = document.createElement('form')
     form.target = '_self'

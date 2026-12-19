@@ -26,7 +26,7 @@ type Props = {
     signOut: () => Promise<void>
 }
 
-const games: Record<GameId, string> = { apex: 'Apex Rush', riptide: 'Riptide' }
+import { available, titles as games } from '../games/registry.ts'
 const count = new Intl.NumberFormat('en-US')
 
 function GameStats({ game, api }: { game: Game; api: Props['api'] }) {
@@ -167,7 +167,7 @@ export function PlayerPage({ user, section, api, refresh, changePassword, signOu
             {section === 'stats' && <>
                 <h2>Game stats</h2>
                 <div className="score-grid">
-                    {(Object.keys(games) as GameId[]).map(id => {
+                    {Object.keys(games).filter(id => available(id)).map(id => {
                         const game = user.games.find(item => item.id === id)
                         return <GameStats key={id} api={api} game={game ?? {
                             id, title: games[id], stats: { played: 0, wins: 0, best: null },

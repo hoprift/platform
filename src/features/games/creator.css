@@ -17,6 +17,7 @@
 .idea textarea::placeholder { color:#595264; opacity:1 }
 .creator .cta { font-size:18px; background:var(--yellow); padding:.65em 1.2em; gap:6px }
 .creator .cta:hover { background:#a1efd4 }
+.creator #demo-info a { font:inherit; font-weight:700; color:inherit; text-decoration:underline; cursor:pointer }
 .creator #demo-info { font-size:15px; color:#574f61; margin:20px auto; text-wrap:balance }
 .star-dash {
   --sky:#392189; --glow:#f598d2; --ridge:#9861eb; --near:#6342b4; --deep:#33206c;

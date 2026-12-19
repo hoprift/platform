@@ -89,7 +89,9 @@ test('Studio account bridge', {timeout:30000}, async t => {
     await post({...request('list'),type:'wrong'})
     const cyclic: Record<string, unknown> = {}
     cyclic.self = cyclic
-    for (const msg of [request('fetch'), request('island',{id:'demo',hash:'../other'}),
+    for (const msg of [request('fetch'), request('create',{project}),
+        request('create',{project:{...project,playerMode:'collect'}}),
+        request('create',{project:{...project,playerMode:'singleplayer',maxPlayers:2}}), request('island',{id:'demo',hash:'../other'}),
         request('island',{id:'demo',hash:'a'.repeat(64),url:'/api/me'}), request('get',{id:'..'}), request('list',{url:'/api/me'}),
         request('create',{project:{...project,definition:cyclic}}),
         request('create',{project:{...project,chat:[{}]}}),
@@ -104,7 +106,10 @@ test('Studio account bridge', {timeout:30000}, async t => {
     const item = root + '/' + id
     for (const [action,payload,method,path,body,data] of [
         ['list',{},'GET',root,null,{projects:[saved]}],
-        ['create',{project},'POST',root,{project},{project:saved}],
+        ...(['singleplayer','multiplayer'] as const).map(playerMode => {
+            const draft = {...project,playerMode,...(playerMode === 'singleplayer' ? {maxPlayers:1} : {})}
+            return ['create',{project:draft},'POST',root,{project:draft},{project:{...draft,version:1}}] as const
+        }),
         ['island',{id,hash:'a'.repeat(64)},'GET',item+'/islands/'+'a'.repeat(64),null,{files:{'world.json':'e30='}}],
         ['get',{id},'GET',item,null,{project:saved}],
         ['update',{...base,project:saved},'PUT',item,{baseVersion:1,project:saved},{project:saved}],
