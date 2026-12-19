@@ -14,6 +14,25 @@ test('Ops console against the local mock API', async (t) => {
         await link.and(page.locator('[aria-current="page"]')).waitFor({ state: 'attached' })
     }
 
+    await t.test('browse and search community games across publication states', async () => {
+        await open('games')
+        await main.getByLabel('Game source').selectOption('community')
+        const rows = main.locator('tbody tr')
+        assert.equal(await rows.filter({ hasText: 'Apex Rush' }).count(), 0)
+        const search = main.getByLabel('Search games')
+        for (const [status, query, name] of [
+            ['draft', 'RUNNER', 'Reef Runner'],
+            ['unpublished', 'forge', 'Skyforge'],
+            ['published', 'neon', 'Neon Drift'],
+        ] as const) {
+            await main.getByLabel('Status', { exact: true }).selectOption(status)
+            await search.fill(query)
+            assert.equal(await rows.count(), 1)
+            assert((await rows.innerText()).includes(name))
+            await search.clear()
+        }
+    })
+
     await t.test('moderate players, reports and games and find the decision in the audit log', async () => {
         async function apply(action: Action, reason: string, status: string) {
             await main.getByRole('combobox', { name: 'Action' }).selectOption(action)

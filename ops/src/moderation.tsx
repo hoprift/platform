@@ -21,6 +21,9 @@ const labels: Record<Action, string> = {
     ban: 'Ban permanently',
     'restrict-creation': 'Restrict game creation',
     'restrict-publishing': 'Restrict publishing',
+    'restore-creation': 'Restore game creation',
+    'restore-publishing': 'Restore publishing',
+    'restore-account': 'Lift suspension or ban only',
     note: 'Add internal note',
     disable: 'Disable game',
     unpublish: 'Unpublish game',
@@ -106,7 +109,7 @@ function ActionForm({
                     <option value="">Select an action</option>
                     {actions.map((value) => (
                         <option key={value} value={value}>
-                            {labels[value]}
+                            {value === 'restore' && kind(target) === 'player' ? 'Restore all access' : labels[value]}
                         </option>
                     ))}
                 </select>
@@ -180,6 +183,8 @@ function reportSubject(data: Snapshot, report: Report) {
 function Directory({ page, publishedOnly, data }: Omit<Props, 'submit' | 'id'>) {
     const [query, setQuery] = useState('')
     const [source, setSource] = useState('')
+    const [targetType, setTargetType] = useState('')
+    const [order, setOrder] = useState('newest')
     const [status, setStatus] = useState(publishedOnly ? 'published' : page === 'reports' ? 'open' : '')
     const statuses = new Set<string>(data[page].map((item) => item.status))
     // Retain the active filter when a live update removes its last match.
@@ -189,15 +194,21 @@ function Directory({ page, publishedOnly, data }: Omit<Props, 'submit' | 'id'>) 
         players: ['Player', 'Status', 'Plan', 'Balance', 'Registered', 'Last active'],
         reports: ['Report', 'Status', 'Target', 'Submitted'],
     }
+    const canSearchEmail = data.role === 'admin'
+    const term = query.trim().toLowerCase()
     const rows = data[page].filter((item) => {
         if (status && item.status !== status) return false
+        if ('targetType' in item && targetType && item.targetType !== targetType) return false
         if ('deployments' in item && source && (source === 'community') !== !!item.creatorId) return false
         const searchable =
             'targetId' in item
                 ? [item.id, item.targetId, item.reason, reportSubject(data, item)?.name]
-                : [item.id, item.name, 'email' in item ? item.email : '']
-        return searchable.join(' ').toLowerCase().includes(query.trim().toLowerCase())
+                : [item.id, item.name, canSearchEmail && 'email' in item ? item.email : undefined]
+        return searchable.join(' ').toLowerCase().includes(term)
     })
+    if (page === 'reports') {
+        rows.sort((a, b) => ('at' in a && 'at' in b ? (order === 'newest' ? b.at - a.at : a.at - b.at) : 0))
+    }
     return (
         <section className="panel">
             <div className="toolbar padded">
@@ -207,9 +218,9 @@ function Directory({ page, publishedOnly, data }: Omit<Props, 'submit' | 'id'>) 
                     set={setQuery}
                     placeholder={
                         page === 'players'
-                            ? data.role === 'admin'
-                                ? 'Search by name, ID or email'
-                                : 'Search by name or ID'
+                            ? canSearchEmail
+                                ? 'Search by username, ID or email'
+                                : 'Search by username or ID'
                             : page === 'reports'
                               ? 'Search reports or targets'
                               : 'Search by game name or ID'
@@ -221,6 +232,27 @@ function Directory({ page, publishedOnly, data }: Omit<Props, 'submit' | 'id'>) 
                         <option value="hoprift">Hoprift</option>
                         <option value="community">Community</option>
                     </select>
+                )}
+                {page === 'reports' && (
+                    <>
+                        <select
+                            aria-label="Report target"
+                            value={targetType}
+                            onChange={(event) => setTargetType(event.target.value)}
+                        >
+                            <option value="">All targets</option>
+                            <option value="player">Players</option>
+                            <option value="game">Games</option>
+                        </select>
+                        <select
+                            aria-label="Report order"
+                            value={order}
+                            onChange={(event) => setOrder(event.target.value)}
+                        >
+                            <option value="newest">Newest first</option>
+                            <option value="oldest">Oldest first</option>
+                        </select>
+                    </>
                 )}
                 <select aria-label="Status" value={status} onChange={(event) => setStatus(event.target.value)}>
                     <option value="">All statuses</option>
@@ -282,8 +314,8 @@ function Directory({ page, publishedOnly, data }: Omit<Props, 'submit' | 'id'>) 
                                                         .reduce((n, s) => n + s.players, 0),
                                                 )}
                                             </td>
-                                            <td>{number(item.plays)}</td>
-                                            <td>{dateTime(item.createdAt)}</td>
+                                            <td>{item.plays === undefined ? '—' : number(item.plays)}</td>
+                                            <td>{item.createdAt === undefined ? '—' : dateTime(item.createdAt)}</td>
                                         </>
                                     )}
                                 </tr>
@@ -331,9 +363,20 @@ function Records({ title, fields, rows }: { title: string; fields: string[]; row
     )
 }
 
+const accountDateTime = new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZoneName: 'short',
+})
+
 function Account({ data, player }: { data: Snapshot; player: Player }) {
     const consumed = player.transactions.reduce((total, tx) => total - Math.min(0, tx.amount), 0)
-    const friends = data.players.filter((p) => player.friends.includes(p.id))
+    const friends = [...new Set(player.friends)]
+    const profiles = new Map(data.players.map((p) => [p.id, p]))
     const games = data.games.filter((g) => g.creatorId === player.id)
     return (
         <dl className="subject-facts">
@@ -345,11 +388,11 @@ function Account({ data, player }: { data: Snapshot; player: Player }) {
             )}
             <div>
                 <dt>Registered</dt>
-                <dd>{dateTime(player.registeredAt)}</dd>
+                <dd>{accountDateTime.format(player.registeredAt)}</dd>
             </div>
             <div>
                 <dt>Last active</dt>
-                <dd>{dateTime(player.lastActive)}</dd>
+                <dd>{accountDateTime.format(player.lastActive)}</dd>
             </div>
             <div>
                 <dt>Subscription</dt>
@@ -365,10 +408,10 @@ function Account({ data, player }: { data: Snapshot; player: Player }) {
                 <dt>Tokens consumed</dt>
                 <dd>{number(consumed)}</dd>
             </div>
-            {player.suspendedUntil && (
+            {player.status === 'suspended' && player.suspendedUntil !== undefined && (
                 <div>
                     <dt>Suspended until</dt>
-                    <dd>{dateTime(player.suspendedUntil)}</dd>
+                    <dd>{accountDateTime.format(player.suspendedUntil)}</dd>
                 </div>
             )}
             {!!player.restrictions.length && (
@@ -381,11 +424,16 @@ function Account({ data, player }: { data: Snapshot; player: Player }) {
                 <dt>Friends</dt>
                 <dd>
                     {friends.length
-                        ? friends.map((p) => (
-                              <a key={p.id} href={'#players/' + p.id}>
-                                  {p.name}
-                              </a>
-                          ))
+                        ? friends.map((id) => {
+                              const profile = profiles.get(id)
+                              return profile ? (
+                                  <a key={id} href={'#players/' + id}>
+                                      {profile.name}
+                                  </a>
+                              ) : (
+                                  <span key={id}>{id}</span>
+                              )
+                          })
                         : 'None'}
                 </dd>
             </div>
@@ -415,15 +463,15 @@ function GameFacts({ data, game }: { data: Snapshot; game: Game }) {
             </div>
             <div>
                 <dt>Created</dt>
-                <dd>{dateTime(game.createdAt)}</dd>
+                <dd>{game.createdAt === undefined ? '—' : dateTime(game.createdAt)}</dd>
             </div>
             <div>
                 <dt>Total plays</dt>
-                <dd>{number(game.plays)}</dd>
+                <dd>{game.plays === undefined ? '—' : number(game.plays)}</dd>
             </div>
             <div>
                 <dt>Average playtime</dt>
-                <dd>{game.avgMinutes} min</dd>
+                <dd>{game.avgMinutes === undefined ? '—' : number(game.avgMinutes) + ' min'}</dd>
             </div>
             <div>
                 <dt>Live players</dt>
@@ -441,26 +489,47 @@ function Activity({ target, data }: { target: Subject; data: Snapshot }) {
     if ('plan' in target)
         return (
             <>
+                {data.role !== 'viewer' && (
+                    <Records
+                        title="Game creation activity"
+                        fields={['Time', 'Game', 'Trace', 'Status', 'AI tokens', 'Tokens charged']}
+                        rows={data.generations
+                            .filter((run) => run.playerId === target.id)
+                            .sort((a, b) => b.at - a.at)
+                            .map((run) => [
+                                accountDateTime.format(run.at),
+                                data.games.find((game) => game.id === run.gameId)?.name ?? run.gameId,
+                                <a href={'#traces/' + run.traceId}>{run.traceId}</a>,
+                                run.status,
+                                number(run.operations.reduce((sum, op) => sum + op.inputTokens + op.outputTokens, 0)),
+                                number(run.charged),
+                            ])}
+                    />
+                )}
                 <Records
                     title="Token transactions"
                     fields={['Time', 'Description', 'Amount']}
-                    rows={target.transactions.map((tx) => [
-                        dateTime(tx.at),
-                        tx.description,
-                        (tx.amount > 0 ? '+' : '') + number(tx.amount),
-                    ])}
+                    rows={target.transactions
+                        .toSorted((a, b) => b.at - a.at)
+                        .map((tx) => [
+                            accountDateTime.format(tx.at),
+                            tx.description,
+                            (tx.amount > 0 ? '+' : '') + number(tx.amount),
+                        ])}
                 />
                 <Records
                     title="Match history"
                     fields={['Time', 'Game', 'Result', 'Playtime']}
-                    rows={target.matches.map((match) => [
-                        dateTime(match.at),
-                        <a href={'#games/' + match.gameId}>
-                            {data.games.find((g) => g.id === match.gameId)?.name ?? match.gameId}
-                        </a>,
-                        match.result,
-                        match.minutes + ' min',
-                    ])}
+                    rows={target.matches
+                        .toSorted((a, b) => b.at - a.at)
+                        .map((match) => [
+                            accountDateTime.format(match.at),
+                            <a href={'#games/' + match.gameId}>
+                                {data.games.find((g) => g.id === match.gameId)?.name ?? match.gameId}
+                            </a>,
+                            match.result,
+                            match.minutes === null ? 'Unknown' : match.minutes + ' min',
+                        ])}
                 />
             </>
         )
@@ -481,6 +550,15 @@ function Activity({ target, data }: { target: Subject; data: Snapshot }) {
                         s.disconnects,
                     ])}
             />
+            {target.versions && (
+                <Records
+                    title="Studio versions"
+                    fields={['Version', 'Saved at']}
+                    rows={target.versions
+                        .toSorted((a, b) => b.at - a.at)
+                        .map((save) => [save.version, dateTime(save.at)])}
+                />
+            )}
             <Records
                 title="Deployment history"
                 fields={['Version', 'Deployed at']}
@@ -509,7 +587,13 @@ export function Moderation({ page, id, publishedOnly, data, submit }: Props) {
         )
     const sameTarget = (item: { targetType: Target | 'console'; targetId: string }) =>
         item.targetType === kind(target) && item.targetId === target.id
-    const history = data.audit.filter((item) => item.success && sameTarget(item))
+    const history = data.audit.filter(sameTarget)
+    const creationLink = data.role !== 'viewer' &&
+        ('plan' in target || target.creatorId || data.generations.some((run) => run.gameId === target.id)) && (
+            <a className="subject-back" href={'#history/' + target.id}>
+                Creation history <ChevronRight size={16} />
+            </a>
+        )
     return (
         <>
             {back}
@@ -527,6 +611,10 @@ export function Moderation({ page, id, publishedOnly, data, submit }: Props) {
                             <p>
                                 <strong>Evidence</strong> · {report.evidence}
                             </p>
+                            <div className="toolbar">
+                                {creationLink}
+                                <a href={'#logs/' + target.id}>Search logs for {target.id}</a>
+                            </div>
                         </div>
                     )}
                     <div className="toolbar">
@@ -538,11 +626,7 @@ export function Moderation({ page, id, publishedOnly, data, submit }: Props) {
                     ) : (
                         <GameFacts game={target} data={data} />
                     )}
-                    {data.role !== 'viewer' && ('plan' in target || target.creatorId) && (
-                        <a className="subject-back" href={'#history/' + target.id}>
-                            Creation history <ChevronRight size={16} />
-                        </a>
-                    )}
+                    {!report && creationLink}
                 </section>
                 <ActionForm key={page + id} data={data} target={target} submit={submit} report={report} />
             </div>
@@ -550,10 +634,14 @@ export function Moderation({ page, id, publishedOnly, data, submit }: Props) {
                 <>
                     <Records
                         title="Moderation history"
-                        fields={['Time', 'Action', 'Reason', 'Actor']}
+                        fields={['Time', 'Action', 'Outcome', 'Before → After', 'Reason', 'Actor']}
                         rows={history.map((entry) => [
                             dateTime(entry.at),
                             entry.action,
+                            <Badge tone={entry.success ? 'green' : 'red'}>
+                                {entry.success ? 'Success' : 'Failure'}
+                            </Badge>,
+                            `${entry.before || '—'} → ${entry.after || '—'}`,
                             <span className="moderation-reason">{entry.reason}</span>,
                             entry.actor,
                         ])}

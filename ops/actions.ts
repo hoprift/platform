@@ -10,17 +10,16 @@ export function allowedActions(role: Role, target: Player | Game): Action[] {
         if (target.status !== 'banned') {
             actions.push('warn')
             if (target.status === 'active') actions.push('suspend')
-            for (const capability of ['creation', 'publishing'] as const) {
-                if (!target.restrictions.includes(capability)) actions.push(`restrict-${capability}`)
-            }
             if (role === 'admin') actions.push('ban')
         }
-        if (
-            target.status === 'suspended' ||
-            (target.status === 'active' && target.restrictions.length) ||
-            (target.status === 'banned' && role === 'admin')
-        )
-            actions.push('restore')
+        if (target.status !== 'banned' || role === 'admin') {
+            for (const capability of ['creation', 'publishing'] as const) {
+                if (target.restrictions.includes(capability)) actions.push(`restore-${capability}`)
+                else if (target.status !== 'banned') actions.push(`restrict-${capability}`)
+            }
+            if (target.status !== 'active' && target.restrictions.length) actions.push('restore-account')
+            if (target.status !== 'active' || target.restrictions.length) actions.push('restore')
+        }
     } else {
         if (!target.creatorId) return []
         if (target.status === 'published') actions.push('disable', 'unpublish')

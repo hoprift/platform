@@ -16,15 +16,15 @@ import { deploymentHistory } from './deployments.ts'
 import './monitoring.css'
 
 const metrics = [
-    { key: 'players', title: 'Players online', Icon: Users, color: '#3564f5', unit: '' },
-    { key: 'matches', title: 'Active matches', Icon: Gamepad2, color: '#8656dd', unit: '' },
-    { key: 'latencyMs', title: 'API latency', Icon: Activity, color: '#009f85', unit: ' ms' },
-    { key: 'errorPct', title: 'Error rate', Icon: CircleAlert, color: '#ea7a30', unit: '%' },
+    { key: 'players', title: 'Players online', Icon: Users, color: '#b893ff', unit: '' },
+    { key: 'matches', title: 'Active matches', Icon: Gamepad2, color: '#65dcff', unit: '' },
+    { key: 'latencyMs', title: 'API latency', Icon: Activity, color: '#89f4c4', unit: ' ms' },
+    { key: 'errorPct', title: 'Error rate', Icon: CircleAlert, color: '#ffb670', unit: '%' },
 ] as const
 
 const activityMetrics = [
     ...metrics,
-    { key: 'requestsPerSec', title: 'Requests / sec', color: '#3564f5', unit: ' req/s' },
+    { key: 'requestsPerSec', title: 'Requests / sec', color: '#b893ff', unit: ' req/s' },
 ] as const
 
 // Bucket points to the chart width while always retaining the latest reading.
@@ -182,9 +182,9 @@ function ActivityChart({ history }: { history: Sample[] }) {
 }
 
 const health = {
-    healthy: { title: 'Healthy', tone: 'green', color: '#15b68d' },
-    degraded: { title: 'Degraded', tone: 'amber', color: '#f5ae3b' },
-    offline: { title: 'Offline', tone: 'red', color: '#ec6062' },
+    healthy: { title: 'Healthy', tone: 'green', color: '#89f4c4' },
+    degraded: { title: 'Degraded', tone: 'amber', color: '#ffcf74' },
+    offline: { title: 'Offline', tone: 'red', color: '#ff8baa' },
 } as const
 
 function activeTraffic(servers: Server[]) {

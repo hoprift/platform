@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client'
 import {
     Blocks,
     BookOpenText,
-    ChevronRight,
     Coins,
     FlaskConical,
     Gamepad2,
@@ -19,7 +18,6 @@ import {
     type LucideIcon,
 } from 'lucide-react'
 import type { ModerationRequest, Snapshot } from '../contracts.ts'
-import '@fontsource-variable/dm-sans'
 import './style.css'
 import mark from './mark.svg'
 import { Avatar } from './ui.tsx'
@@ -105,6 +103,7 @@ function SearchDialog({ data, close }: { data: Snapshot; close: () => void }) {
 }
 
 class ConflictError extends Error {}
+class AccessError extends Error {}
 
 async function request(action?: ModerationRequest): Promise<Snapshot> {
     const response = await fetch('/api/ops' + (action ? '/actions' : ''), {
@@ -117,6 +116,8 @@ async function request(action?: ModerationRequest): Promise<Snapshot> {
         }),
     })
     if (!response.ok) {
+        if (response.status === 401 || (!action && response.status === 403))
+            throw new AccessError('Sign in to Hoprift with an authorized staff account.')
         const problem = await response.json().catch(() => null)
         const message = problem?.error || 'The Ops API returned ' + response.status
         if (response.status === 409) throw new ConflictError(message)
@@ -141,6 +142,11 @@ function useSnapshot() {
                 setError('')
             }
         } catch (reason) {
+            if (reason instanceof AccessError && pending.current === ticket) {
+                setData(undefined)
+                setError(reason.message)
+                return
+            }
             if (action) {
                 if (reason instanceof ConflictError && pending.current === ticket) {
                     // Fetch the decision that superseded this one. Never retry the write.
@@ -159,7 +165,17 @@ function useSnapshot() {
     useEffect(() => {
         refresh()
         const timer = setInterval(refresh, 5000)
-        return () => clearInterval(timer)
+        function expired() {
+            pending.current = null
+            setData(undefined)
+            setError('Session changed. Checking access…')
+            void refresh()
+        }
+        window.addEventListener('ops-session-expired', expired)
+        return () => {
+            clearInterval(timer)
+            window.removeEventListener('ops-session-expired', expired)
+        }
     }, [refresh])
     return { data, error, refresh }
 }
@@ -207,12 +223,45 @@ function App() {
     const openReports = data.reports.filter((r) => r.status === 'open').length
     return (
         <div className={'shell' + (toggle ? ' toggled' : '')}>
+            <header className="topbar">
+                <button
+                    className="icon-btn"
+                    aria-expanded={toggle !== matchMedia('(min-width: 901px)').matches}
+                    onClick={() => setToggle(!toggle)}
+                    aria-label="Toggle navigation"
+                >
+                    <PanelLeft />
+                </button>
+                <a className="brand" href="#overview" aria-label="Hoprift Ops">
+                    <img src={mark} width="38" height="37" alt="" />
+                    <span>hoprift</span>
+                    <b>Ops</b>
+                </a>
+                <button className="quick-search" aria-label="Open search" onClick={() => setSearch(true)}>
+                    <Search size={17} />
+                    <span>Search…</span>
+                    <kbd>⌘ K</kbd>
+                </button>
+                <span className={'environment ' + data.environment}>
+                    <FlaskConical size={15} />
+                    {data.environment === 'mock' ? 'Mock data' : data.environment}
+                </span>
+                <Alerts
+                    key={JSON.stringify([data.actor, data.role, data.environment])}
+                    data={data}
+                    refresh={() => refresh(undefined, true)}
+                    onSelect={() => setServerSelection((n) => n + 1)}
+                />
+                <div className="identity">
+                    <Avatar name={data.actor} />
+                    <div>
+                        {data.actor}
+                        <small>{data.role}</small>
+                    </div>
+                </div>
+            </header>
             <button className="scrim" aria-label="Close navigation" onClick={() => setToggle(false)} />
             <aside>
-                <a className="brand" href="#overview">
-                    <img width="33" height="33" src={mark} alt="" />
-                    Hoprift <span>Ops</span>
-                </a>
                 <nav aria-label="Console">
                     {sections.map(([group, entries]) => (
                         <section key={group}>
@@ -237,43 +286,8 @@ function App() {
                         </section>
                     ))}
                 </nav>
-                <div className="identity">
-                    <Avatar name={data.actor} />
-                    <div>
-                        {data.actor}
-                        <small>{data.role}</small>
-                    </div>
-                </div>
             </aside>
             <div className="workspace">
-                <header className="topbar">
-                    <button className="icon-btn" onClick={() => setToggle(!toggle)} aria-label="Toggle navigation">
-                        <PanelLeft />
-                    </button>
-                    <a className="mobile-brand" href="#overview">
-                        <img src={mark} width="26" alt="" />
-                        Hoprift Ops
-                    </a>
-                    <div className="crumb">
-                        Operations <ChevronRight size={15} />
-                        <strong>{title}</strong>
-                    </div>
-                    <button className="quick-search" aria-label="Open search" onClick={() => setSearch(true)}>
-                        <Search size={17} />
-                        <span>Search…</span>
-                        <kbd>⌘ K</kbd>
-                    </button>
-                    <span className={'environment ' + data.environment}>
-                        <FlaskConical size={15} />
-                        {data.environment === 'mock' ? 'Mock data' : data.environment}
-                    </span>
-                    <Alerts
-                        key={JSON.stringify([data.actor, data.role, data.environment])}
-                        data={data}
-                        refresh={() => refresh(undefined, true)}
-                        onSelect={() => setServerSelection((n) => n + 1)}
-                    />
-                </header>
                 <main key={JSON.stringify([route, data.actor, data.role, data.environment])}>
                     {error && (
                         <div role="alert" className="error">

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import test, { type TestContext } from 'node:test'
-import type { ModerationRequest, Role, Snapshot } from '../contracts.ts'
+import { actions, type ModerationRequest, type Role, type Snapshot } from '../contracts.ts'
 import { createApi } from '../server/api.ts'
 import { monitor } from '../server/telemetry.ts'
 
@@ -101,11 +101,28 @@ test('the server scopes sensitive fields and ignores forged role and actor field
     assert.equal(after.players[0].status, 'active')
 })
 
+test('every moderation action requires a reason before changing a target or resolving a report', async (t) => {
+    const client = await api(t)
+    const initial = await client.get()
+    for (const action of actions) {
+        const target = ['disable', 'unpublish', 'remove'].includes(action) ? game : player
+        const reportId = initial.reports.find((report) => report.targetId === target.targetId)?.id
+        const result = await client.post({ ...reviewed(initial, target), action, reportId, reason: undefined }, 400)
+        assert.match(result.error, /reason/, action)
+    }
+    const after = await client.get()
+    assert.deepEqual(after.players, initial.players)
+    assert.deepEqual(after.games, initial.games)
+    assert.deepEqual(after.reports, initial.reports)
+})
+
 test('invalid actions leave the target intact and never echo credentials into the audit log', async (t) => {
     const client = await api(t)
     const initial = await client.get()
     const invalidReasons = [
         ' ',
+        '\u200b\u2060',
+        '\u0000',
         'x'.repeat(301),
         'token=do-not-log',
         'access_token=do-not-log',
@@ -151,6 +168,24 @@ test('each report is resolved once, atomically with an action on its own target'
     const entry = data.audit.find((a) => a.success && a.action === 'warn')!
     assert(entry.before.includes(reportId) && entry.after.includes('resolved'))
     assert.equal(entry.reason, player.reason)
+})
+
+test('individual reversals preserve unrelated sanctions and record their effects', async (t) => {
+    const client = await api(t, 'moderator')
+    for (const action of ['restrict-creation', 'restrict-publishing', 'suspend', 'restore-creation'])
+        await client.post({ ...reviewed(await client.get(), player), action })
+    const suspended = await client.get()
+    assert.equal(suspended.players[0].status, 'suspended')
+    assert.deepEqual(suspended.players[0].restrictions, ['publishing'])
+    assert.equal(suspended.audit[0].after, 'suspended, publishing restricted')
+    await client.post({ ...reviewed(suspended, player), action: 'restore-creation' }, 403)
+    await client.post({ ...reviewed(suspended, player), action: 'restore-account' })
+    const active = await client.get()
+    assert.equal(active.players[0].status, 'active')
+    assert.equal(active.players[0].suspendedUntil, undefined)
+    assert.deepEqual(active.players[0].restrictions, ['publishing'])
+    await client.post({ ...reviewed(active, player), action: 'restore-publishing' })
+    assert.deepEqual((await client.get()).players[0].restrictions, [])
 })
 
 test('suspensions expire after 24 hours and restore clears persistent restrictions and bans', async (t) => {

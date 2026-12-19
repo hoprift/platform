@@ -39,6 +39,9 @@ test('two tabs cannot restore a sanction they have not reviewed', async (t) => {
     await restore.click()
     assert.equal((await response).status(), 409)
     await checkStale('Banned')
+    const history = first.locator('section').filter({ has: first.getByRole('heading', { name: 'Moderation history' }) })
+    await history.getByRole('row').filter({ hasText: 'This record changed' }).getByText('Failure').waitFor()
+    await history.getByRole('row').filter({ hasText: 'Review evidence for ban' }).getByText('Success').waitFor()
 
     // If the poll arrives first, Restore remains legal but must be deliberately selected again.
     await first.goto(url + '#games/orbit')

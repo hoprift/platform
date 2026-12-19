@@ -19,12 +19,12 @@
     content: '';
     width: 10px;
     height: 10px;
-    background: var(--blue);
+    background: var(--accent);
     border-radius: 3px;
 }
 .token-key.output::before,
 .token-chart span {
-    background: #99c2ff;
+    background: #68dfff;
 }
 .token-chart {
     display: flex;
@@ -62,7 +62,7 @@
 }
 .token-chart i {
     width: 100%;
-    background: var(--blue);
+    background: var(--accent);
 }
 .token-chart > div:hover {
     background: var(--soft);
@@ -147,11 +147,11 @@
     position: absolute;
     height: 100%;
     min-width: 2px;
-    background: var(--blue);
+    background: var(--accent);
     border-radius: 4px;
 }
 .ops-span i[data-service='Forma'] {
-    background: #8559db;
+    background: #ffbc65;
 }
 .ops-span i[data-service='Kern'] {
     background: var(--green);

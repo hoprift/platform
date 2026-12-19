@@ -4,20 +4,21 @@ import { allowedActions, staleTargetMessage } from '../actions.ts'
 import { defaultRules, validRules } from '../alerts.ts'
 import { actions } from '../contracts.ts'
 import type { AuditEntry, Game, ModerationRequest, Player, Role, Snapshot } from '../contracts.ts'
+import { streamLogs } from './stream.ts'
 import { fixtures } from './fixtures.ts'
 import { monitor, traceLogs } from './telemetry.ts'
 
 const day = 86_400_000
 
-async function readBody(req: IncomingMessage): Promise<Record<string, unknown> | undefined> {
+export async function readBody(req: IncomingMessage, limit = 4096): Promise<Record<string, unknown> | undefined> {
     if (req.headers['content-type']?.split(';')[0] !== 'application/json') return
     let body = ''
     req.setEncoding('utf8')
     try {
         for await (const chunk of req) {
-            if (body.length <= 4096) body += chunk
+            if (body.length <= limit) body += chunk
         }
-        if (body.length > 4096) return
+        if (body.length > limit) return
         const value = JSON.parse(body)
         if (value && typeof value === 'object' && !Array.isArray(value)) return value
     } catch {
@@ -33,28 +34,34 @@ function describe(target: Player | Game) {
 function validReason(reason: unknown): reason is string {
     return (
         typeof reason === 'string' &&
-        reason.trim().length > 0 &&
         reason.length <= 300 &&
+        /[^\s\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]/u.test(reason) &&
         !/\S+@\S+|(?:password|pwd|secret|token|(?:api|private|access)[_ -]?key|authorization|cookie)["']?\s*[:=]|\bbearer\s+\S+/i.test(
             reason,
         )
     )
 }
 
-export function createApi(role: Role, clock = Date.now) {
-    if (!['admin', 'moderator', 'viewer'].includes(role)) throw Error('Invalid Ops role')
-    const actor = role === 'admin' ? 'Alex Morgan' : role === 'moderator' ? 'Riley Chen' : 'Jamie Park'
-    const start = clock()
-    const { games, players, generations, audit, reports } = fixtures(start)
-    const metrics = monitor(games, start)
-    const traces = traceLogs(generations)
-    const previous = new Map<string, Game['status'][]>()
-    const viewer = role === 'viewer'
-    let opened = false
-    let alertRules = defaultRules
+export type Identity = Pick<Snapshot, 'role' | 'actor' | 'environment'>
+export type OpsState = Pick<Snapshot, 'games' | 'players' | 'generations' | 'audit' | 'reports' | 'alertRules'> & {
+    previous: Map<string, Game['status'][]>
+    metrics: (now: number) => Pick<Snapshot, 'servers' | 'history' | 'logs' | 'logCursor'>
+    opened: boolean
+}
 
+export function operate(
+    state: OpsState,
+    identity: Identity,
+    now: number,
+    path: string,
+    method: string,
+    body?: Record<string, unknown>,
+) {
+    const { role, actor, environment } = identity
+    const { games, players, generations, audit, reports, previous, metrics } = state
+    const viewer = role === 'viewer'
     function snapshot(now: number): Snapshot {
-        if (!viewer && !opened) {
+        if (!viewer && !state.opened) {
             audit.unshift({
                 actor,
                 at: now,
@@ -62,26 +69,32 @@ export function createApi(role: Role, clock = Date.now) {
                 targetType: 'console',
                 targetId: 'ops',
                 action: 'read',
-                reason: 'Opened mock console as ' + role,
+                reason: 'Opened ' + environment + ' console as ' + role,
                 before: '',
                 after: '',
                 success: true,
             })
-            opened = true
+            state.opened = true
         }
-        const { servers, history, live } = metrics(now)
-        const logs = [...live, ...traces].sort((a, b) => b.at - a.at)
+        const { servers, history, logs, logCursor } = metrics(now)
         return {
-            environment: 'mock',
-            alertRules,
+            environment,
+            alertRules: state.alertRules,
             actor,
             role,
             now,
             servers,
             history,
             games: viewer ? games.map((g) => ({ ...g, creatorId: g.creatorId && 'community' })) : games,
+            logCursor,
             logs: viewer
-                ? logs.map((log) => ({ ...log, playerId: undefined, sessionId: undefined, details: undefined }))
+                ? logs.map((log) => ({
+                      ...log,
+                      playerId: undefined,
+                      sessionId: undefined,
+                      details: undefined,
+                      exception: undefined,
+                  }))
                 : logs,
             players: viewer ? [] : role === 'admin' ? players : players.map((p) => ({ ...p, email: undefined })),
             audit: viewer ? [] : audit,
@@ -143,12 +156,16 @@ export function createApi(role: Role, clock = Date.now) {
             if (action === 'suspend') {
                 target.status = 'suspended'
                 target.suspendedUntil = now + day
-            } else if (action === 'ban' || action === 'restore') {
+            } else if (action === 'ban' || action === 'restore' || action === 'restore-account') {
                 target.status = action === 'ban' ? 'banned' : 'active'
                 delete target.suspendedUntil
                 if (action === 'restore') target.restrictions = []
             } else if (action === 'restrict-creation' || action === 'restrict-publishing') {
                 target.restrictions.push(action.slice('restrict-'.length))
+            } else if (action === 'restore-creation' || action === 'restore-publishing') {
+                target.restrictions = target.restrictions.filter(
+                    (capability) => capability !== action.slice('restore-'.length),
+                )
             }
         } else {
             const stack = previous.get(target.id) ?? []
@@ -168,71 +185,90 @@ export function createApi(role: Role, clock = Date.now) {
         audit.unshift({ ...entry, after, reason: reason.trim(), success: true })
     }
 
+    if (path === '/alerts' && method === 'PUT') {
+        const reason = body?.reason
+        const rules = body?.rules
+        const before = JSON.stringify(state.alertRules)
+        const denied = role !== 'admin'
+        const error = denied
+            ? 'Only admins can configure alerts.'
+            : !validRules(rules) || !validReason(reason)
+              ? 'Provide valid thresholds and a reason without sensitive data.'
+              : ''
+        if (!error && validRules(rules)) state.alertRules = rules
+        audit.unshift({
+            at: now,
+            actor,
+            traceId: randomUUID(),
+            targetType: 'console',
+            targetId: 'alerts',
+            action: 'configure-alerts',
+            before,
+            after: JSON.stringify(state.alertRules),
+            reason: error || String(reason).trim(),
+            success: !error,
+        })
+        return { status: error ? (denied ? 403 : 400) : 200, data: error ? { error } : { rules: state.alertRules } }
+    }
+    const write = path === '/actions' && method === 'POST'
+    if (!write && !(path === '/' && method === 'GET')) return { status: 404, data: { error: 'Route not found.' } }
+    for (const player of players) {
+        if (player.suspendedUntil && player.suspendedUntil <= now) {
+            const at = player.suspendedUntil
+            const before = describe(player)
+            player.status = 'active'
+            delete player.suspendedUntil
+            player.revision = randomUUID()
+            audit.unshift({
+                at,
+                actor: 'System',
+                traceId: randomUUID(),
+                targetType: 'player',
+                targetId: player.id,
+                action: 'expire',
+                reason: '24-hour suspension expired.',
+                before,
+                after: describe(player),
+                success: true,
+            })
+        }
+    }
+    // Finalize elapsed samples with the deployments that were live before this write.
+    if (write) metrics(now)
+    const failure = write && moderate(body, now)
+    return failure ? { status: failure.status, data: { error: failure.error } } : { status: 200, data: snapshot(now) }
+}
+
+export function createApi(role: Role, clock = Date.now) {
+    if (!['admin', 'moderator', 'viewer'].includes(role)) throw Error('Invalid Ops role')
+    const actor = role === 'admin' ? 'Alex Morgan' : role === 'moderator' ? 'Riley Chen' : 'Jamie Park'
+    const identity: Identity = { actor, role, environment: 'mock' }
+    const start = clock()
+    const seed = fixtures(start)
+    const metrics = monitor(seed.games, start)
+    const traces = traceLogs(seed.generations)
+    const state: OpsState = {
+        ...seed,
+        previous: new Map(),
+        alertRules: defaultRules,
+        opened: false,
+        metrics(now) {
+            const { servers, history, live } = metrics(now)
+            return { servers, history, logs: [...live, ...traces].sort((a, b) => b.at - a.at) }
+        },
+    }
     return async (req: IncomingMessage, res: ServerResponse) => {
         res.setHeader('Content-Type', 'application/json')
         res.setHeader('Cache-Control', 'no-store')
-        const path = req.url?.split('?')[0]
-        if (path === '/alerts' && req.method === 'PUT') {
-            const body = await readBody(req)
-            const reason = body?.reason
-            const rules = body?.rules
-            const before = JSON.stringify(alertRules)
-            const denied = role !== 'admin'
-            const error = denied
-                ? 'Only admins can configure alerts.'
-                : !validRules(rules) || !validReason(reason)
-                  ? 'Provide valid thresholds and a reason without sensitive data.'
-                  : ''
-            if (!error && validRules(rules)) alertRules = rules
-            audit.unshift({
-                at: clock(),
-                actor,
-                traceId: randomUUID(),
-                targetType: 'console',
-                targetId: 'alerts',
-                action: 'configure-alerts',
-                before,
-                after: JSON.stringify(alertRules),
-                reason: error || String(reason).trim(),
-                success: !error,
+        const path = req.url?.split('?')[0] ?? '/'
+        if (path === '/stream' && req.method === 'GET')
+            return streamLogs(req, res, async () => {
+                const { data } = operate(state, identity, clock(), '/', 'GET')
+                return 'logs' in data ? data : null
             })
-            res.statusCode = error ? (denied ? 403 : 400) : 200
-            res.end(JSON.stringify(error ? { error } : { rules: alertRules }))
-            return
-        }
-        const write = path === '/actions' && req.method === 'POST'
-        if (!write && !(path === '/' && req.method === 'GET')) {
-            res.statusCode = 404
-            res.end(JSON.stringify({ error: 'Route not found.' }))
-            return
-        }
-        const body = write ? await readBody(req) : undefined
-        const now = clock()
-        for (const player of players) {
-            if (player.suspendedUntil && player.suspendedUntil <= now) {
-                const at = player.suspendedUntil
-                const before = describe(player)
-                player.status = 'active'
-                delete player.suspendedUntil
-                player.revision = randomUUID()
-                audit.unshift({
-                    at,
-                    actor: 'System',
-                    traceId: randomUUID(),
-                    targetType: 'player',
-                    targetId: player.id,
-                    action: 'expire',
-                    reason: '24-hour suspension expired.',
-                    before,
-                    after: describe(player),
-                    success: true,
-                })
-            }
-        }
-        // Finalize elapsed samples with the deployments that were live before this write.
-        if (write) metrics(now)
-        const failure = write && moderate(body, now)
-        if (failure) res.statusCode = failure.status
-        res.end(JSON.stringify(failure ? { error: failure.error } : snapshot(now)))
+        const body = req.method === 'GET' ? undefined : await readBody(req)
+        const result = operate(state, identity, clock(), path, req.method ?? '', body)
+        res.statusCode = result.status
+        res.end(JSON.stringify(result.data))
     }
 }

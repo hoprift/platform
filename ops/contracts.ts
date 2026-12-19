@@ -9,6 +9,9 @@ export const actions = [
     'ban',
     'restrict-creation',
     'restrict-publishing',
+    'restore-creation',
+    'restore-publishing',
+    'restore-account',
     'note',
     'disable',
     'unpublish',
@@ -42,7 +45,7 @@ export interface Player {
     balance: number
     transactions: { at: number; amount: number; description: string }[]
     friends: string[]
-    matches: { gameId: string; at: number; result: string; minutes: number }[]
+    matches: { gameId: string; at: number; result: string; minutes: number | null }[]
 }
 
 export interface Game {
@@ -50,11 +53,12 @@ export interface Game {
     revision: string
     name: string
     creatorId?: string
-    createdAt: number
+    createdAt?: number
     status: 'draft' | 'published' | 'unpublished' | 'disabled' | 'removed'
     deployments: { version: string; at: number }[]
-    plays: number
-    avgMinutes: number
+    versions?: { version: string; at: number }[]
+    plays?: number
+    avgMinutes?: number
 }
 
 export interface Server {
@@ -96,6 +100,13 @@ export interface LogEntry {
     sessionId?: string
     traceId: string
     details?: string
+    spanId?: string
+    parentSpanId?: string
+    durationMs?: number
+    statusCode?: number
+    retry?: boolean
+    timeout?: boolean
+    exception?: { type: string; code?: string; message: string }
 }
 
 export interface Report {
@@ -164,6 +175,7 @@ export interface Snapshot {
     games: Game[]
     servers: Server[]
     history: Sample[]
+    logCursor?: number
     logs: LogEntry[]
     players: Player[]
     reports: Report[]

@@ -107,8 +107,19 @@ export function traceLogs(generations: Generation[]): LogEntry[] {
                     playerId,
                     gameId,
                     service: op.service,
+                    durationMs: op.durationMs,
+                    retry: op.retry,
+                    timeout: op.status === 'failed' && op.output === 'Asset request timed out',
                     level: op.status === 'failed' ? 'error' : op.status === 'cancelled' ? 'warn' : 'info',
                     message: op.name + (op.retry ? ' retry' : '') + ' ' + op.status + ' in ' + op.durationMs + ' ms',
+                    exception:
+                        op.status === 'failed'
+                            ? {
+                                  type: 'OperationError',
+                                  code: 'OPERATION_FAILED',
+                                  message: `${op.service} failed to complete ${op.name}`,
+                              }
+                            : undefined,
                     details:
                         op.status === 'failed'
                             ? `OperationError\n    at ${op.name} (pipeline.ts:84)\n    at runStage (studio.ts:219)`

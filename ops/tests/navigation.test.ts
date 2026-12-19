@@ -45,6 +45,31 @@ test('Ops navigation keeps filters separate from record IDs', async (t) => {
         assert.equal(await main.locator('tbody tr').count(), 1)
     })
 
+    await t.test('game history opens the matching prompt even without creator metadata', async () => {
+        await page.route('**/api/ops', async (route) => {
+            const response = await route.fetch()
+            const data: Snapshot = await response.json()
+            delete data.games.find((game) => game.id === 'neon')!.creatorId
+            await route.fulfill({ response, json: data })
+        })
+        try {
+            await page.reload()
+            await page.getByRole('navigation').getByRole('link', { name: 'Games', exact: true }).click()
+            await main.getByRole('link', { name: /Neon Drift/ }).click()
+            await main.getByRole('link', { name: 'Creation history' }).click()
+            await main.getByLabel('Search generations').waitFor()
+            const rows = main.locator('tbody tr')
+            assert.equal(await rows.count(), 4)
+            assert.equal(await rows.filter({ hasText: 'Neon Drift' }).count(), 4)
+            const prompt = 'Add a checkpoint to a city circuit with neon tunnels.'
+            await main.getByRole('link', { name: prompt }).click()
+            await main.getByText(prompt, { exact: true }).first().waitFor()
+            assert.equal(await main.getByLabel('Generation trace').inputValue(), 'tr-84010')
+        } finally {
+            await page.unroute('**/api/ops')
+        }
+    })
+
     await t.test('token usage and creation history show the same six-hour window', async () => {
         await page.getByRole('link', { name: 'Token usage' }).click()
         await main.getByLabel('Usage period').selectOption('6')
