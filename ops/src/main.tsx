@@ -140,6 +140,8 @@ function Alerts({ data, onSelect }: { data: Snapshot; onSelect: () => void }) {
     )
 }
 
+class ConflictError extends Error {}
+
 async function request(action?: ModerationRequest): Promise<Snapshot> {
     const response = await fetch('/api/ops' + (action ? '/actions' : ''), {
         signal: AbortSignal.timeout(10000),
@@ -152,7 +154,9 @@ async function request(action?: ModerationRequest): Promise<Snapshot> {
     })
     if (!response.ok) {
         const problem = await response.json().catch(() => null)
-        throw Error(problem?.error || 'The Ops API returned ' + response.status)
+        const message = problem?.error || 'The Ops API returned ' + response.status
+        if (response.status === 409) throw new ConflictError(message)
+        throw Error(message)
     }
     return response.json()
 }
@@ -161,7 +165,7 @@ function useSnapshot() {
     const [data, setData] = useState<Snapshot>()
     const [error, setError] = useState('')
     const pending = useRef<Promise<Snapshot> | null>(null)
-    const refresh = useCallback(async (action?: ModerationRequest) => {
+    const refresh = useCallback(async (action?: ModerationRequest): Promise<void> => {
         // A slow poll must never overwrite a later moderation result.
         if (pending.current && !action) return
         const ticket = request(action)
@@ -174,6 +178,11 @@ function useSnapshot() {
             }
         } catch (reason) {
             if (action) {
+                if (reason instanceof ConflictError && pending.current === ticket) {
+                    // Fetch the decision that superseded this one. Never retry the write.
+                    pending.current = null
+                    await refresh()
+                }
                 if (reason instanceof DOMException || reason instanceof TypeError)
                     throw Error('Could not confirm the action. Check the audit log before trying again.')
                 throw reason

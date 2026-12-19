@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import test, { type TestContext } from 'node:test'
-import type { Role, Snapshot } from '../contracts.ts'
+import type { ModerationRequest, Role, Snapshot } from '../contracts.ts'
 import { createApi } from '../server/api.ts'
 import { monitor } from '../server/telemetry.ts'
 
@@ -33,8 +33,16 @@ async function api(t: TestContext, role: Role = 'admin') {
     }
 }
 
-const player = { targetType: 'player', targetId: 'p-1001', reason: 'Reviewed chat evidence' }
-const game = { targetType: 'game', targetId: 'orbit', reason: 'Asset review' }
+type Decision = Pick<ModerationRequest, 'targetType' | 'targetId' | 'reason'>
+const player: Decision = { targetType: 'player', targetId: 'p-1001', reason: 'Reviewed chat evidence' }
+const game: Decision = { targetType: 'game', targetId: 'orbit', reason: 'Asset review' }
+
+function reviewed(snapshot: Snapshot, target: Decision) {
+    const records = target.targetType === 'player' ? snapshot.players : snapshot.games
+    const record = records.find((item) => item.id === target.targetId)
+    assert(record)
+    return { ...target, targetRevision: record.revision }
+}
 
 test('live server totals, history, logs and trace links agree across updates', async (t) => {
     const client = await api(t)
@@ -83,9 +91,9 @@ test('the server scopes sensitive fields and ignores forged role and actor field
                 (g) => !g.prompt && !g.response && g.operations.every((op) => !op.input && !op.output),
             ),
     )
-    await mod.post({ ...player, role: 'admin', action: 'ban' }, 403)
-    await mod.post({ ...game, action: 'remove' }, 403)
-    await mod.post({ ...player, actor: 'admin', action: 'warn' })
+    await mod.post({ ...reviewed(data, player), role: 'admin', action: 'ban' }, 403)
+    await mod.post({ ...reviewed(data, game), action: 'remove' }, 403)
+    await mod.post({ ...reviewed(data, player), actor: 'admin', action: 'warn' })
     const after = await mod.get()
     assert.equal(after.audit[0].actor, data.actor)
     assert.equal(after.audit[1].success, false)
@@ -109,13 +117,13 @@ test('invalid actions leave the target intact and never echo credentials into th
         { message: 'bad' },
     ]
     for (const reason of invalidReasons) {
-        await client.post({ ...player, action: 'ban', reason }, 400)
-        await client.post({ ...player, action: 'note', reason }, 400)
+        await client.post({ ...reviewed(initial, player), action: 'ban', reason }, 400)
+        await client.post({ ...reviewed(initial, player), action: 'note', reason }, 400)
     }
-    await client.post({ ...player, action: 'disable' }, 403)
-    await client.post({ ...player, action: 'dismiss' }, 403)
-    await client.post({ ...player, action: 'do-not-log' }, 400)
-    await client.post({ ...player, targetId: 'missing', action: 'warn' }, 404)
+    await client.post({ ...reviewed(initial, player), action: 'disable' }, 403)
+    await client.post({ ...reviewed(initial, player), action: 'dismiss' }, 403)
+    await client.post({ ...reviewed(initial, player), action: 'do-not-log' }, 400)
+    await client.post({ ...reviewed(initial, player), targetId: 'missing', action: 'warn' }, 404)
     const after = await client.get()
     assert.deepEqual(after.players, initial.players)
     assert(!JSON.stringify(after.audit).match(/do-not-log|fake@example/))
@@ -128,12 +136,13 @@ test('invalid actions leave the target intact and never echo credentials into th
 
 test('each report is resolved once, atomically with an action on its own target', async (t) => {
     const client = await api(t)
-    const { reports } = await client.get()
+    const initial = await client.get()
+    const { reports } = initial
     const reportId = reports[0].id
-    await client.post({ ...game, action: 'disable', reportId }, 409)
-    await client.post({ ...player, action: 'warn', reportId })
-    await client.post({ ...player, action: 'ban', reportId }, 409)
-    await client.post({ ...game, action: 'dismiss', reportId: reports[1].id })
+    await client.post({ ...reviewed(initial, game), action: 'disable', reportId }, 409)
+    await client.post({ ...reviewed(initial, player), action: 'warn', reportId })
+    await client.post({ ...reviewed(await client.get(), player), action: 'ban', reportId }, 409)
+    await client.post({ ...reviewed(initial, game), action: 'dismiss', reportId: reports[1].id })
     const data = await client.get()
     assert.equal(data.reports[0].status, 'resolved')
     assert.equal(data.reports[1].status, 'resolved')
@@ -147,18 +156,20 @@ test('each report is resolved once, atomically with an action on its own target'
 test('suspensions expire after 24 hours and restore clears persistent restrictions and bans', async (t) => {
     const client = await api(t)
     for (const action of ['restrict-creation', 'restrict-publishing', 'suspend'])
-        await client.post({ ...player, action })
+        await client.post({ ...reviewed(await client.get(), player), action })
     client.advance(86_399_999)
-    assert.equal((await client.get()).players[0].status, 'suspended')
+    const suspended = await client.get()
+    assert.equal(suspended.players[0].status, 'suspended')
     client.advance(1)
     const expired = await client.get()
     assert.equal(expired.players[0].status, 'active')
     assert.deepEqual(expired.players[0].restrictions, ['creation', 'publishing'])
     assert.equal(expired.audit[0].action, 'expire')
-    await client.post({ ...player, action: 'ban' })
-    await client.post({ ...player, action: 'note', reason: 'Pending appeal' })
+    await client.post({ ...reviewed(suspended, player), action: 'restore' }, 409)
+    await client.post({ ...reviewed(await client.get(), player), action: 'ban' })
+    await client.post({ ...reviewed(await client.get(), player), action: 'note', reason: 'Pending appeal' })
     assert.equal((await client.get()).players[0].status, 'banned')
-    await client.post({ ...player, action: 'restore' })
+    await client.post({ ...reviewed(await client.get(), player), action: 'restore' })
     const restored = await client.get()
     assert.equal(restored.players[0].status, 'active')
     assert.deepEqual(restored.players[0].restrictions, [])
@@ -168,7 +179,7 @@ test('suspensions expire after 24 hours and restore clears persistent restrictio
 test('game moderation preserves previous state, historical traffic and first-party deployments', async (t) => {
     const client = await api(t)
     const initial = await client.get()
-    await client.post({ ...game, targetId: 'apex', action: 'disable' }, 403)
+    await client.post({ ...reviewed(initial, { ...game, targetId: 'apex' }), action: 'disable' }, 403)
     client.advance(5000)
     for (const [action, expected] of [
         ['disable', 'disabled'],
@@ -178,7 +189,7 @@ test('game moderation preserves previous state, historical traffic and first-par
         ['unpublish', 'unpublished'],
         ['restore', 'published'],
     ]) {
-        await client.post({ ...game, action })
+        await client.post({ ...reviewed(await client.get(), game), action })
         const data = await client.get()
         assert.equal(data.games.find((g) => g.id === game.targetId)?.status, expected)
         assert.equal(
@@ -187,4 +198,35 @@ test('game moderation preserves previous state, historical traffic and first-par
         )
         assert.deepEqual(data.history.at(-2), initial.history.at(-1))
     }
+})
+
+test('a stale restore cannot lift a newer ban or resolve an open report', async (t) => {
+    const client = await api(t)
+    const initial = await client.get()
+    await client.post({ ...player, action: 'suspend' }, 400)
+    await client.post({ ...reviewed(initial, player), action: 'suspend' })
+    const suspended = reviewed(await client.get(), player)
+    await client.post({ ...suspended, action: 'ban' })
+    const banned = await client.get()
+    await client.post({ ...suspended, action: 'restore', reportId: initial.reports[0].id }, 409)
+    const after = await client.get()
+    assert.equal(after.players[0].status, 'banned')
+    assert.deepEqual(after.players, banned.players)
+    assert.deepEqual(after.reports, initial.reports)
+    assert.equal(after.audit[0].success, false)
+    assert.equal(after.audit[0].before, after.audit[0].after)
+})
+
+test('only one restore can pop a removal from a disabled game', async (t) => {
+    const client = await api(t)
+    await client.post({ ...reviewed(await client.get(), game), action: 'disable' })
+    await client.post({ ...reviewed(await client.get(), game), action: 'remove' })
+    const restore = { ...reviewed(await client.get(), game), action: 'restore' }
+    await client.post(restore)
+    await client.post(restore, 409)
+    const disabled = await client.get()
+    assert.equal(disabled.games.find((g) => g.id === game.targetId)?.status, 'disabled')
+    assert(!disabled.servers.some((s) => s.gameId === game.targetId))
+    await client.post({ ...reviewed(disabled, game), action: 'restore' })
+    assert((await client.get()).servers.some((s) => s.gameId === game.targetId))
 })

@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { randomUUID } from 'node:crypto'
-import { allowedActions } from '../actions.ts'
+import { allowedActions, staleTargetMessage } from '../actions.ts'
 import { actions } from '../contracts.ts'
 import type { AuditEntry, Game, ModerationRequest, Player, Role, Snapshot } from '../contracts.ts'
 import { fixtures } from './fixtures.ts'
@@ -97,7 +97,7 @@ export function createApi(role: Role, clock = Date.now) {
     }
 
     function moderate(body: Partial<ModerationRequest> | undefined, now: number) {
-        const { targetType, targetId, action, reason, reportId } = body ?? {}
+        const { targetType, targetId, targetRevision, action, reason, reportId } = body ?? {}
         const target =
             targetType === 'player'
                 ? players.find((p) => p.id === targetId)
@@ -128,6 +128,9 @@ export function createApi(role: Role, clock = Date.now) {
         if (!action || entry.action === 'invalid') return reject(400, 'Invalid action.')
         if (!validReason(reason))
             return reject(400, 'Enter a reason of 1–300 characters without credentials or email addresses.')
+        if (typeof targetRevision !== 'string' || !targetRevision)
+            return reject(400, 'Include the revision of the record you reviewed.')
+        if (targetRevision !== target.revision) return reject(409, staleTargetMessage)
         if (reportId !== undefined && (!report || report.status !== 'open'))
             return reject(409, 'Report unavailable for this target.')
         if (action === 'dismiss' ? !report : !allowedActions(role, target).includes(action))
@@ -153,6 +156,7 @@ export function createApi(role: Role, clock = Date.now) {
                 target.status = ({ disable: 'disabled', unpublish: 'unpublished', remove: 'removed' } as const)[action]
             }
         }
+        target.revision = randomUUID()
         if (report) {
             entry.before += ' · ' + report.id + ' open'
             report.status = 'resolved'
@@ -179,6 +183,7 @@ export function createApi(role: Role, clock = Date.now) {
                 const before = describe(player)
                 player.status = 'active'
                 delete player.suspendedUntil
+                player.revision = randomUUID()
                 audit.unshift({
                     at,
                     actor: 'System',

@@ -19,6 +19,7 @@ export type Action = (typeof actions)[number]
 export interface ModerationRequest {
     targetType: Target
     targetId: string
+    targetRevision: string
     action: Action
     reason: string
     reportId?: string
@@ -26,6 +27,7 @@ export interface ModerationRequest {
 
 export interface Player {
     id: string
+    revision: string
     name: string
     email?: string
     status: 'active' | 'suspended' | 'banned'
@@ -43,6 +45,7 @@ export interface Player {
 
 export interface Game {
     id: string
+    revision: string
     name: string
     creatorId?: string
     createdAt: number

@@ -29,11 +29,13 @@ Warnings and notes are recorded in history. Player restoration clears all accoun
 
 [contracts.ts](contracts.ts) defines the JSON messages, identifiers and units. Routes are relative to the Ops origin. Both Vite development and preview serve the API. A static copy of `dist` alone has no API.
 
-| Request                 | Contract                                                                                                                                                                                                                                  |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/ops`          | Returns a role-filtered `Snapshot`. The client polls every five seconds. The mock keeps 24 hours of five-minute aggregate samples plus a live reading, the latest 30 service events and the seeded generation spans.                      |
-| `POST /api/ops/actions` | Accepts JSON `ModerationRequest` with `targetType`, `targetId`, `action`, a 1–300 character `reason` and optional `reportId`. Returns the updated snapshot. The server checks [permitted actions](actions.ts) against the current target. |
-| Errors                  | JSON `{ "error": "…" }`. Invalid input returns 400, denied actions 403, unknown resources 404 and stale or mismatched reports 409.                                                                                                        |
+| Request                 | Contract                                                                                                                                                                                                                                                    |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/ops`          | Returns a role-filtered `Snapshot`. The client polls every five seconds. The mock keeps 24 hours of five-minute aggregate samples plus a live reading, the latest 30 service events and the seeded generation spans.                                        |
+| `POST /api/ops/actions` | Accepts JSON `ModerationRequest` with `targetType`, `targetId`, `targetRevision`, `action`, a 1–300 character `reason` and optional `reportId`. Returns the updated snapshot. The server checks [permitted actions](actions.ts) against the current target. |
+| Errors                  | JSON `{ "error": "…" }`. Invalid input returns 400, denied actions 403, unknown resources 404 and stale revisions or unavailable reports 409.                                                                                                               |
+
+When the operator selects an action, capture the player’s or game’s `revision` and send it as `targetRevision` on submission. Decisions and suspension expirations change that revision. After a 409, review the updated record and select an action again.
 
 The mock audit is append-only for the process lifetime. It records the first privileged snapshot read for the mock session, each successful or rejected moderation request and suspension expirations. Failed entries use a safe rejection message. Times are Unix milliseconds, rendered in the browser's time zone. IDs are opaque, URL-safe strings. New games come from the API and use a generic icon by default.
 

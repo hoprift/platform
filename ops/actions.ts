@@ -1,5 +1,7 @@
 import type { Action, Game, Player, Role } from './contracts.ts'
 
+export const staleTargetMessage = 'This record changed. Review the latest status and select an action again.'
+
 // The API rechecks these rules against the current target on every write.
 export function allowedActions(role: Role, target: Player | Game): Action[] {
     if (role !== 'moderator' && role !== 'admin') return []

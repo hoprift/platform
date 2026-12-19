@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import type { AuditEntry, Game, Generation, Operation, Player, Report } from '../contracts.ts'
 
 const minute = 60_000
@@ -112,6 +113,7 @@ export function fixtures(now: number) {
     const ago = (minutes: number) => now - minutes * minute
     const games: Game[] = catalog.map(([id, name, creatorId, , status = 'published'], i) => ({
         id,
+        revision: randomUUID(),
         name,
         creatorId,
         status,
@@ -150,6 +152,7 @@ export function fixtures(now: number) {
         transactions.push({ at: now - 14 * day, amount: 2000, description: 'Monthly allocation' })
         return {
             id,
+            revision: randomUUID(),
             name,
             email: name.toLowerCase() + '@example.test',
             status: 'active',

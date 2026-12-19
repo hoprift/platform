@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import type { Action, Game, ModerationRequest, Player, Report, Snapshot, Target } from '../contracts.ts'
-import { allowedActions } from '../actions.ts'
+import { allowedActions, staleTargetMessage } from '../actions.ts'
 import { Badge, GameIcon, Avatar, number, dateTime, TextSearch } from './ui.tsx'
 import './moderation.css'
 
@@ -42,16 +42,19 @@ function ActionForm({
     report?: Report
 }) {
     const [reason, setReason] = useState('')
-    const [action, setAction] = useState<Action | ''>('')
+    const [selection, setSelection] = useState<Pick<ModerationRequest, 'action' | 'targetRevision'>>()
     const [busy, setBusy] = useState(false)
     const [feedback, setFeedback] = useState('')
     const [error, setError] = useState('')
     const actions = allowedActions(data.role, target)
     if (report?.status === 'open' && data.role !== 'viewer') actions.push('dismiss')
+    // A poll can replace one sanction with another that also allows Restore.
+    const stale = selection && selection.targetRevision !== target.revision
+    const action = stale ? undefined : selection?.action
     const valid = action && actions.includes(action) && reason.trim()
     async function apply(event: FormEvent) {
         event.preventDefault()
-        if (!action || !valid || busy) return
+        if (!selection || !valid || busy) return
         setBusy(true)
         setError('')
         setFeedback('')
@@ -59,12 +62,12 @@ function ActionForm({
             await submit({
                 targetType: kind(target),
                 targetId: target.id,
-                action,
+                ...selection,
                 reason: reason.trim(),
                 reportId: report?.id,
             })
             setReason('')
-            setAction('')
+            setSelection(undefined)
             setFeedback(report ? 'Report resolved.' : 'Action recorded in moderation history.')
         } catch (e) {
             setError(e instanceof Error ? e.message : 'Action failed.')
@@ -94,7 +97,10 @@ function ActionForm({
                     required
                     disabled={busy}
                     value={action && actions.includes(action) ? action : ''}
-                    onChange={(event) => setAction(event.target.value as Action)}
+                    onChange={(event) => {
+                        const value = event.target.value as Action | ''
+                        setSelection(value ? { action: value, targetRevision: target.revision } : undefined)
+                    }}
                 >
                     <option value="">Select an action</option>
                     {actions.map((value) => (
@@ -122,9 +128,9 @@ function ActionForm({
             <button className="primary" disabled={!valid || busy}>
                 {report ? 'Apply and resolve' : 'Apply action'}
             </button>
-            {error && (
+            {(stale || error) && (
                 <p className="error" role="alert">
-                    {error}
+                    {stale ? staleTargetMessage : error}
                 </p>
             )}
             {feedback && <p role="status">{feedback}</p>}
