@@ -47,6 +47,7 @@ Run `npm run typecheck` to check the application and tests. `npm run build` also
 | `npm run test:game-state` | Game launch, pause, Social and resume | Sibling checkouts at `../racing` and `../shooter`, ports 5189, 5192 and 5193 free |
 | `npm run test:social` | Party links across two browser sessions | Lobby, auth and API |
 | `npm run test:browser` | Account and game integration | Lobby, auth, API and both games |
+| `npm run test:party-games -- --match` | Start a live Riptide duel, switch the same party back to Apex Rush, verify both drivers and return together to the lobby | Lobby, auth, API and both built games |
 | `npm run test:party-games` | Auto-join, player lists and switching from Apex Rush to Riptide | Lobby, auth, API and both games |
 
 The last three tests create local accounts. For the bridge test, set `HOPRIFT_TEST_STUDIO=1` to exercise legacy imports with the client in `../Studio`, or set `BRAVE_PATH` to choose another browser executable. Set `LANDING_SHOTS` to a directory before running the landing test to capture screenshots.

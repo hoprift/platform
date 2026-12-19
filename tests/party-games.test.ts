@@ -61,10 +61,20 @@ try {
     if(c)await c.party({action:'join',party})
     await a.party({action:'game',party,value:'apex'})
     await Promise.all(pages.map(async p=>{await p.goto(home);await p.click('.social-trigger');await p.getByText('Your party '+pages.length+'/6').waitFor()}))
+    const match=process.argv.includes('--match')
     const switching=process.argv.includes('--switch')
-    if(switching)await b.page.route('**/party-ticket',route=>route.abort(),{times:1})
+    async function verifyParty(game:string){
+        for(const user of [a,b,...(c?[c]:[])]){
+            const group=await user.party()
+            assert.equal(group.id,party)
+            assert.equal(group.members.length,pages.length)
+            assert.equal(group.game,game)
+        }
+        console.log('Same party, all accounts:',game)
+    }
+    if(switching&&!match)await b.page.route('**/party-ticket',route=>route.abort(),{times:1})
     await a.page.getByRole('button',{name:'Play together',exact:true}).click()
-    if(switching){
+    if(switching&&!match){
         await a.page.waitForURL('http://127.0.0.1:5192/**')
         await menu(a.page).locator('.social-trigger').click()
         await menu(a.page).getByText('Join failed',{exact:true}).waitFor()
@@ -72,7 +82,10 @@ try {
         await menu(a.page).getByRole('button',{name:'Close social'}).click()
     }
     await check('apex',5192)
-    if(switching){
+    if(match){
+        await verifyParty('apex')
+        await menu(a.page).getByText('Switch party to Riptide').click()
+    }else if(switching){
         const {launch}=await a.party()
         await b.page.route('**/hoprift/progress',route=>route.abort())
         await b.page.evaluate(()=>window.hopriftStorage.setItem('apex-test','offline'))
@@ -92,7 +105,8 @@ try {
         await a.page.getByRole('button',{name:'Play together',exact:true}).click()
     }
     await check('riptide',5193)
-    if(switching){
+    if(match)await verifyParty('riptide')
+    if(switching&&!match){
         await b.page.reload({waitUntil:'domcontentloaded'})
         await b.page.locator('#party-players').filter({hasText:'Alpha'}).waitFor({state:'attached'})
         await menu(b.page).locator('.social-trigger').click()
@@ -107,12 +121,47 @@ try {
     await Promise.all(pages.map(async p=>{
         await p.waitForSelector('#duel-hud:not([hidden])',{state:'attached'})
         await p.waitForSelector('body:is([data-game-state="playing"],[data-game-state="paused"])',{state:'attached'})
+        if(match){
+            await p.waitForSelector('#duel-result[hidden]',{state:'attached'})
+            console.log('Riptide live',await p.locator('#duel-hp').textContent())
+            await p.keyboard.down('w')
+            await p.waitForTimeout(1000)
+            await p.keyboard.up('w')
+        }
         if(await p.locator('body[data-game-state="playing"]').count())await p.keyboard.press('Escape')
         await p.waitForSelector('body[data-game-state="paused"]',{state:'attached'})
         await p.keyboard.press('F4')
         await menu(p).locator('#panel-party').waitFor()
     }))
     console.log('F4 in Riptide pause menu OK')
+    if(match){
+        await menu(a.page).getByText('Switch party to Apex Rush').click()
+        await check('apex',5192)
+        await verifyParty('apex')
+        await Promise.all(pages.map(async p=>{
+            await menu(p).getByRole('button',{name:'Close social'}).click()
+            await p.click('#partyReady')
+        }))
+        await a.page.click('#partyStart')
+        await Promise.all(pages.map(async p=>{
+            await p.waitForFunction(()=>window.kernParty.status().mode==='race')
+            await p.keyboard.down('w')
+            await p.waitForFunction(()=>{
+                const {lastTick,ack,distance}=window.kernParty.status()
+                return lastTick>=240&&ack>0&&distance>1
+            })
+            await p.keyboard.up('w')
+            console.log('Apex live',await p.evaluate(()=>{
+                const {lastTick,ack,distance}=window.kernParty.status()
+                return {lastTick,ack,distance}
+            }))
+        }))
+        await verifyParty('apex')
+        await a.page.keyboard.press('Escape')
+        await a.page.locator('#party[open] #partyResume').waitFor({timeout:10000})
+        await a.page.keyboard.press('F4')
+        await menu(a.page).locator('#panel-party').waitFor()
+    }
     await menu(a.page).getByText('Return party to lobby').click()
     await Promise.all(pages.map(p=>p.waitForURL(home+'/games')))
     assert.equal((await a.party()).members.length,pages.length)

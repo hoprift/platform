@@ -1,13 +1,17 @@
+import { resolve } from 'node:path'
 import { readFile } from 'node:fs/promises'
 import { defineConfig, transformWithOxc, type Plugin, type ViteDevServer, type Connect } from 'vite'
 
 // Games load this as a classic script and rely on document.currentScript.
 function socialAdapter(): Plugin {
-    const source = 'src/entries/hoprift-social.ts'
+    let source: string
     const fileName = 'hoprift-social.js'
     const compile = async () => (await transformWithOxc(await readFile(source, 'utf8'), source)).code
     return {
         name: 'social-adapter',
+        configResolved(config) {
+            source = resolve(config.root, 'src/entries/hoprift-social.ts')
+        },
         configureServer(server) {
             server.middlewares.use('/' + fileName, async (_req, res, next) => {
                 try {
