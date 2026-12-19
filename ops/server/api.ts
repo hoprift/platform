@@ -34,7 +34,9 @@ function validReason(reason: unknown): reason is string {
         typeof reason === 'string' &&
         reason.trim().length > 0 &&
         reason.length <= 300 &&
-        !/\S+@\S+|(?:password|secret|token|api[_ -]?key|authorization|cookie)["']?\s*[:=]|\bbearer\s+\S+/i.test(reason)
+        !/\S+@\S+|(?:password|pwd|secret|token|(?:api|private|access)[_ -]?key|authorization|cookie)["']?\s*[:=]|\bbearer\s+\S+/i.test(
+            reason,
+        )
     )
 }
 

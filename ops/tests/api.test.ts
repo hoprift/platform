@@ -96,16 +96,21 @@ test('the server scopes sensitive fields and ignores forged role and actor field
 test('invalid actions leave the target intact and never echo credentials into the audit log', async (t) => {
     const client = await api(t)
     const initial = await client.get()
-    for (const reason of [
+    const invalidReasons = [
         ' ',
         'x'.repeat(301),
         'token=do-not-log',
         'access_token=do-not-log',
         'client_secret: do-not-log',
+        'AWS_SECRET_ACCESS_KEY=do-not-log',
+        '{"private_key": "do-not-log"}',
+        'pwd = do-not-log',
         'fake@example.test',
         { message: 'bad' },
-    ]) {
+    ]
+    for (const reason of invalidReasons) {
         await client.post({ ...player, action: 'ban', reason }, 400)
+        await client.post({ ...player, action: 'note', reason }, 400)
     }
     await client.post({ ...player, action: 'disable' }, 403)
     await client.post({ ...player, action: 'dismiss' }, 403)
@@ -114,8 +119,9 @@ test('invalid actions leave the target intact and never echo credentials into th
     const after = await client.get()
     assert.deepEqual(after.players, initial.players)
     assert(!JSON.stringify(after.audit).match(/do-not-log|fake@example/))
-    assert.equal(after.audit.filter((a) => !a.success).length, 11)
-    assert.deepEqual(after.audit.slice(11), initial.audit)
+    const rejected = invalidReasons.length * 2 + 4
+    assert.equal(after.audit.filter((a) => !a.success).length, rejected)
+    assert.deepEqual(after.audit.slice(rejected), initial.audit)
     assert.equal((await fetch(client.url + '/audit', { method: 'DELETE' })).status, 404)
     assert.deepEqual((await client.get()).audit, after.audit)
 })
