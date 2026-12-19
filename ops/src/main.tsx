@@ -290,7 +290,7 @@ function App() {
                     </span>
                     <Alerts data={data} />
                 </header>
-                <main key={route}>
+                <main key={JSON.stringify([route, data.actor, data.role, data.environment])}>
                     {error && (
                         <div role="alert" className="error">
                             {error}

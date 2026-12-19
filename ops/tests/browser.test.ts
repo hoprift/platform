@@ -1,24 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { existsSync } from 'node:fs'
-import { chromium } from 'playwright-core'
+import { withPreview } from './preview.ts'
 import { preview } from 'vite'
 import type { Action } from '../contracts.ts'
 
 test('Ops console against the local mock API', async (t) => {
-    process.env.OPS_ROLE = 'admin'
-    const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
-    t.after(() => server.close())
-    const brave = '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser'
-    const executablePath = process.env.BRAVE_PATH || (existsSync(brave) ? brave : undefined)
-    const browser = await chromium.launch({ executablePath })
-    t.after(() => browser.close())
-    const page = await browser.newPage()
-    page.setDefaultTimeout(5000)
-    const errors: Error[] = []
-    page.on('pageerror', (error) => errors.push(error))
-    await page.goto(server.resolvedUrls!.local[0])
-    await page.getByText('Mock data', { exact: true }).waitFor()
+    const page = await withPreview(t)
     const main = page.getByRole('main')
     async function open(slug: string) {
         if (page.viewportSize()!.width <= 900) await page.getByLabel('Toggle navigation').click()
@@ -160,5 +147,4 @@ test('Ops console against the local mock API', async (t) => {
             }
         }
     })
-    assert.deepEqual(errors, [])
 })
