@@ -71,7 +71,8 @@ body:not(.player-view) #player-page,
 .reflex-best strong { margin-left:auto; font:900 26px var(--display); letter-spacing:-.06em }
 .panel { display:grid; gap:20px; align-self:stretch }
 .panel label { display:grid; gap:6px; font-weight:800 }
-.panel input,.panel select { font:inherit; border:2px solid; background:white; padding:12px; border-radius:12px; min-width:0; width:100% }
+.panel input { font:inherit; border:2px solid; background:white; padding:12px; border-radius:12px; min-width:0; width:100% }
+.panel select.hoprift-select { font:inherit; border-width:2px; padding-block:12px; border-radius:12px; width:100% }
 .panel code { font-size:24px; background:var(--paper); padding:12px }
 .friend-row { border-bottom:2px solid; padding-bottom:20px }
 .friend-row div { margin-right:auto }

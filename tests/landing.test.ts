@@ -240,6 +240,15 @@ async function testLanding() {
         await page.click('#heading .balance')
         await page.waitForSelector('nav [aria-current][href="/pricing"]')
         assert.equal(await page.locator('.packs .tokens:visible').count(), 3)
+        const icons = page.locator('#plans .hoprift-platform-icon:visible')
+        assert.deepEqual(await icons.evaluateAll(elements =>
+            Array.from(new Set(elements.map(el => getComputedStyle(el).backgroundPosition.replaceAll('0px', '0%')))).sort()
+        ), ['0% 0%', '0% 100%', '100% 0%', '100% 100%'])
+        await icons.first().evaluate(async el => {
+            const image = new Image()
+            image.src = getComputedStyle(el).backgroundImage.slice(5, -2)
+            await image.decode()
+        })
         assert(await page.isHidden('.catalog'))
         for (const path of ['pricing', 'how-it-works', 'games']) {
             await page.click('nav a[href="/' + path + '"]')

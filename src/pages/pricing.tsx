@@ -1,10 +1,11 @@
+import { PlatformIcon } from '@hoprift/components/icons/platform'
 import './pricing.css'
 
 const plans = [
     { name: 'Starter', art: 'console', price: 0, tokens: 100, description: 'Try your first game idea.' },
     { name: 'Creator', art: 'rocket', price: 12, tokens: 1500, description: 'Build and fine-tune new levels.' },
     { name: 'Studio', art: 'crown', price: 29, tokens: 5000, description: 'Experiment across multiple games.' },
-]
+] as const
 const packs = [
     { tokens: 250, price: 3 },
     { tokens: 1000, price: 10 },
@@ -13,13 +14,13 @@ const packs = [
 const demoBalance = 80
 
 function Tokens({ amount }: { amount: number }) {
-    return <span className="tokens"><span className="loot coin" aria-hidden="true" />
+    return <span className="tokens"><PlatformIcon name="coin" className="coin" />
         {amount.toLocaleString('en-US')} tokens</span>
 }
 
 function PlanCard({ plan }: { plan: typeof plans[number] }) {
     return <article className={'plan ' + plan.art}>
-        <span className="loot" aria-hidden="true" />
+        <PlatformIcon name={plan.art} className="loot" />
         <h3>{plan.name}</h3>
         <p>{plan.description}</p>
         <div><strong>&euro;{plan.price}</strong> / month</div>

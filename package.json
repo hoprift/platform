@@ -2,6 +2,7 @@
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource/archivo-black": "^5.3.1",
+    "@hoprift/components": "file:vendor/hoprift-components-0.1.0.tgz",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

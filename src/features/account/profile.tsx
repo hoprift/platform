@@ -1,8 +1,9 @@
+import { Select } from '@hoprift/components/select'
 import { profileTabs, showProfile, type ProfileTab } from '../../app/navigation.ts'
 import { useEffect, useState, type FormEvent } from 'react'
 import { hopriftGame, type GameId, type Progress, type Stats } from '../../../vendor/hoprift-sdk/hoprift.ts'
 import { PlayerTag, accountValues } from './player-tag.tsx'
-import { PlayerAvatar } from '../../../vendor/hoprift-sdk/player-avatar.tsx'
+import { PlayerAvatar } from '@hoprift/components/avatar'
 import './profile.css'
 import { studioOrigin } from '../studio/studio-origin.ts'
 import { FriendSearch } from '../../../vendor/hoprift-sdk/social.tsx'
@@ -187,9 +188,9 @@ export function PlayerPage({ user, section, api, refresh, changePassword, signOu
                         <h3>Player details</h3>
                         <PlayerTag initial={user.name} />
                         <label>Profile banner color
-                            <select name="avatar" defaultValue={user.avatar}>
+                            <Select name="avatar" defaultValue={user.avatar}>
                                 <option value="violet">Violet</option><option value="lime">Lime</option><option value="mint">Mint</option>
-                            </select>
+                            </Select>
                         </label>
                         <button disabled={busy}>Save profile</button>
                     </form>

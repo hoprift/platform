@@ -44,7 +44,7 @@
 }
 .star-dash .ship {
   position:absolute; width:clamp(62px,13%,132px); left:20%; top:53%; translate:-50% -50%;
-  background-position:100% 0; filter:drop-shadow(0 6px 3px #20134555); pointer-events:none;
+  filter:drop-shadow(0 6px 3px #20134555); pointer-events:none;
   transition:left .32s ease-out,top .32s ease-out,transform .7s ease-out
 }
 .star-dash:is([data-phase=sky],[data-phase=terrain],[data-phase=typing],[data-phase=idle]) .ship { transform:translate(-220%,220%) }

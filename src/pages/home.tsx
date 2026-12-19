@@ -1,3 +1,4 @@
+import { PlatformIcon } from '@hoprift/components/icons/platform'
 import { studioOrigin } from '../features/studio/studio-origin.ts'
 import { useState } from 'react'
 import '../styles/world-effects.css'
@@ -80,7 +81,7 @@ export function Creator() {
               <path fill="var(--deep)" d="M0 232Q180 194 365 270Q510 312 720 245T960 232V300H0Z"/>
             </svg>
             <div className="planet"></div>
-            <div className="ship loot" aria-hidden="true"></div>
+            <PlatformIcon name="rocket" className="ship" />
             <button className="collect" type="button" aria-label="Collect star" hidden>
               <svg viewBox="0 0 52 52" aria-hidden="true"><path fill="var(--yellow)" d="M26 3 33 18 50 20 38 32 41 49 26 41 11 49 14 32 2 20 19 18Z"/><path d="M22 24v4m8-4v4" strokeWidth="3"/></svg>
             </button>

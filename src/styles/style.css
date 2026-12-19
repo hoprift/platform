@@ -1,3 +1,5 @@
+@import '@hoprift/components/core.css';
+@import '@hoprift/components/select.css';
 @font-face {
   font-family: Archivo;
   src: url('@fontsource/archivo-black/files/archivo-black-latin-400-normal.woff2');
@@ -25,15 +27,13 @@ button,input { font:inherit }
 button { cursor:pointer }
 :focus-visible { outline:3px solid #6122cd; outline-offset:4px }
 svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none }
-.player-avatar {
-  display:inline-grid; place-items:center; flex:none; width:44px; aspect-ratio:1;
-  vertical-align:middle; background:var(--yellow); border-radius:50%; border:3px solid var(--ink);
-  color:var(--ink)
+body .player-avatar { display:inline-grid; width:44px; vertical-align:middle; border-width:3px }
+#account .player-avatar svg { width:64%; height:64%; margin:0 }
+.social-panel .social-row select.hoprift-select, .social-panel select.hoprift-select { padding-right:32px }
+.panel select.hoprift-select, .social-panel:not([data-theme=dark]) select.hoprift-select {
+  --field:white; --surface:white; --text:var(--ink); --line:var(--ink);
+  --selected:#e4d7ff; --purple:#6122cd; --muted:#615c68;
 }
-.player-avatar[data-color=pink] { --yellow:#ff8baa }
-.player-avatar[data-color=mint] { --yellow:#89f4c4 }
-.player-avatar[data-color=violet] { --yellow:var(--purple) }
-.player-avatar svg,#account .player-avatar svg { width:64%; height:64%; margin:0 }
 .wrap { width:min(90%,1440px); margin:auto }
 header,.hero,footer { background:var(--yellow) }
 .bar,nav,nav a,.search,.brand { display:flex; align-items:center }
