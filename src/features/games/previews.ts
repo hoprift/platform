@@ -5,7 +5,8 @@ let current: (() => void) | undefined
 
 for (const card of previews) {
     const video = card.querySelector('video')!
-    const button = card.querySelector<HTMLElement>('.preview')!
+    const button = card.querySelector<HTMLElement>('.preview, .preview-card')!
+    const label = button.querySelector('span.play-game span') ?? button
     let timer: number
     function stop() {
         clearTimeout(timer)
@@ -14,35 +15,35 @@ for (const card of previews) {
         video.pause()
         card.classList.remove('playing')
         button.setAttribute('aria-pressed', 'false')
-        button.textContent = 'Preview'
+        label.textContent = 'Preview'
     }
     function play() {
         current?.()
         current = stop
         video.muted = true
         video.currentTime = 0
-        button.textContent = 'Loading…'
+        label.textContent = 'Loading…'
         button.setAttribute('aria-pressed', 'true')
         video.play().catch(error => {
             if (error.name === 'AbortError' || current !== stop) return
             stop()
-            button.textContent = 'Retry'
+            label.textContent = 'Retry'
         })
     }
     video.onplaying = () => {
         if (current !== stop) return
         card.classList.add('playing')
-        button.textContent = 'Stop'
+        label.textContent = 'Stop'
     }
     video.onended = stop
     video.onerror = stop
     card.onpointerenter = event => {
-        if (event.pointerType === 'mouse' && hover.matches && !(navigator as Navigator & { connection?: { saveData: boolean } }).connection?.saveData) {
+        if (button.matches('.preview') && event.pointerType === 'mouse' && hover.matches && !(navigator as Navigator & { connection?: { saveData: boolean } }).connection?.saveData) {
             timer = window.setTimeout(play, 280)
         }
     }
     card.onpointerleave = event => {
-        if (event.pointerType === 'mouse') stop()
+        if (button.matches('.preview') && event.pointerType === 'mouse') stop()
     }
     button.onclick = () => {
         clearTimeout(timer)

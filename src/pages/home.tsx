@@ -1,6 +1,7 @@
 import { PlatformIcon } from '@hoprift/components/icons/platform'
 import { studioOrigin } from '../features/studio/studio-origin.ts'
-import { useState } from 'react'
+import { available } from '../features/games/registry.ts'
+import { useRef, useState } from 'react'
 import '../styles/world-effects.css'
 
 export function Hero() {
@@ -125,12 +126,30 @@ export function Journey() {
 }
 
 const locations = [
+    { title: 'Shipwreck', game: 'Castaway', sky: '#8debd9',
+      src: new URL('../assets/landing/beach.webp', import.meta.url).href,
+      alt: 'The broken hull of a ship on a palm-lined beach', description: 'Make camp by the wreck or gather timber to build a raft with your crew.' },
+    { title: 'Zephyr', game: 'Riptide', sky: '#ffcb9c',
+      src: new URL('../assets/landing/zephyr.webp', import.meta.url).href,
+      alt: 'Trams and a winged station clock above the clouds', description: 'Take cover behind the trams while your teammate climbs to the gallery.' },
+    { title: 'Cairo', game: 'Apex Rush', sky: '#ffda70',
+      src: new URL('../assets/landing/cairo.webp', import.meta.url).href,
+      alt: 'A bend between sandstone pillars with pyramids on the horizon', description: 'Drift through the desert bends, then race past the stalls of the city bazaar.' },
+    { title: 'Waterfall', game: 'Castaway', sky: '#92e6fb',
+      src: new URL('../assets/landing/waterfall.webp', import.meta.url).href,
+      alt: 'Two waterfalls spilling into a turquoise pool in the jungle', description: 'Fill up on fresh water. A scrap of red cloth marks a clue on Captain Mara’s trail.' },
+    { title: 'Momiji', game: 'Riptide', sky: '#ffa591',
+      src: new URL('../assets/landing/momiji.webp', import.meta.url).href,
+      alt: 'A red pagoda and maple trees against a sunset sky', description: 'Circle the pagoda to break the line of sight or climb a pavilion for a better angle.' },
     { title: 'Rio', game: 'Apex Rush', sky: '#ffbe94',
       src: new URL('../assets/landing/rio.webp', import.meta.url).href,
       alt: 'The city skyline curves around a bay at sunset', description: 'Follow the beachfront past the towers, then climb into the hills.' },
     { title: 'Nordkai', game: 'Riptide', sky: '#98dfff',
       src: new URL('../assets/landing/nordkai.webp', import.meta.url).href,
       alt: 'Container cranes and a red lighthouse in a mountain harbor', description: 'Use the striped lighthouse to find your bearings between the docks.' },
+    { title: 'Summit', game: 'Castaway', sky: '#b8deff',
+      src: new URL('../assets/landing/summit.webp', import.meta.url).href,
+      alt: 'A red flag on a snowy peak high above the forest', description: 'Pack crampons for the climb and a glider for the trip back to the coast.' },
     { title: 'Savanna', game: 'Apex Rush', sky: '#ffda70',
       src: new URL('../assets/landing/savanna.webp', import.meta.url).href,
       alt: 'A dirt road winding through sunlit red cliffs', description: 'Trace the bends around the sandstone cliffs. Watch for zebras out on the plain.' },
@@ -158,7 +177,7 @@ export function Worlds() {
           </div>
           <div className="wrap world-header">
             <div>
-              <div className="eyebrow">Track &amp; arena guide</div>
+              <div className="eyebrow">Islands, tracks &amp; arenas</div>
               <h2 id="world-title">Explore the<br /><em>worlds.</em></h2>
             </div>
             <img className="race-hop" src={new URL('../assets/stories/racer.webp', import.meta.url).href} loading="lazy" alt="Hop waving the checkered flag" />
@@ -167,7 +186,7 @@ export function Worlds() {
               <button aria-label="Next world" aria-controls="world-strip"><svg><use href="#arrow"/></svg></button>
             </div>
           </div>
-          <div className="world-strip" id="world-strip" tabIndex={0} role="group" aria-label="Six game locations"
+          <div className="world-strip" id="world-strip" tabIndex={0} role="group" aria-label={locations.length + ' game locations'}
             onScroll={({ currentTarget: strip }) => {
               const [first, second] = strip.querySelectorAll('figure')
               const stride = second.offsetLeft - first.offsetLeft
@@ -176,7 +195,7 @@ export function Worlds() {
               select(strip.scrollLeft >= end - 2 ? locations.length - 1 : Math.max(0, Math.round(strip.scrollLeft / stride)))
             }}>
             {locations.map(({ title, game, description, src, alt }, index) => (
-              <figure key={title}>
+              <figure key={title} data-game={game}>
                 <img loading="lazy" src={src} alt={alt} onLoad={() => setLoaded(current => new Set(current).add(title))} />
                 <figcaption><span>{game}</span><h3>{title}</h3><p>{description}</p></figcaption>
                 <button type="button" className="world-pin" aria-label={'Set ' + title + ' as backdrop'}
@@ -194,6 +213,14 @@ export function Worlds() {
 }
 
 export function Spotlights() {
+    const trailer = useRef<HTMLDialogElement>(null)
+    function watchTrailer() {
+        const dialog = trailer.current!
+        const video = dialog.querySelector('video')!
+        dialog.showModal()
+        video.currentTime = 0
+        void video.play().catch(() => { /* Native controls remain available. */ })
+    }
     return (
         <section className="spreads feature" aria-label="Game spotlights">
           <div className="spread">
@@ -201,7 +228,7 @@ export function Spotlights() {
             <div className="wrap">
               <div className="eyebrow">Apex Rush · Arcade racing</div>
               <h2>Chase the<br /><em>apex.</em></h2>
-              <p>Pick your paint, line up with five rivals and fight for the inside of the first turn.</p>
+              <p>Race from Rio to the Moon across 21 tracks. Throw items in Action mode or bring five friends along for a championship.</p>
               <button className="cta" type="button" data-play="apex" disabled><svg aria-hidden="true"><use href="#play"/></svg>Play Apex Rush</button>
             </div>
           </div>
@@ -210,17 +237,39 @@ export function Spotlights() {
             <div className="wrap">
               <div className="eyebrow">Riptide · Arena shooter</div>
               <h2>Hold the<br /><em>angle.</em></h2>
-              <p>Take cover under the gates of Momiji. One step into the courtyard can give away your position.</p>
+              <p>Warm up on moving targets in Cala Sol. Then duel under the gates of Momiji or team up for a 2v2 in Zephyr.</p>
               <button className="cta" type="button" data-play="riptide" disabled><svg aria-hidden="true"><use href="#play"/></svg>Play Riptide</button>
             </div>
           </div>
+          <div className="spread island">
+            <img loading="lazy" src={new URL('../assets/landing/castaway-panorama.webp', import.meta.url).href} alt="" />
+            <div className="wrap">
+              <div className="eyebrow">Castaway · Co-op survival</div>
+              <h2>Stay or<br /><em>escape?</em></h2>
+              <p>Paddle between three islands in search of a missing captain. Build a raft to get home or turn your camp into a home for six.</p>
+              {available('castaway')
+                ? <button className="cta" type="button" data-play="castaway" disabled><svg aria-hidden="true"><use href="#play"/></svg>Play Castaway</button>
+                : <button className="cta" type="button" onClick={watchTrailer} aria-haspopup="dialog"><svg aria-hidden="true"><use href="#play"/></svg>Preview Castaway</button>}
+            </div>
+          </div>
+          <dialog className="island-trailer" ref={trailer} aria-label="Castaway preview"
+            onClose={event => event.currentTarget.querySelector('video')!.pause()}>
+            <button type="button" onClick={() => trailer.current?.close()}>Close ×</button>
+            <video src={new URL('../assets/castaway-preview.webm', import.meta.url).href} controls muted playsInline preload="none" />
+          </dialog>
         </section>
     )
 }
 
 export function Friends() {
+    function openSocial() {
+        const trigger = document.querySelector<HTMLButtonElement>('.social-floating')
+            ?? document.querySelector<HTMLButtonElement>('.account-button')
+        trigger?.click()
+    }
+
     return (
-        <section className="wrap friends">
+        <section className="wrap friends" aria-labelledby="friends-title">
           <div className="versus" aria-hidden="true">
             <div className="duelist"><img loading="lazy" src={new URL('../assets/frost.webp', import.meta.url).href} alt="" /><span>P1</span></div>
             <div className="duelist"><img loading="lazy" src={new URL('../assets/momiji.webp', import.meta.url).href} alt="" /><span>P2</span></div>
@@ -232,10 +281,25 @@ export function Friends() {
             </b>
           </div>
           <div>
-            <div className="eyebrow">Play with friends</div>
-            <h2>Ready for a duel?</h2>
-            <p>Open Social, create a party and share the party link with your friends.</p>
-            <a href="/games" className="cta">Pick a game<svg><use href="#arrow"/></svg></a>
+            <div className="eyebrow">Hoprift Social</div>
+            <h2 id="friends-title">Party up.</h2>
+            <ol>
+              <li>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 5 0 0 1 14 0v2M19 6v6m-3-3h6"/></svg>
+                <span>Find friends and see who’s online.</span>
+              </li>
+              <li>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 14l4-4m-3-3 3-3a4.25 4.25 0 0 1 6 6l-3 3m-4 4-3 3a4.25 4.25 0 0 1-6-6l3-3"/></svg>
+                <span>Create a party for up to six. Invite friends directly or send a party link.</span>
+              </li>
+              <li>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#play"/></svg>
+                <span>The leader picks a game and hits <strong>Play together</strong>. It opens for everyone.</span>
+              </li>
+            </ol>
+            <button type="button" className="cta" aria-haspopup="dialog" onClick={openSocial}>
+              Open Social<svg aria-hidden="true"><use href="#arrow"/></svg>
+            </button>
           </div>
         </section>
     )

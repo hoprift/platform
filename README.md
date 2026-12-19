@@ -4,7 +4,7 @@
 
 [Open Hoprift](https://hoprift.ahsmus.com/) · [Run locally](#run-locally) · [Test the platform](#test-the-platform) · [Studio bridge](#studio-bridge)
 
-This repository powers the Hoprift landing page and multiplayer lobby. Try a prompt in Star Dash, shuffle ideas for a game, or browse the catalog. Sign in to launch Apex Rush or Riptide with friends, track your stats, and compare rankings. **Go to Studio** in your profile opens the [game editor](https://studio.hoprift.ahsmus.com/).
+This repository powers the Hoprift landing page and multiplayer lobby. Try a prompt in Star Dash, shuffle ideas for a game, or browse the catalog and watch the Castaway survival preview. Sign in to launch Apex Rush or Riptide with friends, track your stats, and compare rankings. **Go to Studio** in your profile opens the [game editor](https://studio.hoprift.ahsmus.com/).
 
 [![Hoprift home page with Hop the robot bunny, game search, Get Started and Explore games](docs/images/landing.png)](docs/images/landing.png)
 
@@ -115,4 +115,4 @@ Use the repository root as the Vercel project directory, select Vite, build with
 
 Use the [local catalog](http://127.0.0.1:5189/games) or [launch Castaway](http://127.0.0.1:5189/?play=castaway) with auth, API and the ticket-aware Castaway host on `http://127.0.0.1:5195`. The catalog includes a Survival filter, an in-game screenshot and a video preview. In Social, invite friends to a party, select Castaway and choose **Play together** for up to six people. Each player receives an individual launch ticket. The Social panel passes the host's confirmed room to invited clients.
 
-Run `node --test tests/castaway.test.mjs` for the local registry, catalog rendering and Social adapter checks. These tests use simulated messages and require no accounts. Production remains disabled until a real game origin is registered in the SDK and service and the deployment's form and frame policies are updated.
+Run `node --test tests/castaway.test.mjs` for the local registry, catalog rendering and Social adapter checks. These tests use simulated messages and require no accounts. The public catalog and homepage offer the trailer only. Production launch remains disabled until a real game origin is registered in the SDK and service and the deployment's form and frame policies are updated.

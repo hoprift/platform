@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { available } from '../features/games/registry.ts'
 
 export function Workshop() {
     return (
@@ -13,15 +14,31 @@ export function Workshop() {
             </div>
             <div className="studio-controls" role="group" aria-label="Choose a studio view">
               <button aria-pressed="true" aria-controls="kern-shot">Kern Engine</button>
+              <button aria-pressed="false" aria-controls="physics-shot">Physics lab</button>
+              <button aria-pressed="false" aria-controls="island-shot">Castaway co-op</button>
               <button aria-pressed="false" aria-controls="forma-shot">Forma Studio</button>
               <button aria-pressed="false" aria-controls="model-shot">Model detail</button>
               <button aria-pressed="false" aria-controls="map-shot">Building Momiji</button>
             </div>
             <div className="studio-view" id="kern-shot">
               <button className="zoom" aria-label="Enlarge Kern Playground screenshot"><img src={new URL('../assets/stories/playground.webp', import.meta.url).href} loading="lazy" alt="Kern Playground with its simulation inspector, a red car and a village square" /></button>
-              <div><h3>Freeze a jump.</h3>
-                <p>In Kern Playground we can pause a jump in midair and advance the simulation one step at a time. That lets us see exactly when the player touches the ground.</p>
-                <p>Kern runs movement, vehicle physics and collisions in Rust. WebAssembly brings that simulation to the browser, where Three.js draws each frame.</p>
+              <div><h3>Tune the jump.</h3>
+                <p>How far can you leap from a standing start? In Kern Playground we can switch movement profiles, try a double jump and pause in midair to check the landing.</p>
+                <p>Kern runs the physics in Rust through WebAssembly. As Three.js draws the scene, the Playground can adjust the resolution to keep frames on time.</p>
+              </div>
+            </div>
+            <div className="studio-view" id="physics-shot" hidden>
+              <button className="zoom" aria-label="Enlarge Kern physics sandbox"><img src={new URL('../assets/stories/kern-sandbox.jpg', import.meta.url).href} loading="lazy" alt="A red car facing nine colored crates beside a ramp in Kern’s physics sandbox" /></button>
+              <div><h3>Crash on repeat.</h3>
+                <p>Drive into the front row and watch the crates scatter. Step through the collision one tick at a time to see which crate moves first.</p>
+                <p>Kern can also simulate grabbing, carrying and throwing objects. We can replay the same inputs in an automated test and check where every object lands.</p>
+              </div>
+            </div>
+            <div className="studio-view" id="island-shot" hidden>
+              <button className="zoom" aria-label="Enlarge Castaway co-op screenshot"><img src={new URL('../assets/stories/castaway-shore.jpg', import.meta.url).href} loading="lazy" alt="Two explorers gathering supplies on a palm-lined beach in Castaway" /></button>
+              <div><h3>Whose rock is it?</h3>
+                <p>Pick up a stone in Castaway and it disappears from the beach for everyone. It goes into your backpack. Drop it in a camp chest and the whole crew can use it.</p>
+                <p>The server tracks shared supplies. On each player’s device, Kern checks movement 60 times a second against Forma’s terrain and the structures you build.</p>
               </div>
             </div>
             <div className="studio-view" id="forma-shot" hidden>
@@ -96,11 +113,11 @@ export function Principles() {
           <h2>How we play.</h2>
           <div className="values">
             <div><svg aria-hidden="true"><use href="#pad"/></svg><h3>In your browser</h3>
-              <p>A free account and a desktop browser get you started. Grab a keyboard for Apex Rush and add a mouse for Riptide.</p></div>
+              <p>Start a race in Apex Rush or pick an arena in Riptide. All you need is a free account, a desktop browser, a keyboard and a mouse.</p></div>
             <div><svg aria-hidden="true"><use href="#players"/></svg><h3>Together</h3>
-              <p>One invite link gets everyone into a private match. Face off in the arena or bring up to six drivers to the starting grid.</p></div>
-            <div><svg aria-hidden="true"><use href="#heart"/></svg><h3>For the rematch</h3>
-              <p>Check your profile for achievements, personal bests and leaderboards. Swap friend codes to find your rivals again.</p></div>
+              <p>Open Hoprift Social to see who’s online. Start a party and invite friends from your list or share a party link.</p></div>
+            <div><svg aria-hidden="true"><use href="#heart"/></svg><h3>On island time</h3>
+              <p>In Castaway, our new survival game, yesterday’s racing rivals can share a camp, paddle between islands and build a raft to get home.</p></div>
           </div>
           <div className="meet">
             <img src={new URL('../assets/hop.webp', import.meta.url).href} alt="" loading="lazy" />
@@ -140,6 +157,9 @@ const questions = [
     ["What do I need to play?","Use a desktop browser with WebGL 2 and a keyboard. For Riptide, you’ll also need a mouse. Reflex Rush works on touchscreens too."],
     ["How do I play with friends?","Open Social and select Create party. Invite friends or copy the party link, choose a game and select Play together. Apex Rush supports up to six drivers and Riptide supports two to four players."],
     ["Where do I choose a map or mode?","Launch Apex Rush or Riptide in this tab. Pick a track or arena and set the rules in the game menu."],
+    ["Can I play Castaway?", available('castaway')
+        ? "Yes. Open Castaway from Games and start an island. Play solo or press F4 to invite up to five friends through Social. The host keeps the island save."
+        : "Castaway is in preview. Visit Games to watch the trailer. The full adventure is designed for solo play or a crew of up to six explorers."],
     ["Where can I see my scores?","Open your profile to compare your game stats. Select a game’s details to see its leaderboard. Your Reflex Rush best stays in this browser."],
 ]
 

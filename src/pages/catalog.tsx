@@ -3,9 +3,10 @@ import { Balance } from './pricing.tsx'
 
 export function Catalog({ query, category, filter }: { query: string; category: string; filter: (value: string) => void }) {
     const term = query.trim().toLowerCase()
-    const castaway = available('castaway') && (category === 'all' || category === 'survival') && 'castaway survival adventure island co-op 1–6 players mouse and keyboard play preview'.includes(term)
-    const apex = (category === 'all' || category === 'racing') && 'arcade racing apex rush 1–6 players keyboard play preview'.includes(term)
-    const riptide = (category === 'all' || category === 'shooter') && 'arena shooter riptide 1–2 players mouse and keyboard play preview'.includes(term)
+    const playable = available('castaway')
+    const castaway = (category === 'all' || category === 'survival') && 'castaway survival adventure island co-op coop canoe raft crafting glider 1–6 players mouse and keyboard play preview'.includes(term)
+    const apex = (category === 'all' || category === 'racing') && 'arcade racing apex rush championship action classic garage rio leipzig savanna 1–6 players keyboard play preview'.includes(term)
+    const riptide = (category === 'all' || category === 'shooter') && 'arena shooter riptide 2v2 duel free-for-all ffa shooting range momiji pelagos zephyr nordkai sirocco frostwerk cala sol 1–4 players mouse and keyboard play preview'.includes(term)
     return (
         <section className="wrap catalog" aria-label="Games">
           <div id="heading"><h2>Our games</h2><div data-balance><Balance /></div></div>
@@ -31,7 +32,7 @@ export function Catalog({ query, category, filter }: { query: string; category: 
                 <button type="button" data-filter="all" aria-pressed={category === "all"} onClick={() => filter("all")}>All</button>
                 <button type="button" data-filter="racing" aria-pressed={category === "racing"} onClick={() => filter("racing")}>Racing</button>
                 <button type="button" data-filter="shooter" aria-pressed={category === "shooter"} onClick={() => filter("shooter")}>Shooter</button>
-                {available('castaway') && <button type="button" data-filter="survival" aria-pressed={category === "survival"} onClick={() => filter("survival")}>Survival</button>}
+                <button type="button" data-filter="survival" aria-pressed={category === "survival"} onClick={() => filter("survival")}>Survival</button>
               </div>
               <div data-balance><Balance /></div>
             </div>
@@ -73,7 +74,7 @@ export function Catalog({ query, category, filter }: { query: string; category: 
                 </div>
                 <div className="meta">
                   <div>
-                      <span><svg aria-hidden="true"><use href="#players"/></svg>1–2 players</span>
+                      <span><svg aria-hidden="true"><use href="#players"/></svg>1–4 players</span>
                       <span><svg aria-hidden="true"><use href="#keyboard"/></svg>Mouse and keyboard</span>
                   </div>
                     <span className="play-game"><svg aria-hidden="true"><use href="#play"/></svg>Play</span>
@@ -81,12 +82,14 @@ export function Catalog({ query, category, filter }: { query: string; category: 
               </button>
               <button className="preview" aria-label="Preview Riptide" aria-pressed="false">Preview</button>
             </article>
-            {available('castaway') && <article hidden={!castaway} id="castaway" data-category="survival">
-              <button type="button" data-play="castaway" disabled>
+            <article hidden={!castaway} id="castaway" data-category="survival">
+              <button type="button" data-play={playable ? 'castaway' : undefined} disabled={playable}
+                aria-label={playable ? undefined : 'Preview Castaway'}
+                className={playable ? undefined : 'preview-card'} aria-pressed={playable ? undefined : false}>
                 <div className="poster">
-                  <img src={new URL('../assets/castaway.jpg', import.meta.url).href} alt="Forested island with a shipwreck on the beach" loading="lazy" />
+                  <img src={new URL('../assets/landing/castaway-preview.webp', import.meta.url).href} alt="" loading="lazy" />
                   <video src={new URL('../assets/castaway-preview.webm', import.meta.url).href} preload="none" muted playsInline aria-hidden="true"></video>
-                  <span className="genre">Survival adventure</span>
+                  <span className="genre">{playable ? 'Survival adventure' : 'Survival · Sneak peek'}</span>
                   <h3>Cast<span>away</span></h3>
                 </div>
                 <div className="meta">
@@ -94,11 +97,11 @@ export function Catalog({ query, category, filter }: { query: string; category: 
                     <span><svg aria-hidden="true"><use href="#players"/></svg>1–6 players</span>
                     <span><svg aria-hidden="true"><use href="#keyboard"/></svg>Mouse and keyboard</span>
                   </div>
-                  <span className="play-game"><svg aria-hidden="true"><use href="#play"/></svg>Play</span>
+                  <span className="play-game"><svg aria-hidden="true"><use href="#play"/></svg><span>{playable ? 'Play' : 'Preview'}</span></span>
                 </div>
               </button>
-              <button className="preview" aria-label="Preview Castaway" aria-pressed="false">Preview</button>
-            </article>}
+              {playable && <button className="preview" aria-label="Preview Castaway" aria-pressed="false">Preview</button>}
+            </article>
           </div>
             <div id="empty" hidden={apex || riptide || castaway}><p role="status">No games match your search.</p><a href="/games">Show all games</a></div>
         </section>

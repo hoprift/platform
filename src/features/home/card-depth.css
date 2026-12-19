@@ -1,19 +1,19 @@
 @media (prefers-reduced-motion: no-preference) {
-  .catalog article [data-play] {
+  .catalog article :is([data-play], .preview-card) {
     transition: transform .36s ease-out, box-shadow .24s;
   }
-  .catalog article [data-play]:focus-visible,
-  .catalog article.tilting [data-play] {
+  .catalog article :is([data-play], .preview-card):focus-visible,
+  .catalog article.tilting :is([data-play], .preview-card) {
     box-shadow: 6px 10px var(--card-ink), 8px 18px 0 var(--paper);
     transform: translateY(-7px);
   }
-  .catalog article.tilting [data-play] {
+  .catalog article.tilting :is([data-play], .preview-card) {
     transform: perspective(1200px) translateY(-7px)
       rotateX(calc(var(--tilt-y) * -4deg))
       rotateY(calc(var(--tilt-x) * 4deg));
     transition-duration: .15s, .24s;
   }
-  .catalog article [data-play]:active {
+  .catalog article :is([data-play], .preview-card):active {
     transform: translate(2px, 3px);
     box-shadow: 3px 3px var(--card-ink);
     transition-duration: .08s;

@@ -39,17 +39,18 @@
   box-shadow:2px 3px; border-radius:50px; padding:.5em .9em; font:900 clamp(12px,1.1vw,18px)/1 var(--display);
   text-transform:uppercase
 }
-.world-strip figure:nth-child(even) span { background:var(--purple) }
+.world-strip [data-game="Riptide"] span { background:var(--purple) }
+.world-strip [data-game="Castaway"] span { background:var(--mint) }
 .feature h3 { font:900 clamp(30px,3.8vw,66px)/1 var(--display); letter-spacing:-.065em; margin:0 }
 .feature p { font-size:clamp(17px,1.35vw,22px); line-height:1.42; margin:1em 0 0; letter-spacing:-.025em }
 .world-strip p { max-width:42ch; margin-top:.65em }
 
-/* Two full-width game spreads, separated by a slanted seam. */
+/* Full-width game spreads, separated by a slanted seam. */
 .spreads { position:relative; margin:-4vw 0 clamp(64px,8vw,136px); background:var(--ink); clip-path:polygon(0 0,100% 4vw,100% 100%,0 calc(100% - 4vw)) }
 .spread { position:relative; isolation:isolate; color:white; padding:clamp(88px,10vw,190px) 0; overflow:hidden }
 .spread img,.spread::after { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2 }
 .spread img { object-position:88% 50% }
-.spread + .spread img { object-position:24% 50% }
+.spread:nth-child(even) img { object-position:24% 50% }
 .spread::after { content:""; background:linear-gradient(90deg,#0b0a1df5 0%,#100e23bf 31%,transparent 68%); z-index:-1 }
 .spread .eyebrow { color:var(--yellow) }
 .spread h2 { text-transform:uppercase; transform:skew(-6deg); width:max-content }
@@ -57,10 +58,17 @@
 .spread p { max-width:34ch; font-size:clamp(18px,1.6vw,26px); margin-block:1.4em }
 .spread .cta { color:var(--ink); background:var(--yellow) }
 .spread + .spread { margin-top:-4vw; clip-path:polygon(0 4vw,100% 0,100% 100%,0 100%) }
-.spread + .spread::after { background:linear-gradient(270deg,#140a22f2,#190a25ba 38%,transparent 74%) }
-.spread + .spread .wrap { padding-left:min(49%,780px) }
-.spread + .spread :is(.eyebrow,em) { color:var(--mint) }
-.spread + .spread .cta { background:var(--mint) }
+.spread:nth-child(even)::after { background:linear-gradient(270deg,#140a22f2,#190a25ba 38%,transparent 74%) }
+.spread:nth-child(even) .wrap { padding-left:min(49%,780px) }
+.spread:nth-child(even) :is(.eyebrow,em) { color:var(--mint) }
+.spread:nth-child(even) .cta { background:var(--mint) }
+.spread.island { clip-path:polygon(0 0,100% 4vw,100% 100%,0 100%) }
+.spread.island :is(.eyebrow,em) { color:#78f3da }
+.spread.island .cta { background:#78f3da }
+.island-trailer { border:3px solid white; border-radius:20px; background:var(--ink); padding:12px; width:min(94vw,1080px); margin:auto }
+.island-trailer::backdrop { background:#090717d9 }
+.island-trailer video { display:block; width:100%; max-height:72dvh }
+.island-trailer button { display:block; margin:0 0 12px auto; padding:8px 16px; border-radius:30px; background:var(--mint); font-weight:900 }
 .spread .cta:hover { background:white }
 
 .workshop { padding-block:clamp(48px,6vw,110px) clamp(72px,8vw,146px); background:var(--paper); border-bottom:3px solid }
@@ -104,10 +112,13 @@
   .world-strip figure { transition:translate .25s }
   .world-strip figure:hover { translate:0 -6px }
 }
+@media(min-width:641px) and (max-width:1023px) {
+  .studio-controls { display:grid; grid-template-columns:repeat(3,1fr) }
+}
 @media(max-width:900px) {
   .world-strip { grid-auto-columns:65vw }
   .studio-view { grid-template-columns:1fr; gap:36px }
-  .spread + .spread .wrap { padding-left:42% }
+  .spread:nth-child(even) .wrap { padding-left:42% }
 }
 @media(max-width:640px) {
   .world-header,.studio-header { align-items:start; gap:0 }
@@ -118,11 +129,11 @@
   .world-controls { width:100%; margin-top:12px; gap:12px; padding-bottom:6px }
   .world-strip { grid-auto-columns:81vw; gap:18px }
   .world-strip span { top:12px }
-  .spread,.spread + .spread { padding:58vw 0 60px }
-  .spread + .spread .wrap { padding-left:0 }
+  .spread { padding:58vw 0 60px }
+  .spread:nth-child(even) .wrap { padding-left:0 }
   .spread img { height:63vw }
-  .spread + .spread img { object-position:9% 50% }
-  .spread::after,.spread + .spread::after { background:linear-gradient(0deg,var(--ink) 0 2%,transparent 42%); height:64vw }
+  .spread:nth-child(even) img { object-position:9% 50% }
+  .spread::after,.spread:nth-child(even)::after { background:linear-gradient(0deg,var(--ink) 0 2%,transparent 42%); height:64vw }
   .spread h2 { font-size:13vw; margin-left:2% }
   .studio-controls { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:24px 0 30px }
   .studio-controls button,.build-stages [role=group] button { padding:10px 4px; font-size:clamp(12px,3.55vw,16px) }

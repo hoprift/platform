@@ -42,7 +42,10 @@ test('the local catalog shows a searchable six-player card and preview', async (
         assert.match(html, /castaway-preview.webm/)
         assert.match(render('Apex','all'), /<article hidden="" id="castaway"/)
         globalThis.location = new URL(live)
-        assert.doesNotMatch(render('','all'), /id="castaway"/)
+        const preview = render('Castaway','survival')
+        assert.match(preview, /<article id="castaway" data-category="survival">/)
+        assert.match(preview, /class="preview-card"/)
+        assert.doesNotMatch(preview, /data-play="castaway"/)
     } finally {
         delete globalThis.location
         await server.close()

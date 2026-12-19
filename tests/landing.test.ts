@@ -107,6 +107,10 @@ async function testLanding() {
             } else await preview.tap()
             assert(await video.evaluate(v => v instanceof HTMLVideoElement && v.paused && v.muted))
         }
+        await page.click('.island .cta')
+        await page.waitForFunction(() => document.querySelector<HTMLVideoElement>('.island-trailer[open] video')!.currentTime > .1)
+        await page.keyboard.press('Escape')
+        await page.waitForFunction(() => document.querySelector<HTMLVideoElement>('.island-trailer video')!.paused)
         await page.click('.world-controls button:last-child')
         await page.waitForFunction(() => document.querySelector('.world-strip')!.scrollLeft > 100)
         assert(await page.isHidden('.workshop'))
@@ -115,7 +119,7 @@ async function testLanding() {
         assert(await generator.isHidden())
         assert(await page.isHidden('.hop-buddy'))
         assert(await page.isHidden('.journey'))
-        for (const id of ['kern-shot', 'forma-shot', 'model-shot', 'map-shot']) {
+        for (const id of ['kern-shot', 'forma-shot', 'model-shot', 'physics-shot', 'island-shot', 'map-shot']) {
             await page.click('[aria-controls="' + id + '"]')
             await page.click('#' + id + ' .zoom')
             await page.waitForFunction(() => document.querySelector<HTMLImageElement>('.viewer[open] img')!.naturalWidth > 0)
@@ -187,6 +191,9 @@ async function testLanding() {
                 await page.screenshot({path: process.env.LANDING_SHOTS + '/duel-' + width + '.png'})
             }
         }
+        await page.click('.friends .cta')
+        await page.waitForSelector('dialog[open]')
+        await page.keyboard.press('Escape')
         await page.click('.question:nth-child(2) button')
         await page.waitForSelector('header.scrolled')
         assert.equal((await page.locator('header').boundingBox())!.y, 0)
@@ -269,6 +276,13 @@ async function testLanding() {
         assert(await page.isHidden('#riptide'))
         await page.click('[data-filter=shooter]')
         assert(await page.isHidden('#apex'))
+        await page.click('[data-filter=survival]')
+        assert(await page.isHidden('#riptide'))
+        assert(await page.isVisible('#castaway'))
+        await page.tap('#castaway .preview-card')
+        await page.waitForFunction(() => document.querySelector<HTMLVideoElement>('#castaway video')!.currentTime > .1)
+        await page.keyboard.press('Escape')
+        assert(await page.locator('#castaway video').evaluate(el => (el as HTMLVideoElement).paused))
         await page.click('[data-filter=all]')
         assert(await page.isVisible('#apex'))
         assert.equal(await page.locator('.heart').count(), 0)
