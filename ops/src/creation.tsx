@@ -5,6 +5,11 @@ import type { Generation, Operation, Snapshot } from '../contracts.ts'
 import './creation.css'
 
 const hour = 3_600_000
+const periods = new Map([
+    [6, 'Last 6 hours'],
+    [24, 'Last 24 hours'],
+    [168, 'Last 7 days'],
+])
 const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 })
 const usd = (cost: number) => '$' + cost.toFixed(4)
 const duration = (ms: number) => (ms >= 1000 ? (ms / 1000).toFixed(2) + ' s' : Math.round(ms) + ' ms')
@@ -197,9 +202,11 @@ function Tokens({ data }: { data: Snapshot }) {
                             value={hours}
                             onChange={(e) => setHours(Number(e.target.value))}
                         >
-                            <option value="6">Last 6 hours</option>
-                            <option value="24">Last 24 hours</option>
-                            <option value="168">Last 7 days</option>
+                            {Array.from(periods, ([value, label]) => (
+                                <option key={value} value={value}>
+                                    {label}
+                                </option>
+                            ))}
                         </select>
                     </div>
                 </div>
@@ -245,7 +252,9 @@ function Tokens({ data }: { data: Snapshot }) {
                                             {byStep || group === 'Model' || group === 'Configuration' ? (
                                                 row.id
                                             ) : (
-                                                <a href={'#history/' + row.id}>{name(data, row.id)}</a>
+                                                <a href={'#history/' + row.id + '?hours=' + hours}>
+                                                    {name(data, row.id)}
+                                                </a>
                                             )}
                                         </td>
                                         <td>{count}</td>
@@ -277,11 +286,14 @@ function Tokens({ data }: { data: Snapshot }) {
     )
 }
 
-function History({ data, id, runs }: { data: Snapshot; id?: string; runs: Generation[] }) {
+function History({ data, id, runs, hours }: { data: Snapshot; id?: string; runs: Generation[]; hours: number }) {
     const [search, setSearch] = useState('')
     const [status, setStatus] = useState('')
+    const period = periods.get(hours)
+    const filters = [id && name(data, id), period].filter(Boolean).join(' · ')
     const rows = runs.filter((r) => {
         if (id && ![r.playerId, r.gameId, r.sessionId].includes(id)) return false
+        if (period && r.at < data.now - hours * hour) return false
         if (status && r.status !== status) return false
         const fields = [
             r.prompt,
@@ -313,9 +325,9 @@ function History({ data, id, runs }: { data: Snapshot; id?: string; runs: Genera
                     <option value="failed">Failed</option>
                     <option value="cancelled">Cancelled</option>
                 </select>
-                {id && (
+                {filters && (
                     <a className="button" href="#history">
-                        Clear filter · {name(data, id)} ×
+                        Clear filter · {filters} ×
                     </a>
                 )}
             </div>
@@ -454,11 +466,21 @@ function Trace({ data, run, runs }: { data: Snapshot; run: Generation; runs: Gen
     )
 }
 
-export function Creation({ page, id, data }: { page: 'tokens' | 'history' | 'traces'; id?: string; data: Snapshot }) {
+export function Creation({
+    page,
+    id,
+    data,
+    hours,
+}: {
+    page: 'tokens' | 'history' | 'traces'
+    id?: string
+    data: Snapshot
+    hours: number
+}) {
     if (data.role === 'viewer') return <div className="panel empty">Creation data requires moderator access.</div>
     if (page === 'tokens') return <Tokens data={data} />
     const runs = data.generations.toSorted((a, b) => b.at - a.at)
-    if (page === 'history') return <History data={data} id={id} runs={runs} />
+    if (page === 'history') return <History data={data} id={id} runs={runs} hours={hours} />
     const run = id ? runs.find((r) => r.traceId === id) : runs[0]
     return run ? (
         <Trace data={data} run={run} runs={runs} />

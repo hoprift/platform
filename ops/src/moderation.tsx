@@ -9,6 +9,7 @@ type Subject = Player | Game
 type Props = {
     page: 'players' | 'games' | 'reports'
     id?: string
+    publishedOnly: boolean
     data: Snapshot
     submit: (request: ModerationRequest) => Promise<void>
 }
@@ -169,10 +170,10 @@ function reportSubject(data: Snapshot, report: Report) {
     return data[report.targetType === 'player' ? 'players' : 'games'].find((item) => item.id === report.targetId)
 }
 
-function Directory({ page, id, data }: Omit<Props, 'submit'>) {
+function Directory({ page, publishedOnly, data }: Omit<Props, 'submit' | 'id'>) {
     const [query, setQuery] = useState('')
     const [source, setSource] = useState('')
-    const [status, setStatus] = useState(id === 'deployed' ? 'published' : page === 'reports' ? 'open' : '')
+    const [status, setStatus] = useState(publishedOnly ? 'published' : page === 'reports' ? 'open' : '')
     const statuses = new Set<string>(data[page].map((item) => item.status))
     // Retain the active filter when a live update removes its last match.
     if (status) statuses.add(status)
@@ -482,9 +483,8 @@ function Activity({ target, data }: { target: Subject; data: Snapshot }) {
     )
 }
 
-export function Moderation({ page, id, data, submit }: Props) {
-    if (!id || (page === 'games' && id === 'deployed'))
-        return <Directory key={page + id} page={page} id={id} data={data} />
+export function Moderation({ page, id, publishedOnly, data, submit }: Props) {
+    if (!id) return <Directory page={page} publishedOnly={publishedOnly} data={data} />
     const report = page === 'reports' ? data.reports.find((r) => r.id === id) : undefined
     const target =
         page === 'reports' ? report && reportSubject(data, report) : data[page].find((item) => item.id === id)

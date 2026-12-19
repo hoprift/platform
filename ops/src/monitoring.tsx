@@ -208,7 +208,7 @@ function DeployedGames({ data }: { data: Snapshot }) {
                 <h2>
                     Deployed games <span>{deployed.length}</span>
                 </h2>
-                <a href="#games/deployed">
+                <a href="#games?status=published">
                     View all <ArrowRight size={15} />
                 </a>
             </div>

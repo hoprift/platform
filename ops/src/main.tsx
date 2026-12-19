@@ -105,7 +105,7 @@ function SearchDialog({ data, close }: { data: Snapshot; close: () => void }) {
     )
 }
 
-function Alerts({ data }: { data: Snapshot }) {
+function Alerts({ data, onSelect }: { data: Snapshot; onSelect: () => void }) {
     const alerts = data.servers.filter((s) => s.status !== 'healthy')
     return (
         <div className="alerts">
@@ -119,7 +119,10 @@ function Alerts({ data }: { data: Snapshot }) {
                     <a
                         key={s.id}
                         href={'#servers/' + s.id}
-                        onClick={() => document.getElementById('alerts')?.hidePopover()}
+                        onClick={() => {
+                            document.getElementById('alerts')?.hidePopover()
+                            onSelect()
+                        }}
                     >
                         <TriangleAlert size={18} />
                         <span>
@@ -191,6 +194,7 @@ function useSnapshot() {
 function App() {
     const { data, error, refresh } = useSnapshot()
     const [route, setRoute] = useState(location.hash)
+    const [serverSelection, setServerSelection] = useState(0)
     const [search, setSearch] = useState(false)
     const [toggle, setToggle] = useState(false)
     useEffect(() => {
@@ -221,7 +225,9 @@ function App() {
             </p>
         )
 
-    const [slug, id] = route.slice(1).split('/')
+    const [path, query] = route.slice(1).split('?')
+    const [slug, id] = path.split('/')
+    const params = new URLSearchParams(query)
     const sections = visiblePages(data)
     const page = sections.flatMap(([, items]) => items).find((key) => key === slug) ?? 'overview'
     const title = pages[page][0]
@@ -288,7 +294,7 @@ function App() {
                         <FlaskConical size={15} />
                         {data.environment === 'mock' ? 'Mock data' : data.environment}
                     </span>
-                    <Alerts data={data} />
+                    <Alerts data={data} onSelect={() => setServerSelection((n) => n + 1)} />
                 </header>
                 <main key={JSON.stringify([route, data.actor, data.role, data.environment])}>
                     {error && (
@@ -298,14 +304,21 @@ function App() {
                     )}
                     {page !== 'overview' && <h1>{title}</h1>}
                     {page === 'overview' && <Overview data={data} refresh={refresh} live={!error} />}
-                    {page === 'servers' && <Servers data={data} id={id} live={!error} />}
+                    {/* Selecting the same alert again does not fire hashchange. */}
+                    {page === 'servers' && <Servers key={serverSelection} data={data} id={id} live={!error} />}
                     {page === 'logs' && <Logs data={data} id={id} live={!error} />}
                     {page === 'audit' && <Audit data={data} />}
                     {(page === 'players' || page === 'games' || page === 'reports') && (
-                        <Moderation page={page} id={id} data={data} submit={refresh} />
+                        <Moderation
+                            page={page}
+                            id={id}
+                            publishedOnly={page === 'games' && params.get('status') === 'published'}
+                            data={data}
+                            submit={refresh}
+                        />
                     )}
                     {(page === 'tokens' || page === 'history' || page === 'traces') && (
-                        <Creation page={page} id={id} data={data} />
+                        <Creation page={page} id={id} data={data} hours={Number(params.get('hours'))} />
                     )}
                 </main>
             </div>
