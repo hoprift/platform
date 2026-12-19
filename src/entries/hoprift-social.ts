@@ -1,0 +1,192 @@
+// A game supplies only its room adapter. Hoprift owns the UI, identity and API.
+;(() => {
+    type GameId = import('../../vendor/hoprift-sdk/hoprift').GameId
+    interface Match {
+        name: string
+        host: boolean
+        size: number
+        room: string | null
+        resumeToken?: string
+        joined(token?: string): void
+        failed(): void
+        ready(room: string): void
+        end(): void
+    }
+    type SocialMessage =
+        | { type: 'panel', open: boolean, members: number }
+        | { type: 'lobby' | 'leave' }
+        | { type: 'switch', game: GameId, launch: string }
+        | { type: 'retry', launch: string }
+        | { type: 'profile', name: string, avatar: string }
+        | ({ type: 'match', game: GameId, launch: string } & Pick<Match, 'name' | 'host' | 'size' | 'room'>)
+
+    interface GameAdapter {
+        enter(match: Match): void | Promise<void>
+        leave(): void
+        resize?(size: number): void
+        socialReady?(open: () => void): void
+    }
+    const host = window as Window & {
+        HopriftSocial?: { mount: typeof mount }
+        hopriftStorage?: { flush?(): Promise<boolean> }
+        hopriftGame?: { player: { name: string, avatar: string } }
+    }
+    const origin = new URL((document.currentScript as HTMLScriptElement).src).origin
+    function mount(game: GameId, adapter: GameAdapter) {
+        if (document.getElementById('hoprift-social')) return
+        const frame = document.createElement('iframe')
+        frame.id = 'hoprift-social'
+        frame.title = 'Hoprift Social'
+        frame.allow = 'clipboard-write'
+        frame.src = origin + '/social.html'
+        frame.popover = 'manual'
+        frame.style.cssText = 'position:fixed;inset:auto 12px 12px auto;margin:0;padding:0;border:0;background:transparent;z-index:2147483647;color-scheme:normal'
+        function size(open: boolean, members = 0) {
+            const width = 138 + 15 * Math.min(6, Math.max(0, members || 0))
+            frame.style.width = open ? 'min(440px,100vw)' : `min(${width}px,100vw)`
+            frame.style.height = open ? '100dvh' : '58px'
+            frame.style.right = open ? '0' : 'max(4px, env(safe-area-inset-right))'
+            frame.style.bottom = open ? '0' : 'max(4px, env(safe-area-inset-bottom))'
+            frame.style.pointerEvents = 'auto'
+            if (open) document.exitPointerLock?.()
+            else if (document.activeElement === frame) frame.blur()
+        }
+        size(false)
+        // A modal game lobby makes its siblings inert. Keep the live iframe inside it.
+        let playing = false
+        function dock(records: MutationRecord[] = []) {
+            const parent = [...document.querySelectorAll('dialog:modal')].at(-1) || document.body
+            // Online matches keep running behind the local pause dialog.
+            const hide = document.body.dataset.gameState === 'playing' && parent === document.body
+            if (hide !== playing) {
+                playing = hide
+                frame.style.visibility = playing ? 'hidden' : 'visible'
+                frame.inert = playing
+                if (playing) {
+                    size(false)
+                    if (frame.isConnected) post({type:'close'})
+                }
+            }
+            // A retry can close and reopen the same modal within one task.
+            // Restore the iframe above it even when its DOM parent did not change.
+            if (frame.parentNode !== parent || records.some(r=>r.target===parent && r.attributeName==='open')) {
+                if (frame.hidePopover && frame.matches(':popover-open')) frame.hidePopover()
+                if (frame.parentNode !== parent) {
+                    if (frame.isConnected && parent.moveBefore) parent.moveBefore(frame, null)
+                    else parent.append(frame)
+                }
+            }
+            if (frame.showPopover && !frame.matches(':popover-open')) frame.showPopover()
+        }
+        const post = (data: {type: string, game?: GameId, launch?: string, room?: string}) => frame.contentWindow?.postMessage({channel:'hoprift', ...data}, origin)
+        let active: Match | null = null
+        let last: string | null = null
+        let published: string | null = null
+        let seat: string | undefined
+        let navigating = false, ready = false
+        const seatKey='hoprift.seat.'+game
+        window.addEventListener('pagehide',()=>{
+            if(!active || !seat || navigating)return
+            try {
+                sessionStorage.setItem(seatKey,JSON.stringify({launch:last,seat,until:Date.now()+20000}))
+            } catch { /* The published room is still available for a normal join. */ }
+        })
+        function takeSeat(launch: string): string | undefined {
+            try {
+                const saved=JSON.parse(sessionStorage.getItem(seatKey) ?? 'null')
+                sessionStorage.removeItem(seatKey)
+                if(saved?.launch===launch && saved.until>Date.now())return saved.seat
+            } catch { /* Storage disabled. */ }
+        }
+        async function navigate(url: string, launch?: string) {
+            if(navigating)return
+            navigating=true
+            if(await host.hopriftStorage?.flush?.()===false){
+                navigating=false
+                post({type:'blocked',launch})
+                return
+            }
+            adapter.leave()
+            location.assign(url)
+        }
+        frame.onload = () => post({type:'init',game})
+        window.addEventListener('message', e => {
+            if (e.source !== frame.contentWindow || e.origin !== origin || e.data?.channel !== 'hoprift') return
+            const m: SocialMessage = e.data
+            if (m.type === 'panel') {
+                if (playing && m.open) post({type:'close'})
+                size(!playing && m.open, m.members)
+                if (!ready) {
+                    ready = true
+                    adapter.socialReady?.(() => { if (!playing) post({type:'open'}) })
+                }
+            }
+            if (m.type === 'lobby') void navigate(origin+'/games')
+            if (m.type === 'switch' && ['apex','riptide'].includes(m.game))
+                void navigate(origin + '/?play=' + m.game,m.launch)
+            if (m.type === 'retry' && !active && last===m.launch) last=null
+            if (m.type === 'profile' && host.hopriftGame)
+                host.hopriftGame.player=Object.freeze({name:m.name,avatar:m.avatar})
+            if (m.type === 'leave') {
+                last = null
+                if (!active) return
+                active = null
+                adapter.leave()
+            }
+            if (m.type !== 'match' || m.game !== game) return
+            if (last === m.launch) {
+                if (active && active.size !== m.size) {
+                    active.size = m.size
+                    adapter.resize?.(m.size)
+                }
+                if (active && published && !m.room) post({type:'room',launch:m.launch,room:published})
+                return
+            }
+            if (!m.host && !m.room) return
+            last = m.launch
+            published = null
+            seat=undefined
+            let connected=false
+            const match: Match = {
+                // Reloads must join the published room instead of creating a second one.
+                name:m.name, host:m.host && !m.room, size:m.size, room:m.room,
+                resumeToken:m.room ? takeSeat(m.launch) : undefined,
+                joined(token) {
+                    if(active!==match)return
+                    if(token)seat=token
+                    if(connected)return
+                    connected=true
+                    post({type:'joined',launch:m.launch})
+                },
+                failed() {
+                    if(active!==match)return
+                    active=null
+                    post({type:'join_failed',launch:m.launch})
+                },
+                ready(room) {
+                    if (active !== match || published || !m.host) return
+                    published = room
+                    match.joined()
+                    post({type:'room',launch:m.launch,room})
+                },
+                end() {
+                    if (active !== match) return
+                    active = null
+                    post({type:'ended',launch:m.launch})
+                }
+            }
+            active = match
+            try { Promise.resolve(adapter.enter(match)).catch(match.failed) }
+            catch { match.failed() }
+        })
+        window.addEventListener('keydown', e => {
+            if (playing || e.code !== 'F4' || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return
+            e.preventDefault()
+            post({type:'toggle'})
+        },true)
+        new MutationObserver(dock).observe(document.body,{attributes:true,attributeFilter:['data-game-state']})
+        dock()
+        new MutationObserver(dock).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']})
+    }
+    host.HopriftSocial = {mount}
+})()

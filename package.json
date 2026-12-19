@@ -6,6 +6,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "playwright-core": "^1.66.1",
@@ -14,12 +15,17 @@
   },
   "private": true,
   "scripts": {
-    "build": "tsc -p . && vite build",
+    "build": "npm run typecheck && vite build",
     "dev": "vite",
     "preview": "vite preview",
-    "test:browser": "node browser.test.cjs",
-    "test:bridge": "node --test account-bridge.test.mjs",
-    "test:landing": "node landing.test.cjs"
+    "test:browser": "node tests/browser.test.ts",
+    "test:bridge": "node --test tests/account-bridge.test.ts",
+    "test:landing": "node tests/landing.test.ts",
+    "typecheck": "tsc -p . && tsc -p tests",
+    "test:account": "node tests/account.test.ts",
+    "test:game-state": "node tests/game-state.test.ts",
+    "test:party-games": "node tests/party-games.test.ts",
+    "test:social": "node tests/social.test.ts"
   },
   "type": "module",
   "name": "hoprift"

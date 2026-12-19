@@ -1,4 +1,31 @@
-import { defineConfig, type ViteDevServer, type Connect } from 'vite'
+import { readFile } from 'node:fs/promises'
+import { defineConfig, transformWithOxc, type Plugin, type ViteDevServer, type Connect } from 'vite'
+
+// Games load this as a classic script and rely on document.currentScript.
+function socialAdapter(): Plugin {
+    const source = 'src/entries/hoprift-social.ts'
+    const fileName = 'hoprift-social.js'
+    const compile = async () => (await transformWithOxc(await readFile(source, 'utf8'), source)).code
+    return {
+        name: 'social-adapter',
+        configureServer(server) {
+            server.middlewares.use('/' + fileName, async (_req, res, next) => {
+                try {
+                    res.setHeader('Content-Type', 'text/javascript')
+                    res.end(await compile())
+                } catch (error) {
+                    next(error)
+                }
+            })
+        },
+        buildStart() {
+            this.addWatchFile(source)
+        },
+        async generateBundle() {
+            this.emitFile({ type: 'asset', fileName, source: await compile() })
+        },
+    }
+}
 
 // Mirror the production query rewrite without a browser redirect.
 function gameEntry({ middlewares }: Pick<ViteDevServer, 'middlewares'>) {
@@ -16,7 +43,7 @@ function gameEntry({ middlewares }: Pick<ViteDevServer, 'middlewares'>) {
     })
 }
 export default defineConfig({
-    plugins: [{ name: 'game-entry', configureServer: gameEntry, configurePreviewServer: gameEntry }],
+    plugins: [socialAdapter(), { name: 'game-entry', configureServer: gameEntry, configurePreviewServer: gameEntry }],
     build: { rolldownOptions: { input: ['index.html','play.html','social.html','account-bridge.html'] } },
     server: {
         host: '127.0.0.1',

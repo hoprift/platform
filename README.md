@@ -8,6 +8,14 @@ This repository powers the Hoprift landing page and multiplayer lobby. Try a pro
 
 [![Hoprift home page with Hop the robot bunny, game search, Get Started and Explore games](docs/images/landing.png)](docs/images/landing.png)
 
+## Project structure
+
+- [src/main.ts](src/main.ts) loads [App.tsx](src/App.tsx) before binding game interactions. Navigation and layout live in [src/app](src/app).
+- [src/pages](src/pages) contains route content. [src/features](src/features) groups account, game, home and Studio code with its styles.
+- [src/lib](src/lib) holds shared clients and sound utilities. [src/styles](src/styles) contains shared CSS and [src/assets](src/assets) contains bundled media.
+- [src/entries](src/entries) contains the game launcher, Social embed, game adapter and account bridge. The four HTML files at the root are Vite entry points.
+- [tests](tests) contains the Playwright suites. Node runs the TypeScript files directly.
+
 ## Run locally
 
 Use Node.js 24 and npm. From the repository root, run
@@ -29,17 +37,17 @@ Open [the lobby](http://127.0.0.1:5189/). Vite uses a fixed port. Start the serv
 
 ## Test the platform
 
-Run `npm run build` for the TypeScript check and Vite production build. The browser tests use Microsoft Edge by default.
+Run `npm run typecheck` to check the application and tests. `npm run build` also builds the production site with Vite. The browser tests use Microsoft Edge by default.
 
 | Command | What it checks | Prerequisites |
 | --- | --- | --- |
 | `npm run test:landing` | Responsive layouts, Star Dash, idea generator, game previews, Reflex Rush and catalog search | Built site, mocked API |
 | `npm run test:bridge` | Studio messages, project requests and session changes | Built site, mocked API |
-| `node account.test.cjs` | Sign-in, profile, friends and settings | Dev server, mocked API |
-| `node game-state.test.mjs` | Game launch, pause, Social and resume | Sibling checkouts at `../racing` and `../shooter`, ports 5189, 5192 and 5193 free |
-| `node social.test.mjs` | Party links across two browser sessions | Lobby, auth and API |
+| `npm run test:account` | Sign-in, profile, friends and settings | Dev server, mocked API |
+| `npm run test:game-state` | Game launch, pause, Social and resume | Sibling checkouts at `../racing` and `../shooter`, ports 5189, 5192 and 5193 free |
+| `npm run test:social` | Party links across two browser sessions | Lobby, auth and API |
 | `npm run test:browser` | Account and game integration | Lobby, auth, API and both games |
-| `node party-games.test.mjs` | Auto-join, player lists and switching from Apex Rush to Riptide | Lobby, auth, API and both games |
+| `npm run test:party-games` | Auto-join, player lists and switching from Apex Rush to Riptide | Lobby, auth, API and both games |
 
 The last three tests create local accounts. For the bridge test, set `HOPRIFT_TEST_STUDIO=1` to exercise legacy imports with the client in `../Studio`, or set `BRAVE_PATH` to choose another browser executable. Set `LANDING_SHOTS` to a directory before running the landing test to capture screenshots.
 
@@ -64,7 +72,9 @@ node export.mjs ../racing game
 node export.mjs ../shooter game
 ```
 
-The platform serves [the embedded menu](social.html) and [the game adapter](public/hoprift-social.js). Load `/hoprift-social.js` from the platform origin and call `HopriftSocial.mount(gameId, adapter)` once after initialization.
+When updating from an SDK export that still generates JavaScript, merge changes from `hosts.js` into [hosts.ts](vendor/hoprift-sdk/hosts.ts) and from `public/hoprift-social.js` into [the TypeScript adapter](src/entries/hoprift-social.ts). Remove the generated JavaScript copies before building.
+
+Vite serves [the embedded menu](social.html) and compiles the adapter as a classic script in development and production. Load `/hoprift-social.js` from the platform origin and call `HopriftSocial.mount(gameId, adapter)` once after initialization.
 
 - In `enter(match)`, hosts create a room and call `match.ready(code)`. Guests join `match.room`. Use `match.host`, `match.name` and `match.size` to determine the role, display name and party size.
 - Implement `leave()` to disconnect. Call `match.end()` when the game ends the connection or the player quits.

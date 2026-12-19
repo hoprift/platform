@@ -1,0 +1,92 @@
+body:not(.player-view) #player-page,
+.player-view main > :not(#player-page) { display:none }
+.guest-player,.dashboard { padding-block:clamp(36px,4.5vw,80px) 8vw; min-height:65vh; overflow-wrap:anywhere }
+.guest-player { text-align:center; padding-top:12vh }
+.guest-player p { margin:2em auto }
+.player-id,.scorecard,.panel,.reflex-best {
+    border:3px solid; border-radius:26px; box-shadow:5px 6px; background:white;
+}
+.player-id {
+    display:flex; align-items:center; gap:3%; padding:24px 4%; position:relative;
+    background:radial-gradient(#1615191a 2px,transparent 2.5px) 0 0/18px 18px,var(--purple);
+}
+.player-id.lime { background-color:#d6ff41 }
+.player-id.mint { background-color:#71edbd }
+.player-id .player-avatar { width:clamp(112px,11vw,168px); border-width:4px; box-shadow:4px 5px var(--ink) }
+.player-id .eyebrow { margin-bottom:12px }
+.player-id h1 { font-size:clamp(38px,5vw,82px); line-height:1 }
+.player-id p { margin:12px 0 0; font-size:clamp(16px,1.4vw,24px); text-transform:capitalize; font-weight:850 }
+.dashboard button,.player-links a,.reflex-best a,.game-art a {
+    display:inline-flex; align-items:center; justify-content:center;
+    border:2px solid; border-radius:40px; box-shadow:2px 3px;
+    background:var(--yellow); padding:10px 20px; font-size:16px; font-weight:850;
+    transition:background .18s, translate .18s; white-space:nowrap;
+}
+.dashboard :is(button:enabled,a):hover { translate:0 -2px; background:var(--purple) }
+.dashboard button:disabled { opacity:.65; cursor:wait }
+.player-id button { margin-left:auto; background:white; align-self:flex-start }
+.dashboard .player-id button:hover { background:var(--yellow) }
+.player-links { display:flex; gap:14px; margin-block:clamp(30px,3vw,54px); border-bottom:2px solid; padding-bottom:28px }
+.player-links button { background:white; transition:none }
+.player-links { flex-wrap:wrap }
+.player-links .studio-link { margin-left:auto; background:var(--yellow); gap:8px }
+@media(max-width:600px) {
+    .player-links .studio-link { width:100% }
+}
+.player-links button[aria-pressed=true] { color:white; background:var(--ink); box-shadow:none; translate:2px 3px }
+.dashboard h2 { font-size:clamp(36px,4vw,64px); margin:0 0 .65em }
+.dashboard h3 { font:900 clamp(24px,2.1vw,36px)/1 var(--display); letter-spacing:-.06em; margin:0 }
+.score-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(26px,3vw,52px); align-items:start }
+.scorecard { overflow:hidden; --team:var(--yellow) }
+.scorecard.riptide { --team:var(--purple) }
+.game-art {
+    display:flex; align-items:end; justify-content:space-between; gap:10px;
+    padding:5%; aspect-ratio:3.3; border-bottom:3px solid;
+    background:linear-gradient(20deg,#10071edb,transparent 85%), url('../../assets/night.webp') center 53%/cover
+}
+.riptide .game-art { background-image:linear-gradient(20deg,#10071edb,transparent 85%),url('../../assets/riptide.webp'); background-position:center 25% }
+.game-art h3 { color:white; font-size:clamp(30px,3.5vw,58px); text-shadow:3px 4px var(--ink); transform:rotate(-4deg) skewX(-10deg); text-transform:uppercase }
+.game-art a { background:var(--team); padding:12px }
+.dashboard .game-art a:hover { background:white }
+.numbers,.panel { padding:clamp(20px,2.4vw,40px) }
+.numbers dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:0 0 24px; gap:12px }
+.numbers dt,.rate { font-size:clamp(14px,1.25vw,19px); font-weight:750 }
+.numbers dd { margin:4px 0; font:900 clamp(22px,2.4vw,42px)/1.1 var(--display); letter-spacing:-.06em }
+.rate,.numbers button.expand { display:flex; justify-content:space-between; align-items:center }
+.track { border:2px solid; height:18px; border-radius:20px; background:var(--paper); overflow:hidden; margin-top:8px }
+.track div { height:100%; background:var(--team); transform-origin:left }
+.numbers button.expand { margin-top:26px; width:100%; background:transparent; border:0; border-top:2px solid; border-radius:0; padding:16px 0 0; box-shadow:none }
+.numbers button.expand:hover { background:transparent; text-decoration:underline }
+.expand span { font-size:24px }
+.breakdown h4 { margin:18px 0 0 }
+.breakdown p { margin:5px 0 }
+.breakdown ol { padding-left:20px }
+.breakdown li { border-bottom:1px solid; padding:8px 0 }
+.breakdown strong { float:right }
+.reflex-best,.friend-row { display:flex; align-items:center; flex-wrap:wrap; gap:18px; margin-top:36px }
+.reflex-best { background:#90f4c0; padding:24px 3% }
+.reflex-best svg { width:64px; height:64px }
+.reflex-best strong { margin-left:auto; font:900 26px var(--display); letter-spacing:-.06em }
+.panel { display:grid; gap:20px; align-self:stretch }
+.panel label { display:grid; gap:6px; font-weight:800 }
+.panel input,.panel select { font:inherit; border:2px solid; background:white; padding:12px; border-radius:12px; min-width:0; width:100% }
+.panel code { font-size:24px; background:var(--paper); padding:12px }
+.friend-row { border-bottom:2px solid; padding-bottom:20px }
+.friend-row div { margin-right:auto }
+.friend-row .player-avatar { margin-right:10px }
+.feedback { background:#90f4c0; padding:14px; border:2px solid; border-radius:14px }
+.feedback[role=alert] { background:#ff98b3 }
+@media(max-width:760px) {
+    .score-grid { grid-template-columns:minmax(0,1fr) }
+    .player-id { flex-wrap:wrap; padding:20px; gap:14px }
+    .player-id .player-avatar { width:84px }
+    .player-id > div { order:3; width:100% }
+    .player-links { gap:8px }
+    .player-links :is(a,button) { font-size:14px; padding:10px clamp(10px,3vw,21px) }
+    .game-art { aspect-ratio:2.5 }
+    .numbers dl { gap:6px }
+    .reflex-best { padding:18px; gap:12px }
+    .reflex-best svg { width:42px; height:42px }
+    .reflex-best strong { margin-left:0; margin-right:auto; font-size:21px }
+    .reflex-best a { padding-inline:12px }
+}
