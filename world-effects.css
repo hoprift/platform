@@ -1,0 +1,68 @@
+.world-scenery {
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  clip-path:polygon(0 calc(3.75vw + 3px),100% calc(.25vw + 3px),100% 100%,0 100%);
+}
+
+.world-scenery > div {
+  position:absolute;
+  inset:-6% 0;
+}
+.world-scenery > div > div {
+  position:absolute;
+  inset:0;
+  background:no-repeat right top / max(68%, 560px) auto;
+  opacity:0;
+}
+.world-scenery .current { opacity:1 }
+.world-scenery > div > div::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  background-color:inherit;
+  mask-image:linear-gradient(100deg,black 33%,transparent 85%),
+             linear-gradient(transparent 8%,#0004 22%,black max(38vw, 312px));
+}
+.world-scenery::after {
+  content:"";
+  position:absolute;
+  inset:-6% 0;
+  background:radial-gradient(circle,#16151933 1.4px,transparent 1.6px) 0 0 / 9px 9px;
+  mask-image:linear-gradient(150deg,black,transparent 25%,transparent 55%,black);
+}
+.world-strip .world-pin {
+  position:absolute;
+  top:12px;
+  right:12px;
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  border:2px solid;
+  border-radius:50%;
+  background:var(--paper);
+  box-shadow:2px 3px;
+}
+.world-pin svg { stroke-width:2.5 }
+@media(max-width:640px) {
+  .world-scenery > div > div { background-size:110% auto }
+  .world-scenery > div > div::before {
+    mask-image:linear-gradient(100deg,black 37%,transparent 82%),
+               linear-gradient(transparent 10%,black 61vw);
+  }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .world-scenery > div > div { transition:opacity .45s }
+  .world-pin { transition:translate .18s, background .18s }
+  @supports (animation-timeline:view()) {
+    .worlds { view-timeline-name:--worlds }
+    .world-scenery > div, .world-scenery::after {
+      animation:world-drift linear both;
+      animation-timeline:--worlds;
+    }
+    .world-scenery::after { animation-direction:reverse }
+    @keyframes world-drift { from { translate:0 -5% } to { translate:0 5% } }
+  }
+}

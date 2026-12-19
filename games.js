@@ -3,6 +3,11 @@ import { sound } from './sound.js'
 import './previews.js'
 import './stories.js'
 import './creator.js'
+import './generator.js'
+import './companion.js'
+import './card-depth.js'
+import './world-effects.js'
+import './motion.css'
 
 const find = (selector) => document.querySelector(selector)
 const cards = [...document.querySelectorAll('.catalog article')]
@@ -20,6 +25,8 @@ const titles = {
 }
 const aliases = { 'ueber-uns': 'about', blitztest: 'reflex', studio: 'technology' }
 let category = 'all'
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+let currentPage
 
 function render() {
     const query = search.value.trim().toLowerCase()
@@ -33,6 +40,7 @@ function render() {
     document.body.classList.toggle('explaining', page === 'how-it-works')
     document.title = Object.hasOwn(titles, page) ? titles[page] + ' – Hoprift' : 'Hoprift – Create and play AI games'
     const active = Object.hasOwn(titles, page) ? page : 'start'
+    currentPage = active
     for (const link of document.querySelectorAll('nav a')) {
         if (link.hash === '#' + active) link.setAttribute('aria-current', 'page')
         else link.removeAttribute('aria-current')
@@ -55,6 +63,7 @@ for (const button of filters) {
 }
 
 function navigate() {
+    const previous = currentPage
     resetRound()
     search.value = ''
     category = 'all'
@@ -68,6 +77,15 @@ function navigate() {
     } else if (['worlds', 'faq'].includes(page)) {
         find('.' + page).scrollIntoView()
     } else window.scrollTo(0, 0)
+    if (previous && previous !== currentPage && !reduced.matches) {
+        find('.rift-jump')?.remove()
+        const portal = document.createElement('div')
+        portal.className = 'rift-jump'
+        portal.setAttribute('aria-hidden', 'true')
+        portal.append(find('.mascot img').cloneNode())
+        document.body.append(portal)
+        setTimeout(() => portal.remove(), 550)
+    }
 }
 window.addEventListener('hashchange', navigate)
 window.addEventListener('open-profile', navigate)
@@ -116,7 +134,6 @@ const group = strip.firstElementChild
 for (let i = 0; i < 3; i++) strip.append(group.cloneNode(true))
 
 const mascot = find('.mascot')
-const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const stage = find('.stage')
 stage.onpointermove = (event) => {
     if (reduced.matches || event.pointerType !== 'mouse') return
@@ -124,8 +141,14 @@ stage.onpointermove = (event) => {
     const x = (event.clientX - box.left) / box.width - .5
     const y = (event.clientY - box.top) / box.height - .5
     mascot.style.translate = (x * 28) + 'px ' + (y * 22) + 'px'
+    stage.style.setProperty('--drift-x', x * 42 + 'px')
+    stage.style.setProperty('--drift-y', y * 32 + 'px')
 }
-stage.onpointerleave = () => mascot.style.translate = ''
+stage.onpointerleave = () => {
+    mascot.style.translate = ''
+    stage.style.removeProperty('--drift-x')
+    stage.style.removeProperty('--drift-y')
+}
 const reply = find('.hop-reply')
 let hops = 0
 let reset

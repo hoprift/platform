@@ -1,0 +1,50 @@
+.scene::before {
+  content:""; position:absolute; inset:0 -10%; pointer-events:none;
+  background:radial-gradient(#e48616 1.5px, transparent 1.8px) 0 0 / 11px 11px;
+  mask-image:radial-gradient(ellipse, black 12%, transparent 68%);
+}
+.power-ups { inset:0; pointer-events:none }
+.power-ups svg {
+  position:absolute; width:12%; height:12%; stroke-width:4;
+  filter:drop-shadow(2px 3px var(--ink));
+}
+.power-star { top:10%; right:1%; rotate:19deg }
+.power-gem { bottom:15%; left:1%; rotate:-18deg }
+.scene .s3 { top:42% }
+.scene .s1 { top:57%; left:0 }
+@media (prefers-reduced-motion:no-preference) {
+  .stage :is(.power-ups,.orbit) {
+    translate:calc(var(--depth) * var(--drift-x,0px)) calc(var(--depth) * var(--drift-y,0px));
+    transition:translate .5s ease-out;
+  }
+  .power-ups { --depth:1.55 }
+  .orbit { --depth:-.8 }
+  .power-ups svg { animation:float 3.2s ease-in-out infinite }
+  .power-ups .power-gem { animation-delay:-1.6s }
+  @supports (animation-timeline:scroll()) {
+    .scene { animation:hop-away linear both; animation-timeline:scroll(root); animation-range:0 90vh }
+    .scene .power-ups { animation:drift-away linear both; animation-timeline:scroll(root); animation-range:0 90vh }
+    @keyframes hop-away { to { translate:0 12vh } }
+    @keyframes drift-away { to { transform:translateY(-28vh) rotate(-12deg) } }
+  }
+  .rift-jump {
+    position:fixed; inset:0; z-index:40; pointer-events:none;
+    display:grid; place-items:center; overflow:hidden;
+  }
+  .rift-jump::before {
+    content:""; position:absolute; width:160vmax; aspect-ratio:1;
+    background:radial-gradient(circle closest-side,transparent 79%, var(--ink) 79% 80%, var(--yellow) 80% 84%, var(--ink) 84% 85%, var(--purple) 85% 98%, var(--ink) 98% 99%, transparent 99%);
+    animation:rift-open .48s cubic-bezier(.45,0,.4,1) both;
+  }
+  .rift-jump img { width:min(34vw,180px); animation:rift-leap .48s ease-out both }
+  @keyframes rift-open { from { transform:scale(.035) } to { transform:scale(1.2) } }
+  @keyframes rift-leap {
+    from { transform:translateY(25%) scale(.1) rotate(-32deg) }
+    46% { transform:translateY(-25%) scale(1) rotate(8deg) }
+    to { transform:translate(65%, -75%) scale(.2) rotate(40deg); opacity:0 }
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .rift-jump { display:none }
+  .scene .mascot { translate:none!important }
+}

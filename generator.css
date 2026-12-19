@@ -1,0 +1,68 @@
+.about .idea-generator,.browsing .idea-generator { display:none }
+.wrap.idea-generator {
+  max-width:940px; margin-top:clamp(54px,6vw,96px); text-align:center;
+  padding:clamp(32px,4vw,56px) clamp(12px,4vw,48px); border:3px solid; border-radius:32px;
+  background:radial-gradient(circle,#fff6 1.4px,transparent 1.6px) 0 0/14px 14px,#ff9cb9;
+  box-shadow:inset 0 7px #ffffff57,inset 0 -9px #ce538750,6px 7px var(--ink)
+}
+.idea-generator h2 { font-size:clamp(36px,6vw,68px); text-wrap:balance }
+.idea-generator p { margin:12px auto 0; font-size:clamp(16px,1.7vw,21px); text-wrap:balance }
+.idea-reels {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(6px,1vw,12px);
+  margin:26px auto 0; padding:clamp(7px,1.2vw,14px); background:var(--ink); border-radius:24px;
+  box-shadow:0 4px #fff9
+}
+.idea-reels button {
+  --accent:var(--yellow);
+  padding:0; border:none; border-radius:16px; background:white;
+  box-shadow:inset 0 -6px #16151919
+}
+.idea-reels button:nth-child(2) { --accent:#89f4c4 }
+.idea-reels button:last-child { --accent:#c6a9ff }
+.idea-reels button:focus-visible { outline:3px dashed white; outline-offset:2px }
+.reel-label {
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  padding:7px; background:var(--accent); border-radius:16px 16px 0 0; border-bottom:2px solid;
+  text-transform:uppercase; font-weight:950; font-size:14px; letter-spacing:.09em
+}
+.reel-label svg { width:20px; height:20px; stroke-width:2.5 }
+.idea-reels button[aria-pressed=false] path { transform:translateX(7px) }
+.idea-reels button[aria-pressed=true] { background:var(--accent); box-shadow:inset 0 -6px #16151929 }
+.idea-reels button[aria-pressed=true] rect { fill:currentColor }
+.reel-window { display:block; height:clamp(116px,15vw,160px); overflow:hidden }
+.reel-strip { display:block; height:100% }
+.reel-item {
+  display:flex; flex-direction:column; justify-content:center; align-items:center; height:100%;
+  gap:10px; padding:0 4px 8px; font:900 clamp(16px,2.1vw,25px)/1.08 var(--display);
+  letter-spacing:-.06em; text-wrap:balance
+}
+.reel-item > span {
+  font:clamp(48px,6vw,78px)/1.15 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+  filter:drop-shadow(0 4px #16151925)
+}
+.idea-generator .idea-result { max-width:58ch; min-height:2.9em; margin:26px auto 20px; font-weight:800 }
+.generator-actions { display:flex; justify-content:center; gap:16px; flex-wrap:wrap }
+.generator-actions .cta { font-size:clamp(16px,1.7vw,20px); gap:8px; background:white; padding:.7em 1.25em }
+.generator-actions .use-idea { background:var(--yellow) }
+.generator-actions .cta:hover { background:#89f4c4 }
+.idea-generator[aria-busy=true] button { cursor:progress }
+@media (max-width:620px) {
+  .idea-reels { grid-template-columns:1fr; border-radius:20px }
+  .idea-reels button { display:flex; align-items:stretch; border-radius:13px }
+  .reel-label {
+    flex-direction:column; gap:2px; width:24%; font-size:11px; letter-spacing:.04em;
+    border-radius:13px 0 0 13px; border-bottom:none; border-right:2px solid
+  }
+  .reel-window { width:76%; height:70px }
+  .reel-item {
+    flex-direction:row; justify-content:start; text-align:left; padding:0 6px 5px 9px;
+    gap:8px; font-size:clamp(15px,4.6vw,21px)
+  }
+  .reel-item > span { font-size:clamp(31px,9vw,42px) }
+  .generator-actions { gap:10px }
+  .generator-actions .cta { gap:4px; padding:.7em .8em; font-size:15px }
+  .generator-actions svg { width:18px }
+}
+@media (max-width:380px) {
+  .generator-actions .cta { width:100%; justify-content:center }
+}

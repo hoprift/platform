@@ -1,0 +1,47 @@
+.hop-buddy {
+  position:fixed; z-index:12;
+  right:max(10px,env(safe-area-inset-right)); bottom:max(10px,env(safe-area-inset-bottom));
+  width:clamp(54px,6.6vw,102px);
+}
+body:not(:has(nav a[href="#start"][aria-current])) .hop-buddy,
+body:has(.machine:is([data-phase=waiting],[data-phase=go]),.star-dash[data-phase=playing],dialog[open]) .hop-buddy {
+  display:none
+}
+.buddy-pet {
+  width:100%; aspect-ratio:1; position:relative; isolation:isolate; display:block;
+  background:none; padding:0; border:0; border-radius:50%; touch-action:manipulation
+}
+.buddy-pet::before {
+  content:""; position:absolute; inset:auto 8% 2%; height:19%; z-index:-1;
+  border:2px solid; border-radius:50%; background:var(--ink);
+  box-shadow:inset 0 0 0 3px var(--purple),0 2px var(--ink);
+  transform:rotate(-5deg)
+}
+.buddy-pet img {
+  display:block; width:100%; pointer-events:none; transform-origin:50% 70%;
+  filter:drop-shadow(0 2px 2px #32185840)
+}
+.buddy-pet svg {
+  position:absolute; top:12%; left:2%; width:21%; height:21%; color:var(--yellow);
+  filter:drop-shadow(1px 1px var(--ink));
+  pointer-events:none
+}
+.buddy-note {
+  position:absolute; right:100%; bottom:10%; width:max-content;
+  max-width:min(235px,68vw); padding:10px 0 10px 14px;
+  border:2px solid; border-radius:20px 20px 2px; box-shadow:3px 4px var(--ink);
+  background:var(--paper); display:flex; align-items:center; pointer-events:none;
+  font:850 16px/1.2 DM,sans-serif; letter-spacing:-.03em
+}
+.buddy-note button { pointer-events:auto; border:0; padding:0; min-width:40px; height:40px; background:none; font-size:22px }
+.buddy-note button:hover { color:#6122cd }
+@media(prefers-reduced-motion:no-preference) {
+  .hop-buddy { animation:buddy-arrive .45s cubic-bezier(.23,1.52,.55,1) }
+  .buddy-pet img { rotate:var(--look,0deg); transition:rotate .23s ease-out,translate .22s }
+  .buddy-pet:is(:hover,:focus-visible) img { translate:0 -10% }
+  .buddy-pet svg { animation:buddy-twinkle 4s infinite ease-in-out }
+  .buddy-note { animation:buddy-pop .24s ease-out; transform-origin:bottom right }
+  @keyframes buddy-arrive { from { transform:translateY(135%) rotate(18deg) } }
+  @keyframes buddy-twinkle { 0%,75%,100% { transform:none } 87% { transform:rotate(90deg) scale(1.35) } }
+  @keyframes buddy-pop { from { transform:scale(.7); opacity:0 } }
+}

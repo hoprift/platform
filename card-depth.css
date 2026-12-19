@@ -1,0 +1,41 @@
+@media (prefers-reduced-motion: no-preference) {
+  .catalog article [data-play] {
+    transition: transform .36s ease-out, box-shadow .24s;
+  }
+  .catalog article [data-play]:focus-visible,
+  .catalog article.tilting [data-play] {
+    box-shadow: 6px 10px var(--card-ink), 8px 18px 0 var(--paper);
+    transform: translateY(-7px);
+  }
+  .catalog article.tilting [data-play] {
+    transform: perspective(1200px) translateY(-7px)
+      rotateX(calc(var(--tilt-y) * -4deg))
+      rotateY(calc(var(--tilt-x) * 4deg));
+    transition-duration: .15s, .24s;
+  }
+  .catalog article [data-play]:active {
+    transform: translate(2px, 3px);
+    box-shadow: 3px 3px var(--card-ink);
+    transition-duration: .08s;
+  }
+  .catalog .poster :is(h3, .genre) {
+    z-index: 1;
+    transition: translate .24s ease-out, transform .25s ease-out;
+  }
+  .catalog .tilting .poster :is(h3, .genre) {
+    translate: calc(var(--tilt-x) * 7px) calc(var(--tilt-y) * 5px);
+  }
+  /* Keep the reflection behind the labels, and fade it out for gameplay. */
+  .catalog .poster::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse 42% 72% at
+      calc(50% + 50% * var(--tilt-x, 0)) calc(50% + 68% * var(--tilt-y, 0)),
+      #fff6, transparent);
+    opacity: 0;
+    transition: opacity .22s;
+  }
+  .catalog .tilting:not(.playing) .poster::after { opacity: 1 }
+}
