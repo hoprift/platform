@@ -1,0 +1,184 @@
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { createServer } from 'node:http'
+import test, { type TestContext } from 'node:test'
+import type { Role, Snapshot } from '../contracts.ts'
+import { createApi } from '../server/api.ts'
+import { monitor } from '../server/telemetry.ts'
+
+async function api(t: TestContext, role: Role = 'admin') {
+    let now = Date.UTC(2026, 11, 19, 12)
+    const server = createServer(createApi(role, () => now))
+    t.after(() => server.close())
+    server.listen(0, '127.0.0.1')
+    await once(server, 'listening')
+    const address = server.address()
+    assert(address && typeof address !== 'string')
+    const url = 'http://127.0.0.1:' + address.port
+    return {
+        advance(ms: number) {
+            now += ms
+        },
+        get: async (): Promise<Snapshot> => (await fetch(url)).json(),
+        async post(body: object, status = 200) {
+            const response = await fetch(url + '/actions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+            })
+            assert.equal(response.status, status)
+            return response.json()
+        },
+        url,
+    }
+}
+
+const player = { targetType: 'player', targetId: 'p-1001', reason: 'Reviewed chat evidence' }
+const game = { targetType: 'game', targetId: 'orbit', reason: 'Asset review' }
+
+test('live server totals, history, logs and trace links agree across updates', async (t) => {
+    const client = await api(t)
+    const before = await client.get()
+    client.advance(5000)
+    const data = await client.get()
+    assert.equal(data.environment, 'mock')
+    assert.notEqual(before.logs[0].traceId, data.logs[0].traceId)
+    assert.notEqual(before.servers[0].uptimeSeconds, data.servers[0].uptimeSeconds)
+    const current = data.history.at(-1)!
+    assert.equal(
+        current.players,
+        data.servers.reduce((sum, s) => sum + s.players, 0),
+    )
+    assert.equal(
+        current.matches,
+        data.servers.reduce((sum, s) => sum + s.matches, 0),
+    )
+    assert(data.history.length >= 288)
+    const empty = monitor([], data.now)(data.now)
+    assert.equal(empty.history.at(-1)?.players, 0)
+    assert(empty.live.every((log) => log.service === 'Platform'))
+    assert(data.generations.some((g) => g.operations.some((op) => op.retry)))
+    for (const run of data.generations) {
+        const logs = data.logs.filter((l) => l.traceId === run.traceId && l.sessionId === run.sessionId)
+        assert.equal(logs.length, run.operations.length)
+        assert.equal(run.durationMs, run.operations.at(-1)!.startMs + run.operations.at(-1)!.durationMs)
+    }
+})
+
+test('the server scopes sensitive fields and ignores forged role and actor fields', async (t) => {
+    const viewer = await api(t, 'viewer')
+    const summary = await viewer.get()
+    for (const rows of [summary.players, summary.reports, summary.audit, summary.generations])
+        assert.deepEqual(rows, [])
+    assert(summary.logs.every((l) => !l.playerId && !l.sessionId && !l.details))
+    assert(!JSON.stringify(summary).includes(player.targetId))
+    await viewer.post({ ...player, role: 'admin', action: 'ban' }, 403)
+
+    const mod = await api(t, 'moderator')
+    const data = await mod.get()
+    assert(data.players.length && data.players.every((p) => !p.email))
+    assert(
+        data.generations.length &&
+            data.generations.every(
+                (g) => !g.prompt && !g.response && g.operations.every((op) => !op.input && !op.output),
+            ),
+    )
+    await mod.post({ ...player, role: 'admin', action: 'ban' }, 403)
+    await mod.post({ ...game, action: 'remove' }, 403)
+    await mod.post({ ...player, actor: 'admin', action: 'warn' })
+    const after = await mod.get()
+    assert.equal(after.audit[0].actor, data.actor)
+    assert.equal(after.audit[1].success, false)
+    assert.equal(after.audit[1].action, 'remove')
+    assert.equal(after.players[0].status, 'active')
+})
+
+test('invalid actions leave the target intact and never echo credentials into the audit log', async (t) => {
+    const client = await api(t)
+    const initial = await client.get()
+    for (const reason of [
+        ' ',
+        'x'.repeat(301),
+        'token=do-not-log',
+        'access_token=do-not-log',
+        'client_secret: do-not-log',
+        'fake@example.test',
+        { message: 'bad' },
+    ]) {
+        await client.post({ ...player, action: 'ban', reason }, 400)
+    }
+    await client.post({ ...player, action: 'disable' }, 403)
+    await client.post({ ...player, action: 'dismiss' }, 403)
+    await client.post({ ...player, action: 'do-not-log' }, 400)
+    await client.post({ ...player, targetId: 'missing', action: 'warn' }, 404)
+    const after = await client.get()
+    assert.deepEqual(after.players, initial.players)
+    assert(!JSON.stringify(after.audit).match(/do-not-log|fake@example/))
+    assert.equal(after.audit.filter((a) => !a.success).length, 11)
+    assert.deepEqual(after.audit.slice(11), initial.audit)
+    assert.equal((await fetch(client.url + '/audit', { method: 'DELETE' })).status, 404)
+    assert.deepEqual((await client.get()).audit, after.audit)
+})
+
+test('each report is resolved once, atomically with an action on its own target', async (t) => {
+    const client = await api(t)
+    const { reports } = await client.get()
+    const reportId = reports[0].id
+    await client.post({ ...game, action: 'disable', reportId }, 409)
+    await client.post({ ...player, action: 'warn', reportId })
+    await client.post({ ...player, action: 'ban', reportId }, 409)
+    await client.post({ ...game, action: 'dismiss', reportId: reports[1].id })
+    const data = await client.get()
+    assert.equal(data.reports[0].status, 'resolved')
+    assert.equal(data.reports[1].status, 'resolved')
+    assert.equal(data.players[0].status, 'active')
+    assert.equal(data.games.find((g) => g.id === game.targetId)?.status, 'published')
+    const entry = data.audit.find((a) => a.success && a.action === 'warn')!
+    assert(entry.before.includes(reportId) && entry.after.includes('resolved'))
+    assert.equal(entry.reason, player.reason)
+})
+
+test('suspensions expire after 24 hours and restore clears persistent restrictions and bans', async (t) => {
+    const client = await api(t)
+    for (const action of ['restrict-creation', 'restrict-publishing', 'suspend'])
+        await client.post({ ...player, action })
+    client.advance(86_399_999)
+    assert.equal((await client.get()).players[0].status, 'suspended')
+    client.advance(1)
+    const expired = await client.get()
+    assert.equal(expired.players[0].status, 'active')
+    assert.deepEqual(expired.players[0].restrictions, ['creation', 'publishing'])
+    assert.equal(expired.audit[0].action, 'expire')
+    await client.post({ ...player, action: 'ban' })
+    await client.post({ ...player, action: 'note', reason: 'Pending appeal' })
+    assert.equal((await client.get()).players[0].status, 'banned')
+    await client.post({ ...player, action: 'restore' })
+    const restored = await client.get()
+    assert.equal(restored.players[0].status, 'active')
+    assert.deepEqual(restored.players[0].restrictions, [])
+    assert.equal(restored.audit[1].reason, 'Pending appeal')
+})
+
+test('game moderation preserves previous state, historical traffic and first-party deployments', async (t) => {
+    const client = await api(t)
+    const initial = await client.get()
+    await client.post({ ...game, targetId: 'apex', action: 'disable' }, 403)
+    client.advance(5000)
+    for (const [action, expected] of [
+        ['disable', 'disabled'],
+        ['remove', 'removed'],
+        ['restore', 'disabled'],
+        ['restore', 'published'],
+        ['unpublish', 'unpublished'],
+        ['restore', 'published'],
+    ]) {
+        await client.post({ ...game, action })
+        const data = await client.get()
+        assert.equal(data.games.find((g) => g.id === game.targetId)?.status, expected)
+        assert.equal(
+            data.servers.some((s) => s.gameId === game.targetId),
+            expected === 'published',
+        )
+        assert.deepEqual(data.history.at(-2), initial.history.at(-1))
+    }
+})

@@ -1,0 +1,34 @@
+import type { Action, Game, Player, Role } from './contracts.ts'
+
+// The API rechecks these rules against the current target on every write.
+export function allowedActions(role: Role, target: Player | Game): Action[] {
+    if (role !== 'moderator' && role !== 'admin') return []
+    const actions: Action[] = []
+    if ('restrictions' in target) {
+        if (target.status !== 'banned') {
+            actions.push('warn')
+            if (target.status === 'active') actions.push('suspend')
+            for (const capability of ['creation', 'publishing'] as const) {
+                if (!target.restrictions.includes(capability)) actions.push(`restrict-${capability}`)
+            }
+            if (role === 'admin') actions.push('ban')
+        }
+        if (
+            target.status === 'suspended' ||
+            (target.status === 'active' && target.restrictions.length) ||
+            (target.status === 'banned' && role === 'admin')
+        )
+            actions.push('restore')
+    } else {
+        if (!target.creatorId) return []
+        if (target.status === 'published') actions.push('disable', 'unpublish')
+        if (
+            target.status === 'disabled' ||
+            target.status === 'unpublished' ||
+            (target.status === 'removed' && role === 'admin')
+        )
+            actions.push('restore')
+        if (role === 'admin' && target.status !== 'removed') actions.push('remove')
+    }
+    return [...actions, 'note']
+}

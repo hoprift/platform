@@ -1,0 +1,166 @@
+// Wire format for the local Ops API. All timestamps are Unix milliseconds.
+export type Role = 'viewer' | 'moderator' | 'admin'
+export type Target = 'player' | 'game'
+export const actions = [
+    'warn',
+    'suspend',
+    'ban',
+    'restrict-creation',
+    'restrict-publishing',
+    'note',
+    'disable',
+    'unpublish',
+    'remove',
+    'restore',
+    'dismiss',
+] as const
+export type Action = (typeof actions)[number]
+
+export interface ModerationRequest {
+    targetType: Target
+    targetId: string
+    action: Action
+    reason: string
+    reportId?: string
+}
+
+export interface Player {
+    id: string
+    name: string
+    email?: string
+    status: 'active' | 'suspended' | 'banned'
+    suspendedUntil?: number
+    restrictions: string[]
+    registeredAt: number
+    lastActive: number
+    plan: string
+    subscription: string
+    balance: number
+    transactions: { at: number; amount: number; description: string }[]
+    friends: string[]
+    matches: { gameId: string; at: number; result: string; minutes: number }[]
+}
+
+export interface Game {
+    id: string
+    name: string
+    creatorId?: string
+    createdAt: number
+    status: 'draft' | 'published' | 'unpublished' | 'disabled' | 'removed'
+    deployments: { version: string; at: number }[]
+    plays: number
+    avgMinutes: number
+}
+
+export interface Server {
+    id: string
+    gameId: string
+    region: string
+    status: 'healthy' | 'degraded' | 'offline'
+    uptimeSeconds: number
+    players: number
+    matches: number
+    sessions: number
+    cpu: number
+    memory: number
+    networkMbps: number
+    fps: number
+    tickRate: number
+    pingMs: number
+    lossPct: number
+    disconnects: number
+}
+
+export interface Sample {
+    matches: number
+    at: number
+    players: number
+    requestsPerSec: number
+    latencyMs: number
+    errorPct: number
+    dbMs: number
+}
+
+export interface LogEntry {
+    at: number
+    service: string
+    level: 'info' | 'warn' | 'error'
+    message: string
+    gameId?: string
+    playerId?: string
+    sessionId?: string
+    traceId: string
+    details?: string
+}
+
+export interface Report {
+    id: string
+    targetType: Target
+    targetId: string
+    at: number
+    reason: string
+    evidence: string
+    status: 'open' | 'resolved'
+}
+
+export interface AuditEntry {
+    at: number
+    actor: string
+    targetType: Target | 'console'
+    targetId: string
+    action: string
+    reason: string
+    before: string
+    after: string
+    success: boolean
+    traceId: string
+}
+
+export interface Operation {
+    service: 'Forma' | 'Kern' | 'Studio'
+    name: string
+    startMs: number
+    durationMs: number
+    status: 'success' | 'failed' | 'cancelled'
+    input: string
+    output: string
+    retry: boolean
+    // Cached and reasoning counts are subsets of input and output respectively.
+    inputTokens: number
+    outputTokens: number
+    cachedTokens: number
+    reasoningTokens: number
+    costUsd: number
+}
+
+export interface Generation {
+    traceId: string
+    sessionId: string
+    gameId: string
+    playerId: string
+    at: number
+    prompt?: string
+    response?: string
+    model: string
+    config: string
+    version?: string
+    durationMs: number
+    status: Operation['status']
+    charged: number
+    operations: Operation[]
+}
+
+export interface Snapshot {
+    environment: 'mock' | 'staging' | 'production'
+    actor: string
+    role: Role
+    now: number
+    games: Game[]
+    servers: Server[]
+    history: Sample[]
+    logs: LogEntry[]
+    players: Player[]
+    reports: Report[]
+    audit: AuditEntry[]
+    generations: Generation[]
+}
