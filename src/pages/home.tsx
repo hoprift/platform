@@ -242,7 +242,7 @@ export function Spotlights() {
             </div>
           </div>
           <div className="spread island">
-            <img loading="lazy" src={new URL('../assets/landing/castaway-panorama.webp', import.meta.url).href} alt="" />
+            <img loading="lazy" src={new URL('../assets/landing/castaway-panorama.webp', import.meta.url).href} alt="A raft beside a palm shelter and campfire on the beach at sunset" />
             <div className="wrap">
               <div className="eyebrow">Castaway · Co-op survival</div>
               <h2>Stay or<br /><em>escape?</em></h2>
