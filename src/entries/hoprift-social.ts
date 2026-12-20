@@ -33,8 +33,8 @@
     }
     const origin = new URL((document.currentScript as HTMLScriptElement).src).origin
     function mount(game: GameId, adapter: GameAdapter, options?: {playerMode:string, maxPlayers:number}) {
-        const local = ['http://127.0.0.1:5189','http://localhost:5189'].includes(origin)
-        const limit = (id: GameId) => id === 'apex' ? 6 : id === 'riptide' ? 4 : id === 'castaway' && local ? 6 : 0
+        const castawayAvailable = ['http://127.0.0.1:5189','http://localhost:5189','https://hoprift.com'].includes(origin)
+        const limit = (id: GameId) => id === 'apex' ? 6 : id === 'riptide' ? 4 : id === 'castaway' && castawayAvailable ? 6 : 0
         const capacity = limit(game)
         const multiplayer = capacity > 0 && (options === undefined ||
             (options?.playerMode === 'multiplayer' && options.maxPlayers === capacity))
