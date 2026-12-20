@@ -87,7 +87,7 @@ export function Catalog({ query, category, filter }: { query: string; category: 
                 aria-label={playable ? undefined : 'Preview Castaway'}
                 className={playable ? undefined : 'preview-card'} aria-pressed={playable ? undefined : false}>
                 <div className="poster">
-                  <img src={new URL('../assets/landing/castaway-preview.webp', import.meta.url).href} alt="" loading="lazy" />
+                  <img src={new URL('../assets/landing/beach.webp', import.meta.url).href} alt="" loading="lazy" />
                   <video src={new URL('../assets/castaway-preview.webm', import.meta.url).href} preload="none" muted playsInline aria-hidden="true"></video>
                   <span className="genre">{playable ? 'Survival adventure' : 'Survival · Sneak peek'}</span>
                   <h3>Cast<span>away</span></h3>
