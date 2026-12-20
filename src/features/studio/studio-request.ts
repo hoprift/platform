@@ -4,6 +4,7 @@ type Write = {requestId:string, baseVersion:number}
 type Operation =
     | {method:'GET', path:string, body?:undefined}
     | {method:'DELETE', path:string, body?:undefined}
+    | {method:'PUT', path:string, body:{baseVersion:number, published:boolean}}
     | {method:'PUT', path:string, body:Write & {project:Project}}
     | {method:'POST', path:string, body:{requestId:string, project:Project} |
         (Write & {newId:string}) | (Write & {version:number})}
@@ -67,13 +68,14 @@ export function studioRequest(value:unknown) {
     const {requestId, action, payload} = value
     const operation = only(value,'type','requestId','action','payload') && record(payload)
         ? route(requestId, action, payload) : undefined
-    const result = action === 'island' ? 'files' : action === 'list' ? 'projects' : action === 'versions' ? 'versions' :
+    const result = action === 'gallery' ? 'games' : action === 'visibility' ? 'ok' : action === 'island' ? 'files' : action === 'list' ? 'projects' : action === 'versions' ? 'versions' :
         action === 'delete' ? 'ok' : 'project'
     return {requestId, operation, result}
 }
 
 function route(requestId:string, action:unknown, p:Fields): Operation | undefined {
     const {id, project, baseVersion, newId} = p
+    if (action === 'gallery' && only(p)) return {method:'GET',path:'/api/studio/games'}
     if (action === 'list' && only(p)) return {method:'GET', path:root}
     if (action === 'create' && only(p,'project') && isProject(project) && project.playerMode !== undefined)
         return {method:'POST', path:root, body:{requestId, project:project.playerMode === 'singleplayer' ? {...project,maxPlayers:1} : project}}
@@ -84,6 +86,8 @@ function route(requestId:string, action:unknown, p:Fields): Operation | undefine
     if (action === 'get' && only(p,'id')) return {method:'GET', path}
     if (action === 'versions' && only(p,'id')) return {method:'GET', path:path + '/versions'}
     if (!version(baseVersion)) return
+    if (action === 'visibility' && only(p,'id','baseVersion','published') && typeof p.published === 'boolean')
+        return {method:'PUT',path:path + '/visibility',body:{baseVersion,published:p.published}}
     const write = {requestId, baseVersion}
     switch (action) {
         case 'update':
