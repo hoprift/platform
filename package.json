@@ -26,6 +26,7 @@
     "test:account": "node tests/account.test.ts",
     "test:game-state": "node tests/game-state.test.ts",
     "test:party-games": "node tests/party-games.test.ts",
+    "test:voice": "node tests/voice.test.ts",
     "test:social": "node tests/social.test.ts"
   },
   "type": "module",

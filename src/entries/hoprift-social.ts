@@ -13,6 +13,7 @@
         end(): void
     }
     type SocialMessage =
+        | { type: 'mic', live: boolean, joined:boolean, nearby:boolean }
         | { type: 'panel', open: boolean, members: number }
         | { type: 'lobby' | 'leave', manual?: boolean }
         | { type: 'switch', game: GameId, launch: string, size: number }
@@ -21,6 +22,8 @@
         | ({ type: 'match', game: GameId, launch: string } & Pick<Match, 'name' | 'host' | 'size' | 'room'>)
 
     interface GameAdapter {
+        bindVoiceKeys?(send:(action:string)=>void):()=>void
+        voicePosition?():{x:number;y:number;z:number}|undefined
         enter(match: Match): void | Promise<void>
         leave(): void
         resize?(size: number): void
@@ -43,7 +46,7 @@
         const frame = document.createElement('iframe')
         frame.id = 'hoprift-social'
         frame.title = 'Hoprift Social'
-        frame.allow = 'clipboard-write'
+        frame.allow = 'clipboard-write; microphone ' + origin + '; autoplay ' + origin
         frame.src = origin + '/social.html'
         frame.popover = 'manual'
         frame.style.cssText = 'position:fixed;inset:auto 12px 12px auto;margin:0;padding:0;border:0;background:transparent;z-index:2147483647;color-scheme:normal'
@@ -60,12 +63,43 @@
         size(false)
         // A modal game lobby makes its siblings inert. Keep the live iframe inside it.
         let playing = false
+        let stopKeys: (()=>void) | undefined
+        let positionTimer: number | undefined
+        function voiceControls(joined:boolean,nearby:boolean){
+            if(joined && !stopKeys)stopKeys=adapter.bindVoiceKeys?.(action=>post({type:'voiceKey',action}))
+            if(!joined){stopKeys?.();stopKeys=undefined}
+            if(joined && nearby && positionTimer===undefined){
+                positionTimer=window.setInterval(()=>{
+                    const p=active && last && adapter.voicePosition?.()
+                    if(p)post({type:'position',launch:last!,xyz:[p.x,p.y,p.z]})
+                    else post({type:'position'})
+                },200)
+            }
+            if(!joined || !nearby){window.clearInterval(positionTimer);positionTimer=undefined}
+        }
+        let liveMic = false
+        let muteButton: HTMLButtonElement | undefined
+        function showMic() {
+            if (!playing || !liveMic) {
+                muteButton?.remove()
+                muteButton = undefined
+                return
+            }
+            if (muteButton) return
+            muteButton = document.createElement('button')
+            muteButton.type = 'button'
+            muteButton.textContent = 'Mic on · Mute'
+            muteButton.style.cssText = 'position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2147483647;border:2px solid #161519;border-radius:22px;padding:9px 14px;background:#8ff0dc;color:#161519;font:bold 14px system-ui;cursor:pointer'
+            muteButton.onclick = () => post({type:'mute'})
+            document.body.append(muteButton)
+        }
         function dock(records: MutationRecord[] = []) {
             const parent = [...document.querySelectorAll('dialog:modal')].at(-1) || document.body
             // Online matches keep running behind the local pause dialog.
             const hide = document.body.dataset.gameState === 'playing' && parent === document.body
             if (hide !== playing) {
                 playing = hide
+                showMic()
                 frame.style.visibility = playing ? 'hidden' : 'visible'
                 frame.inert = playing
                 if (playing) {
@@ -84,7 +118,7 @@
             }
             if (frame.showPopover && !frame.matches(':popover-open')) frame.showPopover()
         }
-        const post = (data: {type: string, game?: GameId, playerMode?:string, maxPlayers?:number, launch?: string, room?: string}) => frame.contentWindow?.postMessage({channel:'hoprift', ...data}, origin)
+        const post = (data: {type: string, action?:string, xyz?:number[], game?: GameId, playerMode?:string, maxPlayers?:number, launch?: string, room?: string}) => frame.contentWindow?.postMessage({channel:'hoprift', ...data}, origin)
         let active: Match | null = null
         let last: string | null = null
         let published: string | null = null
@@ -120,6 +154,12 @@
         window.addEventListener('message', e => {
             if (e.source !== frame.contentWindow || e.origin !== origin || e.data?.channel !== 'hoprift') return
             const m: SocialMessage = e.data
+            if (m.type === 'mic') {
+                voiceControls(m.joined===true,m.nearby===true)
+                liveMic = m.live === true
+                showMic()
+                return
+            }
             if (m.type === 'panel') {
                 if (playing && m.open) post({type:'close'})
                 size(!playing && m.open, m.members)
