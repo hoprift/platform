@@ -25,6 +25,7 @@ async function player(name: string, width: number) {
     const headers = { authorization: 'Bearer ' + token }
     const { code } = await (await page.request.get(origin + '/api/me', { headers })).json()
     await page.addInitScript(() => {
+        if (location.href === 'about:blank') return
         const pcs: RTCPeerConnection[] = []
         const tracks: MediaStreamTrack[] = []
         Object.assign(window, { pcs, tracks, outputs: [] })
@@ -114,36 +115,85 @@ try {
     assert.equal(await a.page.evaluate(() => window.tracks[0].readyState), 'ended')
     await b.page.getByText('Waiting for others to join voice.').waitFor()
     // Exercise the real cross-origin game adapter, including its in-match mic control.
-    const host = 'http://127.0.0.1:5192/'
     await click(b.page, 'Leave voice')
     const keys = readFileSync(new URL('../vendor/hoprift-sdk/voice-keys.js', import.meta.url), 'utf8').replace(
         'export function',
         'function'
     )
+    const lobby = 'http://127.0.0.1:5189'
     for (const { page } of [a, b]) {
-        await page.goto(host + 'robots.txt')
-        await page.setContent(
-            '<body><script src="' +
-                origin +
-                '/hoprift-social.js"></script><script>' +
-                keys +
-                '; window.x=0; HopriftSocial.mount("apex",{bindVoiceKeys,voicePosition:()=>({x:window.x,y:0,z:0}),enter(m){m.joined();if(m.host)m.ready("ABCDEF:' +
-                'a'.repeat(48) +
-                '")},leave(){}})</script>'
-        )
-        const overlay = page.frameLocator('#hoprift-social')
-        await overlay.locator('.social-trigger').click()
-        await overlay.getByRole('tab', { name: 'Party' }).click()
-        await overlay.getByRole('button', { name: 'Join voice' }).click()
-        await overlay.getByRole('button', { name: 'Use proximity' }).click()
-        await overlay.getByRole('button', { name: 'Unmute mic' }).click()
+        await page.goto('about:blank')
+        // Preserve the registered local Castaway origin when testing on an alternate Vite port.
+        if (origin !== lobby)
+            await page.route(lobby + '/**', (route) =>
+                route.continue({ url: route.request().url().replace(lobby, origin) })
+            )
     }
     const audioFrame = (page: Page) => page.frames().find((f) => f.url().includes('social.html'))!
+    for (const [game, port, room] of [
+        ['apex', '5192', 'ABCDEF:' + 'a'.repeat(48)],
+        ['riptide', '5193', 'ABCDEF'],
+        ['castaway', '5195', 'A'.repeat(32)],
+    ]) {
+        const enabled = game === 'castaway'
+        await a.action('switch', party.id, game)
+        const { party: state } = await (await a.page.request.get(origin + '/api/party', { headers: a.headers })).json()
+        assert.equal(state.proximityVoice, enabled)
+        const published = await a.page.request.post(origin + '/api/party', {
+            headers: a.headers,
+            data: { action: 'room', launch: state.launch, party: party.id, value: room },
+        })
+        assert.equal(published.status(), 200)
+        if (!enabled) {
+            const denied = await a.page.request.post(origin + '/api/party/voice', {
+                headers: a.headers,
+                data: {
+                    action: 'join',
+                    party: party.id,
+                    code: a.code,
+                    nearby: true,
+                    position: { launch: state.launch, xyz: [0, 0, 0] },
+                },
+            })
+            assert.equal(denied.status(), 403)
+        }
+        for (const { page } of [a, b]) {
+            await page.goto('http://127.0.0.1:' + port + '/robots.txt')
+            await page.setContent(
+                '<body><script src="' +
+                    lobby +
+                    '/hoprift-social.js"></script><script>' +
+                    keys +
+                    '; window.x=0; HopriftSocial.mount("' +
+                    game +
+                    '",{bindVoiceKeys,voicePosition:()=>({x:window.x,y:0,z:0}),enter(m){m.joined()},leave(){}})</script>'
+            )
+            const overlay = page.frameLocator('#hoprift-social')
+            await overlay.locator('.social-trigger').click()
+            await overlay.getByRole('tab', { name: 'Party' }).click()
+            await overlay.getByRole('button', { name: 'Join voice' }).click()
+            await overlay.getByRole('button', { name: 'Unmute mic' }).waitFor()
+            const proximity = overlay.getByRole('button', { name: 'Use proximity' })
+            if (enabled) await proximity.click()
+            else assert.equal(await proximity.count(), 0)
+            await overlay.getByRole('button', { name: 'Unmute mic' }).click()
+        }
+        if (!enabled) {
+            for (const { page } of [a, b])
+                await audioFrame(page).waitForFunction(
+                    () =>
+                        window.pcs.at(-1)?.connectionState === 'connected' &&
+                        window.pcs.at(-1)?.getSenders()[0]?.track?.enabled
+                )
+            for (const { page } of [a, b]) {
+                await audioFrame(page).getByRole('button', { name: 'Leave voice' }).click()
+                await page.goto('about:blank')
+            }
+        }
+        console.log(game, enabled ? 'proximity available' : 'party voice only')
+    }
     const fa = audioFrame(a.page),
         fb = audioFrame(b.page)
-    await fa.getByText('Out of range', { exact: true }).waitFor()
-    await a.action('game', party.id, 'apex')
-    await a.action('start', party.id, 'apex')
     for (const f of [fa, fb])
         await f.waitForFunction(
             () => window.outputs.at(-1)?.volume === 1 && window.pcs.at(-1)?.getSenders()[0]?.track?.enabled
