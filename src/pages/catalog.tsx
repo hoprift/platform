@@ -3,6 +3,8 @@ import { Balance } from './pricing.tsx'
 
 export function Catalog({ query, category, filter }: { query: string; category: string; filter: (value: string) => void }) {
     const term = query.trim().toLowerCase()
+    const showToys = available('toypanic')
+    const toys = showToys && (category === 'all' || category === 'party') && 'toy panic toypanic hide and seek party chase multiplayer teddy 4–9 players mouse and keyboard play preview'.includes(term)
     const playable = available('castaway')
     const castaway = (category === 'all' || category === 'survival') && 'castaway survival adventure island co-op coop canoe raft crafting glider 1–6 players mouse and keyboard play preview'.includes(term)
     const apex = (category === 'all' || category === 'racing') && 'arcade racing apex rush championship action classic garage rio leipzig savanna 1–6 players keyboard play preview'.includes(term)
@@ -33,6 +35,7 @@ export function Catalog({ query, category, filter }: { query: string; category: 
                 <button type="button" data-filter="racing" aria-pressed={category === "racing"} onClick={() => filter("racing")}>Racing</button>
                 <button type="button" data-filter="shooter" aria-pressed={category === "shooter"} onClick={() => filter("shooter")}>Shooter</button>
                 <button type="button" data-filter="survival" aria-pressed={category === "survival"} onClick={() => filter("survival")}>Survival</button>
+                {showToys && <button type="button" data-filter="party" aria-pressed={category === "party"} onClick={() => filter("party")}>Party</button>}
               </div>
               <div data-balance><Balance /></div>
             </div>
@@ -102,8 +105,26 @@ export function Catalog({ query, category, filter }: { query: string; category: 
               </button>
               {playable && <button className="preview" aria-label="Preview Castaway" aria-pressed="false">Preview</button>}
             </article>
+            {showToys && <article hidden={!toys} id="toypanic" data-category="party">
+              <button type="button" data-play="toypanic" disabled>
+                <div className="poster">
+                  <img src={new URL('../assets/landing/toypanic-preview.png', import.meta.url).href} alt="" loading="lazy" />
+                  <video src={new URL('../assets/toypanic-preview.webm', import.meta.url).href} preload="none" muted playsInline aria-hidden="true"></video>
+                  <span className="genre">Party · Hide and seek</span>
+                  <h3>Toy <span>Panic</span></h3>
+                </div>
+                <div className="meta">
+                  <div>
+                    <span><svg aria-hidden="true"><use href="#players"/></svg>4–9 players</span>
+                    <span><svg aria-hidden="true"><use href="#keyboard"/></svg>Mouse and keyboard</span>
+                  </div>
+                  <span className="play-game"><svg aria-hidden="true"><use href="#play"/></svg>Play</span>
+                </div>
+              </button>
+              <button className="preview" aria-label="Preview Toy Panic" aria-pressed="false">Preview</button>
+            </article>}
           </div>
-            <div id="empty" hidden={apex || riptide || castaway}><p role="status">No games match your search.</p><a href="/games">Show all games</a></div>
+            <div id="empty" hidden={apex || riptide || castaway || toys}><p role="status">No games match your search.</p><a href="/games">Show all games</a></div>
         </section>
     )
 }

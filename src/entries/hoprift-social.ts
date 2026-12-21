@@ -36,8 +36,13 @@
     }
     const origin = new URL((document.currentScript as HTMLScriptElement).src).origin
     function mount(game: GameId, adapter: GameAdapter, options?: {playerMode:string, maxPlayers:number}) {
-        const castawayAvailable = ['http://127.0.0.1:5189','http://localhost:5189','https://hoprift.com'].includes(origin)
-        const limit = (id: GameId) => id === 'apex' ? 6 : id === 'riptide' ? 4 : id === 'castaway' && castawayAvailable ? 6 : 0
+        const local = origin === 'http://127.0.0.1:5189' || origin === 'http://localhost:5189'
+        const castawayAvailable = local || origin === 'https://hoprift.com'
+        const limit = (id: GameId) => {
+            if (id === 'toypanic') return local ? 9 : 0
+            if (id === 'castaway') return castawayAvailable ? 6 : 0
+            return id === 'apex' ? 6 : id === 'riptide' ? 4 : 0
+        }
         const capacity = limit(game)
         const multiplayer = capacity > 0 && (options === undefined ||
             (options?.playerMode === 'multiplayer' && options.maxPlayers === capacity))
@@ -51,7 +56,7 @@
         frame.popover = 'manual'
         frame.style.cssText = 'position:fixed;inset:auto 12px 12px auto;margin:0;padding:0;border:0;background:transparent;z-index:2147483647;color-scheme:normal'
         function size(open: boolean, members = 0) {
-            const width = 138 + 15 * Math.min(6, Math.max(0, members || 0))
+            const width = 138 + 15 * Math.min(game === 'toypanic' ? capacity : 6, Math.max(0, members || 0))
             frame.style.width = open ? 'min(440px,100vw)' : `min(${width}px,100vw)`
             frame.style.height = open ? '100dvh' : '58px'
             frame.style.right = open ? '0' : 'max(4px, env(safe-area-inset-right))'

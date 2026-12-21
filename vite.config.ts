@@ -41,7 +41,7 @@ function gameEntry({ middlewares }: Pick<ViteDevServer, 'middlewares'>) {
             return
         }
         const game = url.searchParams.get('play')
-        if (url.pathname === '/' && (game === 'apex' || game === 'riptide' || game === 'castaway'))
+        if (url.pathname === '/' && (game === 'apex' || game === 'riptide' || game === 'castaway' || game === 'toypanic'))
             req.url = '/play.html' + url.search
         next()
     })

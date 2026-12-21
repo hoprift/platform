@@ -60,6 +60,8 @@
   container-type: inline-size;
   position: relative;
 }
+.catalog #toypanic { --paper: #ffac87 }
+.catalog #toypanic .poster img { transform: scale(1.18) }
 .catalog #castaway { --paper: #70efd0 }
 .catalog #riptide { --paper: #b69aff }
 .catalog article :is([data-play], .preview-card) {
@@ -143,7 +145,7 @@
 .catalog #empty a { text-decoration: underline; font-weight: 800; text-underline-offset: 4px }
 @media (min-width: 761px) and (max-width: 1100px) {
   .catalog .cards { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-  .catalog .cards:has(article:not([hidden]) + article:not([hidden])) article:nth-child(3) {
+  .catalog .cards:has(article:not([hidden]) + article:not([hidden])) article:nth-child(3):last-child {
     grid-column: 1 / -1;
     width: calc((100% - clamp(28px, 3vw, 52px)) / 2);
     justify-self: center;

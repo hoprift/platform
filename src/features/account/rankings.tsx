@@ -13,7 +13,7 @@ export function Rankings({ signedIn, auth }: {
     auth: <T>(path: string) => Promise<T>
 }) {
     const [boards, setBoards] = useState<Record<GameId, Board>>({
-        apex: { state: 'loading' }, riptide: { state: 'loading' }, castaway: { state: 'loading' },
+        apex: { state: 'loading' }, riptide: { state: 'loading' }, castaway: { state: 'loading' }, toypanic: { state: 'loading' },
     })
     const [retry, setRetry] = useState(0)
     const [pending, setPending] = useState(false)
