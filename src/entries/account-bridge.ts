@@ -4,7 +4,20 @@ import { studioRequest } from '../features/studio/studio-request.ts'
 
 type Profile = {name:string, code:string, plan:string, credits:number}
 
-if (parent !== window) {
+if (parent !== window && location.search === '?studio-social') {
+    // Separate from the project bridge. No credentials or media cross into the game.
+    let mounted=false
+    window.addEventListener('message',async event=>{
+        if(mounted||event.source!==parent||event.origin!==studioOrigin||event.data!=='studio.social')return
+        mounted=true
+        try{
+            const {code}=await accountProfile<Profile>()
+            const {mount}=await import('./studio-social.tsx')
+            mount(code)
+            channel?.addEventListener('message',()=>location.reload())
+        }catch{document.body.textContent='Social unavailable. Sign in again.'}
+    })
+} else if (parent !== window) {
     let revision = 0
     let session: {code:string, controller:AbortController} | undefined
     let unavailable = 401

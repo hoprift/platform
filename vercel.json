@@ -16,7 +16,7 @@
     {
       "source": "/account-bridge.html",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors https://studio.hoprift.ahsmus.com" }
+        { "key": "Content-Security-Policy", "value": "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors https://studio.hoprift.ahsmus.com https://studio.hoprift.com" }
       ]
     },
     {
