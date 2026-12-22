@@ -74,10 +74,10 @@ try {
     assert.equal((await request(a)).party.messages.length,0)
     assert.equal(await a.evaluate(()=>location.search),'')
     await click(a,'Leave')
-    await a.getByText('Create party').waitFor()
+    await a.locator('.social-panel').getByText('Create party').waitFor()
     assert.equal(await b.locator('[name=room]').count(),0)
     await click(b,'Leave')
-    await b.getByText('Create party').waitFor()
+    await b.locator('.social-panel').getByText('Create party').waitFor()
     await request(a,{party:party.id,action:'join'},404)
     await request(a,{action:'create'})
     const id=(await request(a)).party.id
