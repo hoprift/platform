@@ -16,6 +16,7 @@
   "include": [
     "src",
     "vendor",
-    "vite.config.ts"
+    "vite.config.ts",
+    "origins.config.ts"
   ]
 }

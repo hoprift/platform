@@ -1,71 +1,102 @@
 # Hoprift im Überblick
 
-Stand 18.12.2026 laut lokalem Quellcode und Deployment-Konfiguration. Der Live-Betrieb wurde nicht geprüft.
+Stand 22.12.2026 laut Quellcode und Deployment-Konfiguration. Der Live-Betrieb wurde nicht geprüft.
 
-Hoprift verbindet Spieler und Spiele über ein gemeinsames Konto. Das Game SDK bindet die Spiele an die Plattform an. Kern simuliert die Spielwelt, Forma liefert die 3D-Inhalte und Three.js zeichnet die Szene im Browser.
+Hoprift verbindet Spieler und Spiele über ein gemeinsames Konto. Das Game SDK bindet die Spiele an die Plattform an. Kern simuliert die Spielwelt, Forma liefert die 3D-Inhalte und Three.js zeichnet die Szene im Browser. Alles läuft mit Docker Compose auf einem VPS. Fremde Skripte laufen auf einem getrennten Docker-Host.
 
-## Aufbau
+## Betrieb
 
 ```mermaid
 flowchart TD
-    H["Hoprift · Lobby auf Vercel"] -->|/api/auth/*| A["Better Auth · Node.js auf Render"]
-    H -->|/api/*| P["Hoprift-API · Rust auf Render"]
-    A --> DB[(PostgreSQL)]
-    P --> DB
-    H -->|Startticket| R["Apex Rush · Racing"]
-    H -->|Startticket| S["Riptide · Shooter"]
-    R <-->|WebSocket| G["Racing-Gateway · Node.js"]
-    G <-->|WebSocket| N["Rennserver · Rust"]
-    S <-->|WebSocket| U["Arenaserver · Rust"]
-    R & S -->|Sitzung und Spielstand über Middleware| P
-    SDK["Hoprift Game SDK"] -.-> H & R & S
-    K["Kern · Simulation"] -.-> R & S
-    K -.-> N & U
-    M["Kern Multiplayer · Rust"] -.-> N & U
-    F["Forma · 3D-Inhalte"] -.-> R & S
+    B["Browser"] -->|HTTPS| C["proxy · Caddy"]
+    C --> W["web · Lobby"]
+    C -->|/api/auth| A["auth · Better Auth"]
+    C -->|/api| P["api · Rust"]
+    C -->|/hosting| M["manager · Hosting-Räume"]
+    C -->|/ops| O["ops · Betrieb"]
+    C -->|studio.hoprift.com| SA["studio-admin · Zugang für Admins"]
+    C -->|Spieldomains| G["games · Gateway mit drei Spielservern"]
+    SA --> S["studio · Studio und Player"]
+    SA --> A & P
+    A & P & M --> DB[("db · PostgreSQL")]
+    G -->|Tickets, Spielstand, Ergebnis| P
+    SB["sandbox · Skriptprüfung"] --> DB
+    M --> SB
+    SB <-->|Queue| R["Runner auf eigenem Docker-Host"]
+    B <-->|Sprache| T["coturn · STUN und TURN"]
+    C -->|TURN über TLS| T
 ```
 
-Durchgezogene Pfeile zeigen die Kommunikation im Betrieb. Gestrichelte Pfeile zeigen, welche Bausteine die Projekte einbinden.
+| Dienst | Quelle | Aufgabe |
+|---|---|---|
+| `proxy` | `hoprift-infra/config/Caddyfile`, `edge.conf` | TLS, Routen, Sicherheits-Header. Leitet TURN über Port 443 an coturn weiter. |
+| `web` | `hoprift` | Lobby, Profile, Social-Menü und Account-Bridge für Studio |
+| `auth` | `gameengine/platform/auth.ts` | Registrierung, Login, Sitzungen und kurzlebige JWTs |
+| `api` | `gameengine/platform/api` | Profile, Freunde, Partys, Sprache, Spielstarts, Spielstände, Ranglisten und Studio-Projekte |
+| `games` | `gameengine/platform/games.mjs` | Prüft Sitzungen und liefert die Spiele aus. Startet Apex, Riptide und Castaway als eigene Prozesse und einzeln neu. |
+| `studio` | `Studio` | Studio (8080) und Vorschau-Player (8081) auf getrennten Domains |
+| `studio-admin` | `Sandbox/live` | Zugangsprüfung vor Studio, strukturierte Pläne und private Testräume |
+| `sandbox` | `Sandbox` | Nimmt Skriptprüfungen an und legt sie in die Queue |
+| `manager` | `hoprift-infra/manager` | Ordnet Projekte Besitzern zu und startet Mehrspielerräume bei Bedarf |
+| `ops`, `ops-feed` | `ops`, `hoprift-infra/manager` | Betriebsansicht und Messwerte |
+| `coturn` | `hoprift-infra/config/turn.yaml` | Relay für Sprachverbindungen, eigenes Compose-Projekt |
 
-## Wo liegt was?
+Jeder Dienst hat in PostgreSQL eine eigene Rolle. Auth und API teilen sich `platform`, weil sie dieselbe Datenbank verwalten.
 
-| Projektordner | Aufgabe |
-|---|---|
-| `hoprift` | Website mit Spielekatalog, Profilen, Freunden, Partys, Chat und Ranglisten. Stellt auch das Social-Menü für beide Spiele bereit. |
-| `hoprift-sdk` | Gemeinsamer Code für Social-Menü, Spielerinfos, Party-Beitritt und Cloud-Speicher. Versionierte Kopien liegen in den drei Webprojekten unter `vendor/hoprift-sdk`. |
-| `gameengine` | Kern rechnet Bewegung, Fahrzeuge und Kollisionen in festen Zeitschritten. Im Browser läuft der Rust-Code über WebAssembly. |
-| `agent-threejs-os` | Forma Studio erstellt Modelle und Welten. Die Spiele enthalten exportierte Inhalte und können ohne laufenden Editor starten. |
-| `racing` | Apex Rush mit Fahrzeugen, Strecken, KI und privaten Rennen für 2–6 Fahrer. Der Rust-Prozess `apex-party` simuliert die Rennen. |
-| `shooter` | Riptide mit Training, Waffen und Arenen für bis zu 4 Spieler im privaten Match. Der Rust-Server verwaltet Runde und Punktestand. |
+## Abhängigkeiten zwischen den Repos
 
-## Multiplayer
+```mermaid
+flowchart LR
+    SDK["hoprift-sdk"] -->|host| H["hoprift"]
+    SDK -->|game| R["racing"] & Sh["shooter"] & Ca["castaway"]
+    SDK -->|studio| St["Studio"]
+    K["gameengine · Kern"] -->|WASM-Archiv| R & Sh & Ca & St & F["agent-threejs-os · Forma"]
+    K -->|Rust-Kopien| R & Sh
+    F -->|Welten und Modelle| R & Sh & Ca
+    F -->|Modellkatalog| Sb["Sandbox"] & K
+    St -->|SDK, Kern, three| Sb
+    C["Components"] -->|Archiv| H & St
+    H & St & R & Sh & Ca & K & Sb & O["ops"] --> I["hoprift-infra"]
+```
 
-Beide Spielserver binden Kern nativ ein. Im Browser läuft Kern weiterhin über WebAssembly. Das gemeinsame Rust-Paket `gameengine/platform/kern-multiplayer` stellt WebSocket-Limits, Nachrichtenbudgets, Versand mit Zeitlimit und Timer bereit. In beiden Backends liegen versionierte Kopien unter `backend/vendor`.
+Jeder Abnehmer enthält eine feste, geprüfte Kopie. Die Versionen stehen nur beim Abnehmer. `node hoprift-infra/scripts/doctor.mjs` liest sie dort aus und zeigt, was zusammenpasst. Eine zweite Versionsliste gibt es bewusst nicht.
 
-- **Apex Rush** – Das Node.js-Gateway prüft Tickets und Zugriffsrechte, liefert Dateien aus und speichert Ergebnisse. Der Rust-Prozess terminiert die WebSockets und steuert pro Rennen einen eigenen Thread mit 120 Simulationsschritten pro Sekunde. QuickJS führt darin die bestehenden JavaScript-Spielregeln aus. Fahrphysik und Rennwertung laufen nativ in Kern.
-- **Riptide** – Der Rust-Prozess `riptide-party` verwaltet die Räume und führt die Arena- und Waffenlogik mit Kern aus.
+| Was ändert sich? | Betroffen | Vorgehen |
+|---|---|---|
+| Ein Spiel | nur das Spiel | Tests im Repo, dann ein Release |
+| SDK `host` | Lobby | Mit `export.mjs ../hoprift host` übernehmen. Die Lobby muss mindestens so neu sein wie das SDK jedes Spiels. |
+| SDK `game` | gewählte Spiele | Erst die Lobby anheben und testen. Danach jedes Spiel exportieren und den Pin in `prebuild` ändern. |
+| Kern | gewählte Spiele, Studio, Forma | `npm run kern:status` und `kern:update` in `gameengine`. Archivierte Studio-Player behalten ihre Version. |
+| Forma-Welt | ein Spiel | `game_diff`, dann `game_sync` mit `expectedPinned`. Exportierte Dateien nie von Hand ändern. |
+| Studio, Sandbox oder Forma-Katalog | Studio, API, Sandbox, `studio-admin` | Gemeinsam mit `ship.mjs --sandbox --studio-admin` ausliefern. Der Build vergleicht die Katalog-IDs. |
 
-Die beiden Spiele behalten eigene Raumprotokolle, Spielregeln und getrennte Prozesse. Eine Hoprift-Party kann zwischen den Spielen wechseln.
-
-## Anmeldung, API und Datenbank
-
-Beide Plattformdienste liegen im Repository `gameengine` unter `platform/`. Sie laufen unabhängig von der Spielsimulation. Der Render-Dienst namens **kern** führt den Auth-Server aus.
-
-| Dienst | Zuständigkeit |
-|---|---|
-| `platform/auth.ts` · Better Auth | Registrierung, Login, Konten und Sitzungen. Stellt kurzlebige JWTs für die API aus. Google, GitHub und Discord sind bei entsprechender Konfiguration möglich. |
-| `platform/api` · Rust, Axum und SQLx | Profile, Freunde, Partys, Chat, Spielstarts, Speicherstände und Ranglisten. Interne Endpunkte erlauben den Spielservern und der Middleware, Tickets einzulösen, Fortschritt zu speichern und Ergebnisse zu melden. |
-| PostgreSQL | Gemeinsame Datenbank. Better Auth verwaltet Konten und Anmeldesitzungen. Die API verknüpft damit Profile, Spielstände, Ergebnisse, Belohnungen, Freunde, Partys, Nachrichten, Guthaben und Abos. Die Ranglisten entstehen aus den Ergebnissen. |
+Einige Werkzeuge greifen auf installierte Pakete der Nachbarn zu. Sandbox nutzt `node_modules` von Studio und Forma, `Studio/scripts/course.ts` den `tsx`-Loader von Forma und mehrere Browsertests in `gameengine/tools` das Playwright aus `shooter`. Diese Schritte brauchen daher alle Checkouts nebeneinander.
 
 ## Vom Login ins gemeinsame Spiel
 
 1. Der Spieler meldet sich bei Hoprift an. Die Lobby lädt Profil und Freunde über die API.
 2. Der Gruppenleiter wählt ein Spiel. Jedes Mitglied erhält ein eigenes, einmalig verwendbares Startticket. Es gilt 60 Sekunden.
-3. Die Lobby sendet das Ticket an `/hoprift/start` auf der Spieldomain. Die Middleware löst es bei der API gegen eine Spielsitzung ein. Das Hoprift-Anmeldetoken bleibt bei der Plattform.
+3. Die Lobby sendet das Ticket an `/hoprift/start` auf der Spieldomain. Das Gateway löst es bei der API gegen eine Spielsitzung ein. Das Anmeldetoken bleibt bei der Plattform.
 4. Das Spiel des Gruppenleiters erstellt einen privaten Raum. Über das SDK erhalten die anderen den bestätigten Raumcode und treten bei.
-5. Der jeweilige Spielserver steuert Bereitschaft, Rundenstart und Live-Spiel über WebSockets. Die Hoprift-Party samt Chat bleibt beim Wechsel zurück in die Lobby bestehen.
-6. Das SDK speichert Fortschritt über die Middleware. Für gewertete Ergebnisse gibt es einen getrennten serverseitigen Meldeweg. Lokal übernimmt `platform/games.mjs` die Weiterleitung an die API.
+5. Der Spielserver steuert Bereitschaft, Rundenstart und Spiel über WebSockets. Party und Chat bleiben beim Wechsel zurück in die Lobby bestehen.
+6. Das SDK speichert Fortschritt über das Gateway. Gewertete Ergebnisse meldet nur der Spielserver.
+
+## Spielserver
+
+- **Apex Rush** – Der Rust-Prozess `apex-party` steuert pro Rennen einen Thread mit 120 Simulationsschritten pro Sekunde. QuickJS führt die JavaScript-Spielregeln aus, Fahrphysik und Wertung laufen nativ in Kern.
+- **Riptide** – Der Rust-Prozess `riptide-party` verwaltet Räume und führt Arena- und Waffenlogik mit Kern aus.
+- **Castaway** – Ein Node.js-Prozess simuliert die Insel mit Kern über WebAssembly.
+
+`gameengine/platform/kern-multiplayer` stellt WebSocket-Limits, Nachrichtenbudgets, Versand mit Zeitlimit und Timer bereit. Apex und Riptide enthalten versionierte Kopien unter `backend/vendor`. Raumprotokolle und Spielregeln bleiben je Spiel getrennt.
+
+Die API nimmt je Spieler höchstens 240 Schreibanfragen pro Minute an und antwortet danach mit 429. Voice ist ausgenommen, weil es regulär bis zu 200-mal pro Minute sendet.
+
+Party-Räume, Sprachkanäle, die Warteschlange und die Zählung der Schreibanfragen liegen im Arbeitsspeicher ihres Prozesses. Ein Neustart beendet laufende Runden. Von API und Spielservern darf deshalb nur je eine Instanz laufen.
+
+## Auslieferung und Rückweg
+
+`hoprift-infra/scripts/ship.mjs` baut aus sauberen Commits, prüft SDK, Kern und Kataloge und versieht jedes Image mit der Release-ID. Der Server behält jedes Release unter `releases/<id>`. Von dort lässt sich ein älteres wieder aktivieren. Details stehen in [hoprift-infra/docs/OPERATIONS.md](https://github.com/hoprift/infra/blob/main/docs/OPERATIONS.md).
 
 ## Lokal starten
 
-Die lokale Integration verwendet die Ports 5189 für Hoprift, 5190 für Auth, 5191 für die API, 5192 für Racing und 5193 für Shooter. Die Startanleitung liegt in `gameengine/platform/README.md`. Die Weiterleitungen für das Hosting stehen in [vercel.json](vercel.json).
+Mit Docker nach der README von `hoprift-infra`, ohne Docker nach `gameengine/platform/README.md`. Ports: 5189 Lobby, 5190 Auth, 5191 API, 5192 Apex, 5193 Riptide, 5194 Studio, 5195 Castaway, 5197 Vorschau.

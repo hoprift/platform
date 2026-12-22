@@ -1,5 +1,6 @@
 import { resolve } from 'node:path'
 import { readFile } from 'node:fs/promises'
+import { origins } from './origins.config.ts'
 import { defineConfig, transformWithOxc, type Plugin, type ViteDevServer, type Connect } from 'vite'
 
 // Games load this as a classic script and rely on document.currentScript.
@@ -47,7 +48,7 @@ function gameEntry({ middlewares }: Pick<ViteDevServer, 'middlewares'>) {
     })
 }
 export default defineConfig({
-    plugins: [socialAdapter(), { name: 'game-entry', configureServer: gameEntry, configurePreviewServer: gameEntry }],
+    plugins: [origins(), socialAdapter(), { name: 'game-entry', configureServer: gameEntry, configurePreviewServer: gameEntry }],
     build: { rolldownOptions: { input: ['index.html','play.html','social.html','account-bridge.html'] } },
     server: {
         host: '127.0.0.1',
