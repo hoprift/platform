@@ -1,5 +1,5 @@
 
-import { playingSolo, socialClient } from '../features/games/party.ts'
+import { playingSolo, shownParty, socialClient } from '../features/games/party.ts'
 export const socialApi = socialClient(api, playingSolo)
 export { gameOrigins } from '../../vendor/hoprift-sdk/hosts.ts'
 export const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('hoprift.account')
@@ -70,6 +70,16 @@ export function accountProfile<T extends {code:string}>() {
         credential.verifiedCode = profile.code
         return profile
     })
+}
+
+export const partyEvents = {
+    open: (signal: AbortSignal) => authenticated(async ({token}) => {
+        const response = await request('/api/party/events', 'GET', undefined, token, signal)
+        // Forces a new token for the next attempt.
+        if (response.status === 401) throw new UnauthorizedError()
+        return response
+    }),
+    shown: shownParty,
 }
 
 // Pin each new credential to the profile shown in the embedding Studio.

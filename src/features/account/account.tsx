@@ -14,7 +14,7 @@ import { group, Social } from '../../../vendor/hoprift-sdk/social.tsx'
 
 const play = new URLSearchParams(location.search).get('play')
 const target = available(play) ? play : null
-import { UnauthorizedError, api, socialApi, auth, channel, forgetToken } from '../../lib/client.ts'
+import { UnauthorizedError, api, socialApi, partyEvents, auth, channel, forgetToken } from '../../lib/client.ts'
 export function Account({ launchFailed = false }) {
     const dialog = useRef<HTMLDialogElement>(null)
     const restoring = useRef(true)
@@ -192,7 +192,7 @@ export function Account({ launchFailed = false }) {
         <>
             {user && !target && <Social onLaunch={id => {
                 if (!playingSolo()) void playGame(id)
-            }} key={user.code} code={user.code} api={socialApi} />}
+            }} key={user.code} code={user.code} api={socialApi} events={partyEvents} />}
             <button
                 className="account-button"
                 aria-haspopup={user ? undefined : 'dialog'}

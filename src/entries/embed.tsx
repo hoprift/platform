@@ -1,6 +1,6 @@
 import { available, trustedGameOrigin } from '../features/games/registry.ts'
 import { createRoot } from 'react-dom/client'
-import { api, socialApi, channel } from '../lib/client.ts'
+import { api, socialApi, partyEvents, channel } from '../lib/client.ts'
 import { Social } from '../../vendor/hoprift-sdk/social.tsx'
 import type { GameId } from '../../vendor/hoprift-sdk/hoprift.ts'
 
@@ -21,7 +21,7 @@ window.addEventListener('message', async event => {
             root.unmount()
             parent.postMessage({channel:'hoprift',type:'lobby'},event.origin)
         })
-        root.render(<Social code={code} api={socialApi} embedded={{game,origin:event.origin,playerMode:event.data.playerMode,maxPlayers:event.data.maxPlayers}}/>)
+        root.render(<Social code={code} api={socialApi} events={partyEvents} embedded={{game,origin:event.origin,playerMode:event.data.playerMode,maxPlayers:event.data.maxPlayers}}/>)
     } catch {
         root.render(<a className="social-trigger" href="/" target="_blank" rel="noopener">Sign in</a>)
     }

@@ -28,20 +28,18 @@ export function playingSolo() {
     return !!document.querySelector('.star-dash[data-phase="playing"], .machine[data-phase="waiting"], .machine[data-phase="go"]')
 }
 
+/** Preserves the roster and chat, but never exposes an invalid launch to navigation, resume or match effects. */
+export function shownParty<T>(state: T): T {
+    const {party: p} = state as Snapshot
+    if (!p || fitsRoom(p.game, p.members.length, p)) return state
+    return {...state, party: {...p, game: available(p.game) && roomCapacity(p.game,p) ? p.game : null,
+        launch: null, recent: false, room: null}}
+}
+
 export function socialClient(request: Request, solo = () => false): Request {
     return async function social<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
         if (path !== '/api/party') return request(path, method, data)
-        if (method === 'GET') {
-            const snapshot = await request<Snapshot>(path)
-            const p = snapshot.party
-            // Preserve the social roster and chat, but never expose an invalid
-            // launch to the SDK's navigation, resume or match effects.
-            if (p && !fitsRoom(p.game, p.members.length, p)) {
-                return {...snapshot, party: {...p, game: available(p.game) && roomCapacity(p.game,p) ? p.game : null,
-                    launch: null, recent: false, room: null}} as T
-            }
-            return snapshot as T
-        }
+        if (method === 'GET') return shownParty(await request<T>(path))
         const {action, party, value} = data as {action:string, party:string, value?:unknown}
         if (solo() && ['join','invite','start','switch','game','create'].includes(action))
             throw Error('Finish your solo game first.')
