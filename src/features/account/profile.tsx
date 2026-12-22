@@ -1,7 +1,7 @@
 import { Select } from '@hoprift/components/select'
 import { profileTabs, showProfile, type ProfileTab } from '../../app/navigation.ts'
 import { useEffect, useState, type FormEvent } from 'react'
-import { hopriftGame, type GameId, type Progress, type Stats } from '../../../vendor/hoprift-sdk/hoprift.ts'
+import { hopriftGame, type Friend, type GameId, type Progress, type Stats } from '../../../vendor/hoprift-sdk/hoprift.ts'
 import { PlayerTag, accountValues } from './player-tag.tsx'
 import { PlayerAvatar } from '@hoprift/components/avatar'
 import './profile.css'
@@ -17,7 +17,6 @@ export type Profile = {
     credits: number
     plan: string
 }
-type Friend = { name: string; code: string; incoming: boolean; accepted: boolean }
 type Props = {
     user: Profile
     section: ProfileTab
