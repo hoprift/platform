@@ -1,0 +1,35 @@
+{
+  "name": "@hoprift/ops",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc -p .",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "test": "node --test --test-concurrency=3 tests/*.test.ts",
+    "test:connected": "npm run build && node tests/connected.mjs",
+    "format": "oxfmt --check .",
+    "lint": "oxlint --deny-warnings .",
+    "pretest": "npm run build",
+    "start": "node server/start.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource/archivo-black": "^5.3.1",
+    "lucide-react": "^0.577.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}

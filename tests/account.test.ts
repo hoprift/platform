@@ -25,6 +25,7 @@ async function test() {
         await dialog.waitFor({ state: 'hidden' })
         let session = (route: Route) => route.fulfill({ status: 503 })
         let submitted!: {name: string}
+        let profileTrace: string | undefined
         let updated!: {name: string}
         await page.route('**/api/**', route => {
             const path = new URL(route.request().url()).pathname
@@ -40,8 +41,10 @@ async function test() {
                 stats, revision: 1, achievements: ['First win'], inventory: []
             }})
             if (path === '/api/me') {
+                profileTrace = route.request().headers().traceparent
                 if (route.request().method() === 'PUT') updated = route.request().postDataJSON()
                 return route.fulfill({ json: { name: updated?.name ?? 'Max', plan: 'Free', credits: 80, avatar: 'violet', code: 'TEST-123',
+                    moderationWarningAt: Date.UTC(2026, 9, 21, 12),
                     games: [{id:'apex', title:'Apex Rush', stats}] } })
             }
             return route.fulfill({ json: { token: 'test' } })
@@ -83,6 +86,8 @@ async function test() {
         assert(await avatar.locator('svg').isVisible())
         await page.click('.account-button')
         await page.waitForSelector('.dashboard')
+        assert.match(profileTrace ?? '', /^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/)
+        await page.getByText('Moderation warning', { exact: true }).waitFor()
         assert.equal(await page.getByRole('link', { name: 'Go to Studio' }).getAttribute('href'),
             home === 'http://127.0.0.1:5189/' ? 'http://127.0.0.1:5194/' : 'https://studio.hoprift.ahsmus.com/')
         assert.equal(await page.getAttribute('.player-id .player-avatar', 'data-color'), color)

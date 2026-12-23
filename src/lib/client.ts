@@ -5,11 +5,14 @@ export { gameOrigins } from '../../vendor/hoprift-sdk/hosts.ts'
 export const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('hoprift.account')
 export class UnauthorizedError extends Error {}
 function request(path: string, method = 'GET', data?: unknown, token?: string, signal?: AbortSignal) {
+    const ids = crypto.getRandomValues(new Uint8Array(24))
+    const context = Array.from(ids, byte => byte.toString(16).padStart(2, '0')).join('')
     return fetch(path, {
         signal,
         method,
         cache: 'no-store',
         headers: {
+            traceparent: `00-${context.slice(0, 32)}-${context.slice(32)}-01`,
             ...(token ? { Authorization: 'Bearer ' + token } : {}),
             ...(data !== undefined ? { 'Content-Type': 'application/json' } : {}),
         },

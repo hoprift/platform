@@ -16,6 +16,7 @@ export type Profile = {
     games: Game[]
     credits: number
     plan: string
+    moderationWarningAt?: number
 }
 type Props = {
     user: Profile
@@ -162,6 +163,12 @@ export function PlayerPage({ user, section, api, refresh, changePassword, signOu
                 )}
                 <a className="studio-link" href={studioOrigin + '/'}>Go to Studio <span aria-hidden="true">↗</span></a>
             </div>
+            {user.moderationWarningAt != null && (
+                <p className="feedback" role="alert">
+                    <strong>Moderation warning</strong> · {new Date(user.moderationWarningAt).toLocaleDateString()}.
+                    Please play fairly and treat other players with respect.
+                </p>
+            )}
             {error && <p className="feedback" role="alert">{error}</p>}
             {message && <p className="feedback" role="status">{message}</p>}
             {section === 'stats' && <>
